@@ -22,6 +22,7 @@ The folder has three parts that must always agree, tied together by requirement 
 | [intent/requirements.md](intent/requirements.md) | Every requirement, by area id (`AUTH-1`, `TEN-2`, ...) |
 | [intent/plan.md](intent/plan.md) | The phases, what each delivers, and which one is open |
 | [intent/launch-plan.md](intent/launch-plan.md) | The steps of Phase 6, from today to open sign-up |
+| [intent/phase-7-any-provider.md](intent/phase-7-any-provider.md) | Phase 7 in detail: any AI provider, what the user sees, the design, its four PRs and their progress |
 | [intent/decisions.md](intent/decisions.md) | Decisions taken and why; the ones still open |
 | [structure/architecture.md](structure/architecture.md) | Services, diagrams, code layout, data model, how requests and jobs move |
 | [structure/operations.md](structure/operations.md) | local and live, releasing, deploying, backups, monitoring, incidents |

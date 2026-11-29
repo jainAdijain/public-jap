@@ -83,10 +83,11 @@ real, `v1.0.0` tagged and running in prod.
 ### Phase 7: Any AI provider (open)
 Goal: an invited user brings an API key from any provider and picks the models that read and
 write for them, so a stronger writing model gives better answers and letters on their own
-money. Opened by Aditya on 29 Nov 2026 (decision 35). Subscriptions (Claude Pro, ChatGPT Plus)
+money. Opened by Aditya on 29 Nov 2026 (decision 35). The detailed plan and its
+progress are in [phase-7-any-provider.md](phase-7-any-provider.md). Subscriptions (Claude Pro, ChatGPT Plus)
 stay out: they are not API keys (IDEA-25). Four PRs:
 1. The OpenRouter key checked before it is saved, the reading and writing models picked from
-   that key's own list, and every model call recording that the guard ran (v0.27.0).
+   that key's own list, and every model call recording that the guard ran (done, v0.27.0, PR 27).
 2. A provider registry and the OpenAI-style adapter: OpenAI, DeepSeek, Gemini, Mistral, Groq,
    Together, xAI, and Other (any OpenAI-compatible address, behind the outside-URL check), each
    with its own key check, model list and price table.
