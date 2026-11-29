@@ -46,7 +46,7 @@ COMPOSE_FILES := -f infra/compose.yaml $(if $(RELEASE),-f infra/compose.release.
 COMPOSE := docker compose -p $(JAP_PROJECT) --env-file $(ENV_FILE) $(COMPOSE_FILES)
 
 .DEFAULT_GOAL := help
-.PHONY: help env deploy tunnel-status start stop restart reset clean logs ps migrate seed test test-app test-ui test-agents test-host lock setup-host hooks worktree worktree-list worktree-remove vm-sync vm-sync-auto vm-sync-auto-off vm-ps vm-tunnel vm-tunnel-off qa capacity load-test backup backup-pull restore close-unfollowed form-check health-check errors two-step-off sign-out-all set-password email-test code-mail-check ollama-check llm-check demo demo-clear
+.PHONY: help env live-access live-access-off live-access-status deploy tunnel-status start stop restart reset clean logs ps migrate seed test test-app test-ui test-agents test-host lock setup-host hooks worktree worktree-list worktree-remove vm-sync vm-sync-auto vm-sync-auto-off vm-ps vm-tunnel vm-tunnel-off qa capacity load-test backup backup-pull restore close-unfollowed form-check health-check errors two-step-off sign-out-all set-password email-test code-mail-check ollama-check llm-check demo demo-clear
 
 help: ## List the targets
 	@grep -hE '^[a-z-]+:.*## ' $(firstword $(MAKEFILE_LIST)) | awk 'BEGIN {FS = ":.*## "} {printf "  make %-13s %s\n", $$1, $$2}'
@@ -258,6 +258,16 @@ ollama-check: ## Check that Ollama answers with the embedder pulled, at the addr
 # live is the server. The tunnel is part of its stack now, so `make start ENV=live` puts the
 # site on the internet and `make stop ENV=live` takes it off; there is no separate tunnel to
 # start. A release is `make deploy`.
+
+MINUTES ?= 60
+live-access: ## For Aditya, not agents: let agents run live commands for MINUTES (default 60, max 240)
+	@infra/scripts/live-access.sh on "$(MINUTES)"
+
+live-access-off: ## For Aditya: close the live window now
+	@infra/scripts/live-access.sh off
+
+live-access-status: ## Is the live window open, and until when?
+	@infra/scripts/live-access.sh status
 
 deploy: ## On the server: check out a release tag and start it. make deploy ENV=live TAG=vX.Y.Z
 	@infra/scripts/deploy.sh "$(ENV)" "$(TAG)"

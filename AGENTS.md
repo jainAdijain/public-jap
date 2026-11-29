@@ -117,6 +117,11 @@ other files only make a harness read this one, or enforce what it says.
 - `infra/scripts/agent-guard.py` is the hook Devin and Claude Code run before a tool call. It
   refuses reading a secrets file, printing rendered compose config, and anything aimed at the
   live stack. Change a rule there and add a case to its `CASES`, not in one harness's config.
+- **The live window** (decision 33): when Aditya runs `make live-access MINUTES=30` on his Mac,
+  the guard lets agents run live commands until the window closes (at most 4 hours; `make
+  live-access-off` closes it early). Secrets files stay unreadable while it is open. An agent
+  never opens, closes or edits the window itself: the guard refuses any call that touches it.
+  When a task needs live and the window is shut, ask Aditya to open it.
 - `infra/scripts/check-tracked.sh` refuses a commit that carries a secrets file, anything in
   `docs/` but a Markdown page (`docs/intent/sources/`, `docs/private/`, `docs/text/`, a PDF),
   `data/`, a `*.local.*` file or something shaped like an OpenRouter key. `make hooks` turns it
@@ -210,7 +215,8 @@ never submits). **`live` is the server** (`.env.live`, `data-live/`, submits for
 jappilot.tutorial.monster): it runs the images a version tag built (`linux/amd64` and `linux/arm64`, Docker project
 `public-jap-live`), and its targets run on the server over SSH, not here. `make start ENV=live` on a Mac refuses.
 Leave `ENV` off unless the task is about hosting, and never run anything with `ENV=live`
-without being asked.
+without being asked; the guard refuses it anyway unless Aditya has opened the live window
+(`make live-access`, Harnesses).
 
 ### Without the Docker stack (cloud sandboxes)
 

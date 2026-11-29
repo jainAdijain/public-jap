@@ -85,6 +85,12 @@ route is a published application route: `jappilot.tutorial.monster` to `http://u
 Live only accepts writes from its own origin, so the admin account is created on the
 public address, not over an SSH tunnel.
 
+**Agents on live** (decision 33). An agent runs live commands only while Aditya has a live
+window open: `make live-access MINUTES=30` on the Mac, closed early with `make
+live-access-off`, never longer than 4 hours. Outside it, `agent-guard.py` refuses anything
+aimed at live, and it always refuses an agent's attempt to open the window or read a
+secrets file.
+
 **The very first start** has an empty database, and sign-up is open until an admin
 pauses it. Create the admin account (only `JAP_ADMIN_EMAIL` can be the first) over an SSH
 tunnel to the UI port and pause sign-up **before** the public hostname is added.
