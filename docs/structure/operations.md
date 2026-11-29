@@ -9,7 +9,7 @@ folder.
 | | local | live |
 | --- | --- | --- |
 | Where | the dev stack (on the Mac, or on the VM via `make vm-sync`) | one Linux server or VM, always on |
-| Address | http://localhost:5173 | https://jap.tutorial.monster, through a Cloudflare Tunnel |
+| Address | http://localhost:5173 | https://jappilot.tutorial.monster, through a Cloudflare Tunnel |
 | Env file | `.env` | `.env.live`, on the server only |
 | Code | the working copy | the images a `v*` tag built, from GHCR |
 | Submits / sends email | **never** (`JAP_SUBMIT_ENABLED=false`) | yes, for real |
@@ -74,6 +74,17 @@ a dirty checkout and checks tags out. live is Docker project `public-jap-live` o
 5434: one project name would be one database volume (decision 31). Install `age` on it
 (`server-setup.sh` does), since `make restore KEY=...` decrypts where it runs.
 
+**The first live deploy (27 Nov 2026, v0.25.3).** Agents stay off live (decision 32), so it
+went: an agent cloned `/srv/public-jap` and installed `age`; Aditya ran a script that writes
+`.env.live` (`make env ENV=live`), asks for each secret without echoing it, generates
+`JAP_SECRET_KEY`, sets `JAP_UI_URL` and `CORS_ORIGINS` to the hostname, and runs
+`make deploy`. The tunnel token is the long string after `--token` in the Docker install
+command Cloudflare shows, starting `eyJ`; the **tunnel ID** (a UUID) looks like it and is
+not it, and with it `cloudflared` restarts with exit 255 and the site does not answer. The
+route is a published application route: `jappilot.tutorial.monster` to `http://ui:8080`.
+Live only accepts writes from its own origin, so the admin account is created on the
+public address, not over an SSH tunnel.
+
 **The very first start** has an empty database, and sign-up is open until an admin
 pauses it. Create the admin account (only `JAP_ADMIN_EMAIL` can be the first) over an SSH
 tunnel to the UI port and pause sign-up **before** the public hostname is added.
@@ -116,7 +127,9 @@ rehearsal (31 tables identical); on live it is still to do.
   dependency is unwell. A stranger gets only up or down; the detail is for the admin and
   for callers inside the stack.
 - An **uptime check from outside** on `https://<host>/api/health` every 5 minutes matching
-  `"ok":true` (Better Stack, UptimeRobot). Every in-stack alert comes from `health-watch`,
+  `"ok":true` (Better Stack, UptimeRobot). Use a **keyword** monitor: it sends GET. A plain
+  HTTP monitor on UptimeRobot's free plan sends HEAD, which `/api/health` answers 405, so it
+  reports the site down when it is not. Every in-stack alert comes from `health-watch`,
   which cannot report the stack being down.
 - Settings > Health and System status (admin): daily search, stuck searches, errors, slow
   pages, disk, alerts sent, backups, form tests, capacity, per-site outcomes.
