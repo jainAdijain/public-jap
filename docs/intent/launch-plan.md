@@ -91,11 +91,12 @@ failure is cheap.
       only be yours; then create it
 - [x] `make deploy ENV=live TAG=v0.25.3`; `/api/health` green on all four checks (27 Nov
       2026). Still to run: `make ollama-check` and `make llm-check`
-- [ ] `JAP_BACKUP_AGE_RECIPIENT` set; Settings > Status says encryption is on; one encrypted
-      dump **restored** into a scratch database and checked; `make backup-pull` works from the Mac
+- [x] `JAP_BACKUP_AGE_RECIPIENT` set; one encrypted dump **restored** into a scratch database
+      and checked on live (29 Nov 2026; the private key is off the server). Still to do:
+      Settings > Status says encryption is on; `make backup-pull` works from the Mac
 - [ ] `make email-test` from live, and check SPF/DKIM so verify and reset emails do not land
       in spam
-- [x] Only now add the public hostname in Cloudflare (`jobs.tutorial.monster`, decision 32);
+- [x] Only now add the public hostname in Cloudflare (`jappilot.tutorial.monster`, decision 32);
       admin created and sign-up paused straight after
 - [ ] The rate-limit rule on `/api/auth/*`
 - [ ] Open the site in a browser with devtools: the CSP does not block anything on sign-in,

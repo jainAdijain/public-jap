@@ -9,7 +9,7 @@ folder.
 | | local | live |
 | --- | --- | --- |
 | Where | the dev stack (on the Mac, or on the VM via `make vm-sync`) | one Linux server or VM, always on |
-| Address | http://localhost:5173 | https://jobs.tutorial.monster, through a Cloudflare Tunnel |
+| Address | http://localhost:5173 | https://jappilot.tutorial.monster, through a Cloudflare Tunnel |
 | Env file | `.env` | `.env.live`, on the server only |
 | Code | the working copy | the images a `v*` tag built, from GHCR |
 | Submits / sends email | **never** (`JAP_SUBMIT_ENABLED=false`) | yes, for real |
@@ -81,7 +81,7 @@ went: an agent cloned `/srv/public-jap` and installed `age`; Aditya ran a script
 `make deploy`. The tunnel token is the long string after `--token` in the Docker install
 command Cloudflare shows, starting `eyJ`; the **tunnel ID** (a UUID) looks like it and is
 not it, and with it `cloudflared` restarts with exit 255 and the site does not answer. The
-route is a published application route: `jobs.tutorial.monster` to `http://ui:8080`.
+route is a published application route: `jappilot.tutorial.monster` to `http://ui:8080`.
 Live only accepts writes from its own origin, so the admin account is created on the
 public address, not over an SSH tunnel.
 

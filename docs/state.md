@@ -1,7 +1,7 @@
 # State
 
 **As of 27 Nov 2026.** Open phase: **6, public launch** ([plan.md](intent/plan.md)).
-Dev (local) runs `main` at **v0.25.3**. Prod (live) runs **v0.25.3** at https://jobs.tutorial.monster
+Dev (local) runs `main` at **v0.25.3**. Prod (live) runs **v0.25.3** at https://jappilot.tutorial.monster
 (released 27 Nov 2026, on Aditya's ARM VM beside the private JAP, decisions 31 and 32). Update this page whenever something merges, is released, or is found broken.
 
 v0.24.0 (PR 6, `launch`) brought encrypted backups (IDEA-11: `JAP_BACKUP_AGE_RECIPIENT` pipes
@@ -27,17 +27,19 @@ v0.25.1 (PR 21) fixed JAP-2: a spent OpenRouter key stops the work instead of be
 
 Every session updates this before it stops: branch, done, half done, next step, blockers.
 
-**Live is released.** v0.25.3 runs at https://jobs.tutorial.monster (decision 32) on the ARM VM
+**Live is released.** v0.25.3 runs at https://jappilot.tutorial.monster (decision 32) on the ARM VM
 beside the private JAP, as Docker project `public-jap-live`, deployed 27 Nov 2026. Every service
 is healthy, the tunnel is connected, Caddy sends the CSP and HSTS headers, the admin account
 exists and sign-up is paused (checked from outside). The first deploy and the rehearsal before
 it are in [operations.md](structure/operations.md).
 
 Branch `claude/project-thread-gqxdpu`: the docs and `infra/env/live.env` brought up to the real
-hostname. Next, all Aditya's (agents stay off live): run the live restore drill, which turns
-on `JAP_BACKUP_AGE_RECIPIENT` and restores one encrypted dump into a scratch database (until
-then the daily dumps on live are **not encrypted**); create JAP's own mailbox and add it, since
-without one a new account cannot get its verification email; the rate-limit rule on
+hostname. The live restore drill passed on 29 Nov 2026: dumps are encrypted from then on (the three
+earlier daily dumps were not, and age out after 14 days). The address moved from
+jobs.tutorial.monster to jappilot.tutorial.monster the same day (decision 32). Next, all
+Aditya's (agents stay off live): JAP's own mailbox, a new Gmail account rather than a second
+paid GoDaddy mailbox or the private JAP's `jap@` (which would share one inbox of security
+codes); without it a new account cannot get its verification email; the rate-limit rule on
 `/api/auth/*` and an uptime check; then invite the first people (stage 4 and 5). Still to run:
 `make ollama-check` and `make llm-check` on live. The rehearsal stack `jap-rehearsal` still runs
 on the VM and can be taken down.
@@ -61,7 +63,7 @@ has **never** been exercised end to end, as recorded in the PRs:
 | A real mailbox forward of a Greenhouse code; an inbound-email provider | Never |
 | `make capacity` on real applications | Only the empty case |
 | The Phase 4 screens in a browser | Not looked at (JAP-7) |
-| Restoring a backup | Drilled on the v0.25.2 rehearsal stack (encrypted, 31 tables identical); not yet on live, where dumps are not encrypted yet |
+| Restoring a backup | Drilled on the v0.25.2 rehearsal stack (31 tables identical) and on live (29 Nov 2026) |
 
 Whether a live stack is running today, and on which version, is not visible from the
 repository. Day-to-day Docker stacks run on a VM (`make vm-sync`), because the Mac no longer
