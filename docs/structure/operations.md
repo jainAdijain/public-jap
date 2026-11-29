@@ -127,7 +127,9 @@ rehearsal (31 tables identical); on live it is still to do.
   dependency is unwell. A stranger gets only up or down; the detail is for the admin and
   for callers inside the stack.
 - An **uptime check from outside** on `https://<host>/api/health` every 5 minutes matching
-  `"ok":true` (Better Stack, UptimeRobot). Every in-stack alert comes from `health-watch`,
+  `"ok":true` (Better Stack, UptimeRobot). Use a **keyword** monitor: it sends GET. A plain
+  HTTP monitor on UptimeRobot's free plan sends HEAD, which `/api/health` answers 405, so it
+  reports the site down when it is not. Every in-stack alert comes from `health-watch`,
   which cannot report the stack being down.
 - Settings > Health and System status (admin): daily search, stuck searches, errors, slow
   pages, disk, alerts sent, backups, form tests, capacity, per-site outcomes.

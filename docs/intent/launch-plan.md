@@ -98,11 +98,13 @@ failure is cheap.
       in spam
 - [x] Only now add the public hostname in Cloudflare (`jappilot.tutorial.monster`, decision 32);
       admin created and sign-up paused straight after
-- [ ] The rate-limit rule on `/api/auth/*`
+- [x] The rate-limit rule on `/api/auth/*` (Cloudflare free plan: 10 requests per 10 seconds
+      per IP, then blocked for 10 seconds; 29 Nov 2026)
 - [ ] Open the site in a browser with devtools: the CSP does not block anything on sign-in,
       sign-up (Turnstile) and the main screens (no CSP errors on the rehearsal; live sends
       the CSP and HSTS headers; Turnstile is not configured yet)
-- [ ] Uptime check from outside on `/api/health` every 5 minutes, matching `"ok":true`
+- [x] Uptime check from outside on `/api/health` every 5 minutes, matching `"ok":true`
+      (UptimeRobot keyword monitor, 29 Nov 2026)
 - [ ] Optional: `SENTRY_DSN`; Google sign-in with a real OAuth client, tried once
 
 ## Stage 4: use it yourself (sign-up paused)
