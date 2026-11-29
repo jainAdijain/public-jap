@@ -1,6 +1,6 @@
 # JAP: Job Application Pipeline
 
-**Version 0.25.3 (what the release rehearsal on the VM found), 26 Nov 2026.**
+**Version 0.26.0 (a name and an icon in the browser tab), 29 Nov 2026.**
 
 JAP watches the public job boards of the companies you pick (Greenhouse, Lever and Ashby),
 lists the jobs that match your profile, and prepares or submits applications for you to review.
@@ -46,6 +46,10 @@ to use, it is a container in the stack at `http://ollama:11434`.
 
 The UI follows the [redesign mockup v0.5](https://claude.ai/artifact/5V2SRvBgWZu5stN5KY4H7L)
 (PRD 1.5, U1 to U20): a sidebar with five sections, which becomes a top bar on a phone.
+The browser tab says **JAP Pilot** with a paper-plane icon; signed in, it names the screen and
+puts the count of jobs that need you in front, `(3) Jobs · JAP Pilot`, so a tab in the
+background shows when something is waiting. A link to the site previews with the name and a
+picture ([the-site.md](docs/behaviour/the-site.md)).
 
 - **Jobs**: the last search line, **Find new jobs**, a status strip (All open, New, Needs you,
   Ready to send, Sent, Failed), a toolbar with search and filters, and the jobs table. Tick
@@ -902,6 +906,7 @@ AGENTS.md           the rules for coding agents; CLAUDE.md, .devin/, .claude/, .
 
 | Version | Date | Changes |
 | --- | --- | --- |
+| 0.26.0 | 29 Nov 2026 | The site has a name and an icon in the browser (UI-1, decision 34). The tab says **JAP Pilot** instead of "JAP", and once signed in names the screen with the count of jobs that need you in front: `(3) Jobs · JAP Pilot`. The icon is a white paper plane on JAP's teal (`frontend/public/favicon.svg`, with 32-pixel and home-screen PNGs). A link to the site pasted into a chat now previews with the name, one line and a picture (`og-image.png`). The sidebar keeps its `JAP` mark for now. |
 | 0.25.3 | 26 Nov 2026 | What rehearsing v0.25.2 on the VM found. The release stack named `ollama/ollama:0.12.12`, which was never published, so the first deploy could not pull it: now 0.12.11, and CI checks that every image the stacks pull exists for amd64 and arm64. `server-setup.sh` installs `age`, which restoring an encrypted dump on the server needs. README and operations say what to do on the very first start: create the admin account and pause sign-up before the public hostname exists. |
 | 0.25.2 | 26 Nov 2026 | The first release is made for the machine it will really run on (decision 31). The Release workflow builds both images for `linux/amd64` **and** `linux/arm64`, each on a runner of its own architecture, and joins them under one tag, because the first server is an ARM VM. live gets a Docker project and ports of its own (`public-jap-live`, 5383 / 8211 / 8491 / 5436): the old ones were a copy of the private JAP's live stack, which runs on that same VM, and a shared project name would have meant a shared database volume. |
 | 0.25.1 | 26 Nov 2026 | Fix JAP-2: OpenRouter's `403 Key limit exceeded` is now treated as out of credits, so a spent key stops the work without retrying instead of flooding the log. Other 403s stay retryable. |
