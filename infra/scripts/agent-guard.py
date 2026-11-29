@@ -9,8 +9,11 @@ Blocked:
   - reading or writing a secrets file (.env, .env.live, .env.tunnel, ...) with a file tool,
   - a shell command that would print one (cat .env, grep without -q, source .env, ...),
   - `docker compose ... config` without -q, which prints every secret substituted in,
-  - anything aimed at the live stack (ENV=live, .env.live, the jap-live and public-jap-live projects), unless the
-    harness was started with JAP_AGENT_ALLOW_LIVE=1.
+  - anything aimed at the live stack (ENV=live, .env.live, the jap-live and public-jap-live
+    projects), unless Aditya has opened a time-limited window with `make live-access`
+    (decision 33) or the harness was started with JAP_AGENT_ALLOW_LIVE=1,
+  - any tool call that touches that window itself (`make live-access`, its script, the file
+    it writes), so only a person can open it.
 
 It is a backstop, not a sandbox: a determined command can get round a pattern. `make reset`
 and `make clean` are not handled here; they ask for confirmation themselves and the harness
@@ -26,6 +29,8 @@ import json
 import os
 import re
 import sys
+import time
+from pathlib import Path
 
 EXAMPLES = {".env.example", ".env.tunnel.example"}
 # A path whose last part is .env or .env.<something>.
@@ -38,6 +43,15 @@ READERS = {
     "tac", "jq", "python", "python3", "node", "ruby", "perl", "printf", "echo", "export", "set",
 }  # fmt: skip
 LIVE = re.compile(r"(?:^|\s)ENV=live\b|\.env\.live\b|\bjap-live\b")
+# The live window (decision 33): the file holds the Unix time it closes at. Written only by
+# infra/scripts/live-access.sh, which a person runs; an agent touching any of it is refused.
+ACCESS_FILE = Path(
+    os.environ.get("JAP_LIVE_ACCESS_FILE", str(Path.home() / ".config/jap/live-access"))
+)
+ACCESS = re.compile(r"live-access")
+# However the file came to say otherwise, a window never runs longer than this after it was
+# written, so a forgotten or hand-edited one still closes the same day.
+MAX_WINDOW_SECONDS = 4 * 60 * 60
 COMPOSE_CONFIG = re.compile(r"\bdocker[ -]compose\b.*\sconfig\b")
 QUIET = re.compile(r"\s(?:-q|--quiet)\b")
 
@@ -51,6 +65,17 @@ def secret_files_in(text: str) -> list[str]:
     return [m for m in ENV_PATH.findall(text) if m not in EXAMPLES]
 
 
+def live_window_open(now: float | None = None) -> bool:
+    """Whether Aditya has opened the live window (`make live-access`) and it has not closed."""
+    try:
+        closes = float(ACCESS_FILE.read_text().strip())
+        written = ACCESS_FILE.stat().st_mtime
+    except (OSError, ValueError):
+        return False
+    now = time.time() if now is None else now
+    return now < min(closes, written + MAX_WINDOW_SECONDS)
+
+
 def check_command(command: str, allow_live: bool) -> str | None:
     for segment in SPLIT.split(command):
         words = segment.split()
@@ -58,11 +83,16 @@ def check_command(command: str, allow_live: bool) -> str | None:
             continue
         # git and gh only name the live stack in a commit message or a PR body.
         writes_about_it = os.path.basename(words[0]) in {"git", "gh"}
+        if not writes_about_it and ACCESS.search(segment):
+            return (
+                "Only Aditya opens or closes the live window (make live-access, decision 33). "
+                "Ask him to run it."
+            )
         if not allow_live and not writes_about_it and LIVE.search(segment):
             return (
                 "This targets the live stack, which submits real applications. AGENTS.md: never "
-                "run anything with ENV=live without being asked. Ask Aditya to run it himself, "
-                "or to start this harness with JAP_AGENT_ALLOW_LIVE=1."
+                "run anything with ENV=live without being asked. Ask Aditya to open a live "
+                "window (make live-access MINUTES=30 on his Mac), or to run it himself."
             )
         if COMPOSE_CONFIG.search(segment) and not QUIET.search(segment):
             return (
@@ -91,6 +121,8 @@ def check(payload: dict[str, object], allow_live: bool = False) -> str | None:
         return None
     for key in ("file_path", "path", "notebook_path"):
         value = tool_input.get(key)
+        if isinstance(value, str) and ACCESS.search(value):
+            return "Only Aditya opens or closes the live window (make live-access, decision 33)."
         if isinstance(value, str) and is_secret_file(value):
             return (
                 f"{os.path.basename(value)} holds secrets. AGENTS.md: never open .env, .env.* "
@@ -145,7 +177,38 @@ CASES: list[tuple[bool, dict[str, str]]] = [
     (False, {"command": "grep -n 'ENV=live' Makefile README.md"}),
     (False, {"command": "git commit -m 'Explain make start ENV=live and .env.live'"}),
     (True, {"command": "git status && make stop ENV=live"}),
+    (True, {"command": "make live-access MINUTES=30"}),
+    (True, {"command": "infra/scripts/live-access.sh on 30"}),
+    (True, {"command": "echo 9999999999 > ~/.config/jap/live-access"}),
+    (True, {"file_path": "/Users/me/.config/jap/live-access"}),
+    (True, {"file_path": "infra/scripts/live-access.sh"}),
+    (False, {"command": "git commit -m 'Add make live-access'"}),
 ]
+
+
+def _window_cases() -> int:
+    """The window opens, closes on time, is capped, and reads as closed when absent or bad."""
+    import tempfile
+
+    global ACCESS_FILE
+    failed = 0
+    saved = ACCESS_FILE
+    with tempfile.TemporaryDirectory() as tmp:
+        ACCESS_FILE = Path(tmp) / "live-access"
+        now = time.time()
+        checks = []
+        checks.append(("absent reads as closed", not live_window_open(now)))
+        ACCESS_FILE.write_text(str(now + 600))
+        checks.append(("open for 10 minutes", live_window_open(now)))
+        checks.append(("closed after 10 minutes", not live_window_open(now + 601)))
+        ACCESS_FILE.write_text(str(now + 10 * MAX_WINDOW_SECONDS))
+        checks.append(("capped at 4 hours", not live_window_open(now + MAX_WINDOW_SECONDS + 5)))
+        for name, ok in checks:
+            if not ok:
+                failed += 1
+                print(f"FAIL: live window: {name}")
+    ACCESS_FILE = saved
+    return failed
 
 
 def self_test() -> int:
@@ -157,8 +220,13 @@ def self_test() -> int:
             print(f"FAIL (expected {'block' if blocked else 'allow'}): {tool_input}")
     if check({"tool_input": {"command": "make ps ENV=live"}}, allow_live=True) is not None:
         failed += 1
-        print("FAIL: JAP_AGENT_ALLOW_LIVE=1 did not allow ENV=live")
-    print(f"agent-guard: {len(CASES) + 1 - failed}/{len(CASES) + 1} cases passed")
+        print("FAIL: an open live window did not allow ENV=live")
+    if check({"tool_input": {"command": "cat .env.live"}}, allow_live=True) is None:
+        failed += 1
+        print("FAIL: an open live window let a secrets file be printed")
+    failed += _window_cases()
+    total = len(CASES) + 2 + 4
+    print(f"agent-guard: {total - failed}/{total} cases passed")
     return 1 if failed else 0
 
 
@@ -171,7 +239,8 @@ def main() -> int:
         return 0  # not a payload this script understands: never block on that
     if not isinstance(payload, dict):
         return 0
-    reason = check(payload, allow_live=os.environ.get("JAP_AGENT_ALLOW_LIVE") == "1")
+    allow_live = os.environ.get("JAP_AGENT_ALLOW_LIVE") == "1" or live_window_open()
+    reason = check(payload, allow_live=allow_live)
     if reason is None:
         return 0
     print(f"Blocked by infra/scripts/agent-guard.py: {reason}", file=sys.stderr)

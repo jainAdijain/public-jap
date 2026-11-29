@@ -854,6 +854,7 @@ Someone outside reports problems through `/.well-known/security.txt`.
 | `make migrate` | `alembic upgrade head` in the app container |
 | `make seed` | Load `seed/companies.yaml` and `seed/skills.yaml` |
 | `make test` | ruff, mypy, pytest for app; lint and build for ui; the coding-agent guards (`make test-agents`) |
+| `make live-access MINUTES=30` / `make live-access-off` / `make live-access-status` | For you, not agents: let a coding agent run live commands for a while (at most 4 hours), close that window early, or see whether it is open (decision 33) |
 | `make setup-host` / `make test-host` | The same checks without the Docker stack, for cloud sandboxes: set up `.venv`, Chromium, `node_modules` and a Postgres once, then run them |
 | `make worktree NAME=...` | A sibling worktree on its own branch with its own stack, ports and `data/`, for an agent working alongside you; `worktree-list` and `worktree-remove NAME=...` go with it |
 | `make vm-sync` | Mirror this checkout, its worktrees and the checkouts named in `~/.config/jap/vm-sync.conf` to the VM that runs their Docker stacks: code and `.env`, one way, never the databases. It refuses when the VM's copy was changed there (`FORCE=1` overwrites); `ENV=live` adds live's files. `vm-sync-auto` does it every two minutes by launchd, `vm-sync-auto-off` stops that, `vm-ps` lists every container on the VM by stack, and `vm-tunnel` keeps the stacks' ports forwarded so `localhost:<port>` on the Mac is the stack on the VM (`vm-tunnel-off` drops that) |

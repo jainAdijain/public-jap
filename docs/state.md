@@ -40,7 +40,8 @@ jobs.tutorial.monster to jappilot.tutorial.monster the same day (decision 32). N
 Aditya's (agents stay off live): JAP's own mailbox, a new Gmail account rather than a second
 paid GoDaddy mailbox or the private JAP's `jap@` (which would share one inbox of security
 codes); without it a new account cannot get its verification email; then invite the first people (stage 4 and 5). Still to run:
-`make ollama-check` and `make llm-check` on live. The rehearsal stack `jap-rehearsal` still runs
+`make ollama-check` and `make llm-check` on live. Since decision 33, Aditya can open a
+time-limited live window (`make live-access`) so an agent runs such checks itself. The rehearsal stack `jap-rehearsal` still runs
 on the VM and can be taken down.
 
 Still Aditya's: read the final terms wording so `TERMS_VERSION` can be raised once, and move
