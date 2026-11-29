@@ -83,3 +83,10 @@ def test_cors_allows_only_ui_origin(client: TestClient) -> None:
 def test_inngest_endpoint_lists_functions(client: TestClient) -> None:
     body = client.get("/api/inngest").json()
     assert body["function_count"] >= 1
+
+
+def test_health_answers_a_head_request_as_an_uptime_monitor_sends_it(client: TestClient) -> None:
+    """OPS-2: UptimeRobot's default check is HEAD through Cloudflare; a 405 there read as down."""
+    resp = client.head("/api/health", headers={"CF-Connecting-IP": "203.0.113.9"})
+    assert resp.status_code == 200
+    assert resp.content == b""

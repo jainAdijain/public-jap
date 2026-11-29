@@ -45,7 +45,9 @@ async def _admin(request: Request) -> bool:
         return user is not None and user.is_admin and user.disabled_at is None
 
 
-@router.get("/health", response_model=Health)
+# GET and HEAD: monitors such as UptimeRobot ask with HEAD by default, and a 405 there reads
+# as the site being down (found on the first live uptime check, 29 Nov 2026).
+@router.api_route("/health", methods=["GET", "HEAD"], response_model=Health)
 async def health(request: Request) -> Health:
     settings = get_settings()
     database, inngest, ollama = await asyncio.gather(

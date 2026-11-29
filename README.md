@@ -1,6 +1,6 @@
 # JAP: Job Application Pipeline
 
-**Version 0.25.3 (what the release rehearsal on the VM found), 26 Nov 2026.**
+**Version 0.25.4 (live at jappilot.tutorial.monster; /api/health answers HEAD), 29 Nov 2026.**
 
 JAP watches the public job boards of the companies you pick (Greenhouse, Lever and Ashby),
 lists the jobs that match your profile, and prepares or submits applications for you to review.
@@ -901,6 +901,7 @@ AGENTS.md           the rules for coding agents; CLAUDE.md, .devin/, .claude/, .
 
 | Version | Date | Changes |
 | --- | --- | --- |
+| 0.25.4 | 29 Nov 2026 | The first live release, recorded: live runs at https://jappilot.tutorial.monster (decision 32), backups on live are encrypted and a restore was drilled there. `/api/health` now answers HEAD as well as GET, because UptimeRobot's free plan checks with HEAD only and read the 405 as the site being down. |
 | 0.25.3 | 26 Nov 2026 | What rehearsing v0.25.2 on the VM found. The release stack named `ollama/ollama:0.12.12`, which was never published, so the first deploy could not pull it: now 0.12.11, and CI checks that every image the stacks pull exists for amd64 and arm64. `server-setup.sh` installs `age`, which restoring an encrypted dump on the server needs. README and operations say what to do on the very first start: create the admin account and pause sign-up before the public hostname exists. |
 | 0.25.2 | 26 Nov 2026 | The first release is made for the machine it will really run on (decision 31). The Release workflow builds both images for `linux/amd64` **and** `linux/arm64`, each on a runner of its own architecture, and joins them under one tag, because the first server is an ARM VM. live gets a Docker project and ports of its own (`public-jap-live`, 5383 / 8211 / 8491 / 5436): the old ones were a copy of the private JAP's live stack, which runs on that same VM, and a shared project name would have meant a shared database volume. |
 | 0.25.1 | 26 Nov 2026 | Fix JAP-2: OpenRouter's `403 Key limit exceeded` is now treated as out of credits, so a spent key stops the work without retrying instead of flooding the log. Other 403s stay retryable. |
