@@ -104,7 +104,7 @@ live in `backend/tests/`.
 | Requirement | Code | Tests | State |
 | --- | --- | --- | --- |
 | OPS-1 `/api/inngest` only on the worker | `backend/main.py` | `test_hosting.py::test_the_api_process_does_not_mount_the_inngest_endpoint`, `test_auth.py::test_inngest_endpoint_refuses_proxied_requests` | Proved |
-| OPS-2 Health and alerts | `backend/observability/` | `test_health.py::test_health_all_ok`, `test_health.py::test_health_answers_a_head_request_as_an_uptime_monitor_sends_it`, `test_health.py::test_health_reports_ollama_down`, `test_observability.py::test_health_alerts_are_sent_once` | Proved |
+| OPS-2 Health and alerts | `backend/observability/` | `test_health.py::test_health_all_ok`, `test_health.py::test_health_reports_ollama_down`, `test_observability.py::test_health_alerts_are_sent_once` | Proved |
 | OPS-3 Daily dumps, encrypted | `backend/pipeline/backup.py` | `test_hardening.py::test_backup_files`, `test_hardening.py::test_backup_encrypted_to_a_key_the_server_does_not_hold`, `test_hardening.py::test_backup_refuses_plaintext_when_age_is_missing` | Proved; Gap: no restore drill has been done |
 | OPS-4 Release by tag | `.github/workflows/release.yml`, `infra/scripts/deploy.sh` | none | Gap: no `v*` tag has ever been pushed |
 | OPS-5 Version from git tags | not built | none | Gap: not built; the version is still edited in four files by hand (`AGENTS.md`, Releases) |
