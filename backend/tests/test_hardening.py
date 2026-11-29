@@ -323,6 +323,27 @@ async def test_backup_files(db: str, tmp_path: Path) -> None:
     assert not list(folder.glob("*.part"))
 
 
+def test_make_backup_writes_the_daily_backups_file_from_inside_the_app_container(
+    db: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """JAP-8: `make backup` runs the daily backup's own code in the app container, so its
+    dump lands in the folder that container owns, named, encrypted and listed the same way.
+    From the host, as the login user, live's root-owned folder refused it."""
+    script = (Path(__file__).parents[2] / "infra/scripts/backup.sh").read_text()
+    assert "exec -T app python -m pipeline.backup" in script
+    assert "pg_dump" not in script.split("set -eu", 1)[1]
+    if shutil.which("pg_dump") is None:
+        pytest.skip("pg_dump is not installed here (the app image has it)")
+    try:
+        backup.main()
+    except SystemExit as exc:
+        pytest.skip(f"pg_dump here can't dump this server: {exc}")
+    made = backup.backups()[0]
+    assert capsys.readouterr().out.strip() == (
+        f"Backup written to {made.path} ({made.size} bytes, not encrypted)"
+    )
+
+
 async def _run(*cmd: str, stdin: bytes | None = None) -> bytes:
     """A command, awaited, for the age round trip (ruff ASYNC221 bars subprocess.run here)."""
     proc = await asyncio.create_subprocess_exec(

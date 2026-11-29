@@ -2,7 +2,7 @@
 
 **As of 29 Nov 2026.** Open phase: **7, any AI provider** ([plan.md](intent/plan.md)). Phase 6
 was split on 29 Nov 2026: 6a (live, invite-only) is done, 6b (1.0.0) waits (decision 35).
-Dev (local) runs `main` at **v0.27.0**. Prod (live) runs **v0.26.0** at https://jappilot.tutorial.monster
+Dev (local) runs `main`. Prod (live) runs **v0.30.0** at https://jappilot.tutorial.monster
 (released 27 Nov 2026, on Aditya's ARM VM beside the private JAP, decisions 31 and 32). Update this page whenever something merges, is released, or is found broken.
 
 v0.24.0 (PR 6, `launch`) brought encrypted backups (IDEA-11: `JAP_BACKUP_AGE_RECIPIENT` pipes
@@ -28,7 +28,11 @@ v0.25.1 (PR 21) fixed JAP-2: a spent OpenRouter key stops the work instead of be
 
 Every session updates this before it stops: branch, done, half done, next step, blockers.
 
-**Phase 7, PR 4 of 4** (branch `claude/project-thread-4ijzvt`, v0.30.0, in review): the admin allows or blocks a provider or one model, for one account or everyone, with a note (`0025_ai_rules`, `llm/rules.py`, Settings > AI providers, BILL-9, decision 38). A blocked provider is greyed out with the reason, and an account already on it has its AI stop with that sentence on Settings, Jobs and at the step. Health shows guard passes and stops per provider for 7 days (PRIV-4). Proved by tests; the new Settings card and Jobs banner were not looked at in a browser. With this every Phase 7 requirement is Proved; the phase closes once keys from three providers are tried by hand on live and Aditya agrees. Live is on v0.26.0, so v0.27.0 to v0.30.0 need a release first.
+**v0.30.1, JAP-8** (branch `claude/project-thread-4ijzvt`, in review): `make backup` runs the daily backup's code in the app container, because on live the host user was refused at the root-owned `data-live/backups` and a dump from the host was never encrypted. Not run on live yet.
+
+**Phase 7 is on live.** v0.30.0 was deployed on 29 Nov 2026 (migrations `0023` to `0025`, `alembic current` is `0025_ai_rules`, the sidebar says Version 0.30.0). The backup before it had to go to the login user's home folder in the clear (JAP-8). The phase closes once Aditya has tried keys from three providers by hand on live and agrees.
+
+**Phase 7, PR 4 of 4 is merged** (PR 31, v0.30.0): the admin allows or blocks a provider or one model, for one account or everyone, with a note (`0025_ai_rules`, `llm/rules.py`, Settings > AI providers, BILL-9, decision 38). A blocked provider is greyed out with the reason, and an account already on it has its AI stop with that sentence on Settings, Jobs and at the step. Health shows guard passes and stops per provider for 7 days (PRIV-4). Proved by tests; the new Settings card and Jobs banner were not looked at in a browser. With this every Phase 7 requirement is Proved; the phase closes once keys from three providers are tried by hand on live and Aditya agrees.
 
 **Phase 7, PR 3 of 4 is merged** (PR 30, v0.29.0): the Anthropic adapter. A Claude key works like any other, spoken to in Anthropic's Messages format with the reply held to the schema by structured outputs, not the forced tool call the plan said, which current Claude models refuse (decision 37). On by default. Proved against a stand-in, never against Anthropic itself. 
 
@@ -47,9 +51,9 @@ with a paper-plane icon, each signed-in screen names itself in the tab with the 
 jobs that need you, and a shared link previews with a picture. The sidebar
 still shows the old `JAP` mark: bringing it in line is a small follow-up if Aditya wants it.
 
-**Live is released.** v0.26.0 runs at https://jappilot.tutorial.monster (decision 32) on the ARM VM
+**Live is released.** v0.30.0 runs at https://jappilot.tutorial.monster (decision 32) on the ARM VM
 beside the private JAP, as Docker project `public-jap-live`, first deployed 27 Nov 2026 (v0.25.3)
-and updated to v0.26.0 on 29 Nov 2026. Every service
+updated to v0.26.0 and then v0.30.0 on 29 Nov 2026. Every service
 is healthy, the tunnel is connected, Caddy sends the CSP and HSTS headers, the admin account
 exists and sign-up is paused (checked from outside). The first deploy and the rehearsal before
 it are in [operations.md](structure/operations.md).
@@ -77,7 +81,7 @@ has **never** been exercised end to end, as recorded in the PRs:
 | Thing | Status |
 | --- | --- |
 | Release workflow (`.github/workflows/release.yml`) | Ran for `v0.25.2`: both images, amd64 and arm64, in GHCR |
-| `make deploy`, `infra/scripts/server-setup.sh`, the release overlay started for real | `make deploy` ran for v0.25.3 (27 Nov 2026) and v0.26.0 (29 Nov 2026) on live; `server-setup.sh` never run (the VM is shared) |
+| `make deploy`, `infra/scripts/server-setup.sh`, the release overlay started for real | `make deploy` ran for v0.25.3 (27 Nov 2026), v0.26.0 and v0.30.0 (29 Nov 2026) on live; `server-setup.sh` never run (the VM is shared) |
 | Content-Security-Policy from Caddy in a real browser | Never checked (sign-up page with Turnstile is the one to check) |
 | Google sign-in against Google | Never: no OAuth client yet, tested against a stand-in |
 | Razorpay checkout and webhook against Razorpay | Never: tested with Razorpay replaced in memory |

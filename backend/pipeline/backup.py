@@ -12,6 +12,11 @@ leaves on the Mac. Encrypting at the moment of writing means none of those copie
 readable, including the ones on hardware nobody controls. The server is given the public
 key only, so the machine that makes the backups cannot read them back; the private key
 lives off the server and is what `make restore` asks for.
+
+`make backup` runs this same code inside the app container (`python -m pipeline.backup`,
+JAP-8) rather than pg_dump from the host: the daily backup creates data-live/backups as the
+container's root, so a dump written from the host's login user was refused at the folder,
+and one written anywhere else skipped the encryption above.
 """
 
 import asyncio
@@ -220,3 +225,17 @@ def prune(now: datetime) -> list[str]:
         if datetime.fromtimestamp(leftover.stat().st_mtime, UTC) < now - timedelta(hours=1):
             leftover.unlink(missing_ok=True)
     return removed
+
+
+def main() -> None:
+    """`make backup`: one dump now, the same file the daily backup writes (JAP-8)."""
+    try:
+        made = asyncio.run(run_backup())
+    except BackupFailed as exc:
+        raise SystemExit(f"Backup failed: {exc}") from exc
+    shape = "encrypted" if made.encrypted else "not encrypted"
+    print(f"Backup written to {made.path} ({made.size} bytes, {shape})")
+
+
+if __name__ == "__main__":
+    main()
