@@ -186,6 +186,10 @@ function Privacy() {
           JAP asks OpenRouter for providers that do not log or train on what is sent, and a request that cannot be served by one is not sent at all. Embeddings, which is how two postings are recognised as the
           same job, are computed on the operator&apos;s own server and go nowhere.
         </p>
+        <p>
+          If you add your own key in Settings, your requests go to the provider you chose for it, under that provider&apos;s own API terms. Settings names the provider and anything to check before using it,
+          such as turning on billing so a free tier&apos;s data use does not apply.
+        </p>
       </Para>
 
       <Para title="Who else your data reaches">
@@ -204,6 +208,10 @@ function Privacy() {
             <tr>
               <td>OpenRouter, and the model provider it routes each request to</td>
               <td>Job text, and your resume text and answers with contact details removed</td>
+            </tr>
+            <tr>
+              <td>The AI provider you choose for your own key, if you add one</td>
+              <td>The same, for the work done on your key</td>
             </tr>
             <tr>
               <td>Cloudflare</td>

@@ -56,7 +56,16 @@ export type ApiKey = {
   model_write: string | null
   default_extract: string
   default_write: string
+  /** BILL-8: the provider the key is for; provider_offered is false once the admin turns it off. */
+  provider: string
+  provider_label: string
+  base_url: string | null
+  provider_offered: boolean
 }
+/** A provider an account may bring its own key for (BILL-8). */
+export type AiProvider = { id: string; label: string; key_url: string; key_hint: string; note: string; needs_base_url: boolean }
+/** What one tiny call through the account's own key and writing model said. */
+export type KeyTest = { ok: boolean; model: string; seconds: number; message: string }
 /** One model the account's own key can use, from OpenRouter, priced per million tokens. */
 export type OwnModel = { id: string; name: string; prompt_usd_per_mtok: number | null; completion_usd_per_mtok: number | null }
 export type OwnModels = { models: OwnModel[]; default_extract: string; default_write: string }
@@ -673,7 +682,10 @@ export const api = {
   codeAddress: () => request<CodeAddress>('/api/profile/code-address'),
   makeCodeAddress: () => request<CodeAddress>('/api/profile/code-address', json('POST', {})),
   apiKey: () => request<ApiKey>('/api/profile/api-key'),
-  saveApiKey: (api_key: string) => request<ApiKey>('/api/profile/api-key', json('PUT', { api_key })),
+  saveApiKey: (api_key: string, provider = 'openrouter', base_url: string | null = null) =>
+    request<ApiKey>('/api/profile/api-key', json('PUT', { api_key, provider, base_url })),
+  aiProviders: () => request<AiProvider[]>('/api/profile/api-key/providers'),
+  testApiKey: () => request<KeyTest>('/api/profile/api-key/test', json('POST', {})),
   clearApiKey: () => request<ApiKey>('/api/profile/api-key', { method: 'DELETE' }),
   ownModels: () => request<OwnModels>('/api/profile/api-key/models'),
   saveOwnModels: (model_extract: string | null, model_write: string | null) =>

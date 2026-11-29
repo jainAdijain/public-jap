@@ -42,7 +42,7 @@ async def test_a_new_account_gets_no_ai_on_japs_key_until_the_admin_grants_it(
     monkeypatch.setattr(client, "chat", stub)
     profile = (await other.get("/api/profile")).json()
     assert profile["ai_source"] == "none" and profile["spend"]["cap_usd"] == 0.0
-    with pytest.raises(NoAiCredit, match="add your own OpenRouter key in Settings"):
+    with pytest.raises(NoAiCredit, match="add your own AI key in Settings"):
         await _parse(other_id)
     assert stub.bodies == []  # refused before any model was asked
 

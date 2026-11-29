@@ -190,20 +190,30 @@ _GUARD_PASSED = object()
 
 class GuardedBody(dict[str, Any]):
     """A model request body that passed guard() (PRIV-4). It is a dict, so a provider
-    adapter reads it as one, but constructing it needs the token only guarded() holds."""
+    adapter reads it as one, but constructing it needs the token only guarded() holds. It
+    also carries where it is going (Phase 7), so the body the guard saw is the one that
+    goes to that provider, and nothing else decides the destination after the guard."""
 
-    def __init__(self, body: dict[str, Any], *, _token: object = None) -> None:
+    def __init__(
+        self, body: dict[str, Any], *, _token: object = None, provider: str = "openrouter",
+        base_url: str | None = None,
+    ) -> None:  # fmt: skip
         if _token is not _GUARD_PASSED:
             raise TypeError("A GuardedBody is made only by llm.redact.guarded()")
         super().__init__(body)
+        self.provider = provider
+        self.base_url = base_url
 
 
-def guarded(body: dict[str, Any], body_text: str, values: Sensitive) -> GuardedBody:
+def guarded(
+    body: dict[str, Any], body_text: str, values: Sensitive, *, provider: str = "openrouter",
+    base_url: str | None = None,
+) -> GuardedBody:  # fmt: skip
     """Run guard() on the request as it will be sent and hand back the only kind of body a
     provider adapter accepts. Raises PersonalDataBlocked, and so returns nothing, when any
     personal value is still in it."""
     guard(body_text, values)
-    return GuardedBody(body, _token=_GUARD_PASSED)
+    return GuardedBody(body, _token=_GUARD_PASSED, provider=provider, base_url=base_url)
 
 
 def count_placeholders(text: str) -> int:

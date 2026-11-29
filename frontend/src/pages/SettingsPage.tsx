@@ -1,6 +1,6 @@
 import { useEffect, useState, type InputHTMLAttributes, type ReactNode } from 'react'
 
-import { admin, api, billing, type Account, type Accounts, type ApiKey, type Billing, type OwnModel, type OwnModels, type Capacity, type CodeAddress, type Run, type Status, type Switches } from '../api/client'
+import { admin, api, billing, type Account, type Accounts, type ApiKey, type Billing, type AiProvider, type KeyTest, type OwnModel, type OwnModels, type Capacity, type CodeAddress, type Run, type Status, type Switches } from '../api/client'
 import { atsLabel, errorText, money, planWords, STARTED_BY, when } from '../format'
 import { useApp } from '../appContext'
 import { useAuth } from '../authContext'
@@ -474,19 +474,30 @@ function LimitsForm({ account, save, close }: { account: Account; save: (l: { ai
   )
 }
 
-/** Your own OpenRouter key (IDEA-19). Paste it and your work is billed to it instead of
- * your JAP allowance. It is write-only: once saved, only the last four characters come
- * back, because JAP keeps it encrypted and does not hand it out again.
- * Phase 7: OpenRouter checks the key before it is saved, so a wrong one is refused here with
- * the reason (BILL-3), and the two models for this key are picked from its own list (BILL-7). */
+/** Your own AI key (IDEA-19). Paste it and your work is billed to it instead of your JAP
+ * allowance. It is write-only: once saved, only the last four characters come back,
+ * because JAP keeps it encrypted and does not hand it out again.
+ * Phase 7: the provider is checked with before the key is saved, so a wrong one is refused
+ * here with the reason (BILL-3); the two models are picked from that key's own list (BILL-7);
+ * and the key can be for any provider this JAP offers (BILL-8), with a Test of the writing model. */
 function OwnKeyCard() {
   const [key, setKey] = useState<ApiKey | null>(null)
+  const [offered, setOffered] = useState<AiProvider[]>([])
+  const [provider, setProvider] = useState('openrouter')
+  const [baseUrl, setBaseUrl] = useState('')
   const [draft, setDraft] = useState('')
   const [busy, setBusy] = useState(false)
   const [keyError, setKeyError] = useState('')
   const { toast } = useApp()
   useEffect(() => {
-    api.apiKey().then(setKey, () => setKey(null))
+    api.apiKey().then(
+      (k) => {
+        setKey(k)
+        if (k.set) setProvider(k.provider)
+      },
+      () => setKey(null),
+    )
+    api.aiProviders().then(setOffered, () => setOffered([]))
   }, [])
   const act = async (fn: () => Promise<ApiKey>, done: string) => {
     setBusy(true)
@@ -502,13 +513,15 @@ function OwnKeyCard() {
     setBusy(false)
   }
   if (!key?.available) return null
+  const chosen = offered.find((p) => p.id === provider)
+  const label = chosen?.label ?? 'OpenRouter'
   return (
     <>
       <div className="inline spread">
         <span>
           {key.set ? (
             <>
-              Your own OpenRouter key is in use, ending <span className="mono">{key.hint}</span>. Your JAP allowance is not touched.
+              Your own {key.provider_label} key is in use, ending <span className="mono">{key.hint}</span>. Your JAP allowance is not touched.
             </>
           ) : (
             <>Using JAP&apos;s key and the allowance above.</>
@@ -520,13 +533,43 @@ function OwnKeyCard() {
           </button>
         )}
       </div>
+      {key.set && !key.provider_offered && (
+        <span className="error-text small" role="alert">
+          {key.provider_label} is no longer offered on this JAP, so your AI has stopped. Choose another provider below.
+        </span>
+      )}
+      {offered.length > 1 && (
+        <label className="inline">
+          AI provider
+          <select
+            value={provider}
+            onChange={(e) => {
+              setProvider(e.target.value)
+              setKeyError('')
+            }}
+          >
+            {offered.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.label}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      {chosen?.note && <span className="muted small">{chosen.note}</span>}
+      {chosen?.needs_base_url && (
+        <label className="inline">
+          API address
+          <input type="url" placeholder="https://…/v1" value={baseUrl} onChange={(e) => setBaseUrl(e.target.value)} style={{ width: 260 }} />
+        </label>
+      )}
       <label className="inline">
         {key.set ? 'Replace with' : 'Use my own key'}
         <input
           type="password"
           autoComplete="off"
           spellCheck={false}
-          placeholder="sk-or-v1-…"
+          placeholder={chosen?.key_hint || 'API key'}
           value={draft}
           aria-invalid={keyError ? true : undefined}
           onChange={(e) => {
@@ -535,7 +578,11 @@ function OwnKeyCard() {
           }}
           style={{ width: 260 }}
         />
-        <button type="button" disabled={busy || draft.trim().length < 16} onClick={() => void act(() => api.saveApiKey(draft.trim()), 'Key checked with OpenRouter and saved. Your work is billed to it now.')}>
+        <button
+          type="button"
+          disabled={busy || draft.trim().length < 16 || (!!chosen?.needs_base_url && !baseUrl.trim())}
+          onClick={() => void act(() => api.saveApiKey(draft.trim(), provider, chosen?.needs_base_url ? baseUrl.trim() : null), `Key checked with ${label} and saved. Your work is billed to it now.`)}
+        >
           {busy ? 'Checking…' : 'Save'}
         </button>
       </label>
@@ -545,15 +592,25 @@ function OwnKeyCard() {
         </span>
       )}
       <span className="muted small">
-        Get one at openrouter.ai. JAP checks it with OpenRouter before saving, stores it encrypted and never shows it again. Your own spending is yours to watch: JAP stops counting it against the limit above.
+        {chosen?.key_url ? (
+          <>
+            Get one at{' '}
+            <a href={chosen.key_url} target="_blank" rel="noreferrer">
+              {new URL(chosen.key_url).hostname}
+            </a>
+            .{' '}
+          </>
+        ) : null}
+        JAP checks it with {label} before saving, stores it encrypted and never shows it again. Your own spending is yours to watch: JAP stops counting it against the limit above.
       </span>
-      {key.set && <OwnModelsPicker key={key.hint} apiKey={key} onSaved={setKey} />}
+      {key.set && <OwnModelsPicker key={`${key.provider}:${key.hint}`} apiKey={key} onSaved={setKey} />}
     </>
   )
 }
 
 /** The reading and writing models for work on the account's own key (BILL-7), chosen from
- * the models that key can use as OpenRouter lists them. Empty means the server's default. */
+ * the models that key can use as its provider lists them. Empty means the default; a
+ * provider with no default for this key needs a pick before its AI runs. */
 function OwnModelsPicker({ apiKey, onSaved }: { apiKey: ApiKey; onSaved: (k: ApiKey) => void }) {
   const { toast } = useApp()
   const [list, setList] = useState<OwnModels | null>(null)
@@ -561,20 +618,22 @@ function OwnModelsPicker({ apiKey, onSaved }: { apiKey: ApiKey; onSaved: (k: Api
   const [extract, setExtract] = useState(apiKey.model_extract ?? '')
   const [write, setWrite] = useState(apiKey.model_write ?? '')
   const [busy, setBusy] = useState(false)
+  const [test, setTest] = useState<KeyTest | null>(null)
   useEffect(() => {
     api.ownModels().then(setList, (err) => setFailed(errorText(err)))
   }, [])
   if (failed) return <span className="error-text small">Your key&apos;s models could not be listed: {failed}</span>
-  if (!list) return <span className="muted small">Asking OpenRouter which models your key can use…</span>
+  if (!list) return <span className="muted small">Asking {apiKey.provider_label} which models your key can use…</span>
   const ids = new Set(list.models.map((m) => m.id))
   const gone = [apiKey.model_extract, apiKey.model_write].filter((m): m is string => !!m && !ids.has(m))
   const price = (m: OwnModel) =>
     m.prompt_usd_per_mtok == null ? '' : ` · $${m.prompt_usd_per_mtok} in / $${m.completion_usd_per_mtok ?? '?'} out per 1M`
+  const usesDefault = (fallback: string) => (fallback ? `JAP's default (${fallback})` : 'Pick a model')
   const picker = (label: string, hint: string, value: string, set: (v: string) => void, fallback: string) => (
     <label className="inline">
       {label}
       <select value={value} onChange={(e) => set(e.target.value)} style={{ maxWidth: 360 }}>
-        <option value="">JAP&apos;s default ({fallback})</option>
+        <option value="">{usesDefault(apiKey.provider === 'openrouter' ? fallback : '')}</option>
         {list.models.map((m) => (
           <option key={m.id} value={m.id}>
             {m.name}
@@ -586,8 +645,10 @@ function OwnModelsPicker({ apiKey, onSaved }: { apiKey: ApiKey; onSaved: (k: Api
     </label>
   )
   const changed = extract !== (apiKey.model_extract ?? '') || write !== (apiKey.model_write ?? '')
+  const missing = apiKey.provider !== 'openrouter' && (!apiKey.model_extract || !apiKey.model_write)
   const save = async () => {
     setBusy(true)
+    setTest(null)
     try {
       onSaved(await api.saveOwnModels(extract || null, write || null))
       toast('Models saved. Your next AI step uses them.')
@@ -596,11 +657,25 @@ function OwnModelsPicker({ apiKey, onSaved }: { apiKey: ApiKey; onSaved: (k: Api
     }
     setBusy(false)
   }
+  const runTest = async () => {
+    setBusy(true)
+    try {
+      setTest(await api.testApiKey())
+    } catch (err) {
+      setTest({ ok: false, model: write, seconds: 0, message: errorText(err) })
+    }
+    setBusy(false)
+  }
   return (
     <>
       {gone.length > 0 && (
         <span className="error-text small" role="alert">
-          {gone.join(' and ')} is no longer offered for your key. Pick again: until then JAP&apos;s default is used.
+          {gone.join(' and ')} is no longer offered for your key. Pick again.
+        </span>
+      )}
+      {missing && !changed && (
+        <span className="error-text small" role="alert">
+          Pick both models: until then JAP can&apos;t use your {apiKey.provider_label} key.
         </span>
       )}
       {picker('Reading model', 'Pulls facts out of job descriptions and your resume. A fast, cheap model is fine.', extract, setExtract, list.default_extract)}
@@ -609,8 +684,21 @@ function OwnModelsPicker({ apiKey, onSaved }: { apiKey: ApiKey; onSaved: (k: Api
         <button type="button" disabled={busy || !changed} onClick={() => void save()}>
           Save models
         </button>
-        <span className="muted small">Only models that can return the structured answers JAP needs are listed. They run on your key only.</span>
+        <button type="button" disabled={busy || changed || missing} onClick={() => void runTest()}>
+          Test
+        </button>
+        <span className="muted small">
+          {apiKey.provider === 'openrouter'
+            ? 'Only models that can return the structured answers JAP needs are listed.'
+            : 'Test checks that your writing model answers the way JAP needs. Cost is shown on your provider’s own dashboard.'}{' '}
+          They run on your key only.
+        </span>
       </div>
+      {test && (
+        <span className={test.ok ? 'small' : 'error-text small'} role="status">
+          {test.ok ? `${test.model} answered as JAP needs, in ${test.seconds}s.` : `${test.model}: ${test.message}`}
+        </span>
+      )}
     </>
   )
 }
@@ -1221,9 +1309,9 @@ export default function SettingsPage() {
           </div>
           <span className={spend.reached ? 'error-text small' : 'muted small'}>
             {profile.ai_source === 'own_key'
-              ? 'Your AI runs on your own OpenRouter key, below, and is billed to you there. The limit above counts only credit on JAP’s key.'
+              ? 'Your AI runs on your own key, below, and is billed to you there. The limit above counts only credit on JAP’s key.'
               : profile.ai_source === 'none'
-                ? 'No AI yet: add your own OpenRouter key below, or ask the admin for credit. Until then JAP finds and matches jobs, but cannot read your resume or write answers and cover letters.'
+                ? 'No AI yet: add your own AI key below, or ask the admin for credit. Until then JAP finds and matches jobs, but cannot read your resume or write answers and cover letters.'
                 : spend.reached
               ? 'Limit reached: JAP has stopped writing answers and cover letters for you until next month. Finding jobs carries on.'
               : user.is_admin

@@ -59,6 +59,9 @@ CLAIMS = {
         "Contact fields on an application form are filled in by JAP's own code, never by a model"
     ),
     "no_training": "providers that do not log or train on what is sent",
+    "own_key_provider": (
+        "your requests go to the provider you chose for it, under that provider's own API terms"
+    ),
     "embeddings_stay_here": "computed on the operator's own server and go nowhere",
     "no_other_user": "No other user can see anything of yours",
     "admin_sees_no_content": "never your resume, your answers or your jobs",
@@ -150,6 +153,21 @@ def test_only_providers_that_do_not_train_are_asked_for() -> None:
     itself and not something a caller passes in."""
     body = client.build_body("some/model", "system", "user", {"type": "object"}, 0.0, 100)
     assert body["provider"] == {"data_collection": "deny"}
+
+
+def test_own_key_work_goes_only_to_the_provider_chosen_and_only_redacted() -> None:
+    """CLAIMS[own_key_provider]. A body built for a direct provider carries no OpenRouter
+    routing and goes through the same guard: the destination is fixed on the guarded body
+    itself, so the provider the person chose is the only one it can reach."""
+    from llm.redact import Sensitive, guarded
+
+    me = Sensitive(name="Ada Lovelace")
+    body = client.build_body("gpt-5", "system", "user", {"type": "object"}, 0.0, 100, "openai")
+    assert "provider" not in body and "usage" not in body
+    sent = guarded(body, json.dumps(body), me, provider="openai")
+    assert sent.provider == "openai"
+    with pytest.raises(redact.PersonalDataBlocked):
+        guarded(body, "a cover letter for Ada Lovelace", me, provider="openai")
 
 
 def test_embeddings_never_leave_the_server() -> None:

@@ -104,22 +104,52 @@ class Spend(BaseModel):
 
 
 class ApiKey(BaseModel):
-    """A user's own OpenRouter key as Settings shows it (IDEA-19). Never the key itself."""
+    """A user's own API key as Settings shows it (IDEA-19). Never the key itself."""
 
     # False when JAP_SECRET_KEY is unset: no key can be saved on this stack.
     available: bool
     set: bool
     hint: str = ""  # the last four characters of the saved key
     saved_at: datetime | None = None
-    # BILL-7: the models picked for this key; None is the server's default, named beside it.
+    # BILL-7: the models picked for this key; None is the default, named beside it ("" when
+    # the provider has none and the person must pick).
     model_extract: str | None = None
     model_write: str | None = None
     default_extract: str = ""
     default_write: str = ""
+    # BILL-8: which provider the key is for, and the address for Other.
+    provider: str = "openrouter"
+    provider_label: str = "OpenRouter"
+    base_url: str | None = None
+    # False when the admin has since turned this provider off: the AI stops until another
+    # is chosen, and the card says so.
+    provider_offered: bool = True
 
 
 class SaveApiKey(BaseModel):
     api_key: str = Field(min_length=16, max_length=400)
+    provider: str = Field(default="openrouter", max_length=40)
+    base_url: str | None = Field(default=None, max_length=300)
+
+
+class ProviderOut(BaseModel):
+    """One provider an account may bring its own key for (BILL-8), as the picker shows it."""
+
+    id: str
+    label: str
+    key_url: str
+    key_hint: str
+    note: str
+    needs_base_url: bool
+
+
+class KeyTest(BaseModel):
+    """What one tiny call through the account's own key and writing model said."""
+
+    ok: bool
+    model: str
+    seconds: float
+    message: str = ""
 
 
 class OwnModel(BaseModel):
@@ -164,7 +194,7 @@ class Plan(BaseModel):
     custom: bool = False  # the admin set at least one of these for this account
 
 
-# Whose money this account's AI runs on (launch decision D1): its own OpenRouter key,
+# Whose money this account's AI runs on (launch decision D1): its own AI key,
 # credit on JAP's key (the admin's grant, or the admin's own account), or nothing yet.
 AiSource = Literal["own_key", "jap", "none"]
 

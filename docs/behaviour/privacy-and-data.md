@@ -30,7 +30,14 @@ Everything goes through `llm.call()`, which redacts, guards, enforces the spend 
   the name is put back locally.
 - Contact fields on forms are filled by code, never by a model.
 - Shared job descriptions are redacted generically and use no user's details.
-- `backend/llm/client.py` is the only file that talks to OpenRouter.
+- `backend/llm/client.py` is the only file that talks to OpenRouter or any other AI provider;
+  `backend/llm/providers.py` holds their addresses as data and makes no request
+  (`test_isolation.py`).
+- **Your own key, another provider** (BILL-8). Work on a person's own key goes to the provider
+  they chose, under its own API terms, and the notice says so. The guarded body carries its
+  destination, so the request the guard checked is the one that goes there, and every
+  provider is proved to receive only redacted text. Which providers are offered follows the
+  "no training" promise (decision 36).
 - **The guard is on the record** (PRIV-4). `client.chat()` takes only a `GuardedBody`, which
   `llm.redact.guarded()` alone makes, after the guard has passed: a plain dict is refused at
   run time and by mypy. Every `llm_call` row says `guarded` (true only when the request passed

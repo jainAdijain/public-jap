@@ -82,7 +82,7 @@ async def test_a_wrong_key_is_refused_and_not_saved(
 async def test_nothing_is_saved_when_openrouter_cannot_be_reached(
     api: httpx.AsyncClient, sql: psycopg.Connection[Any], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    async def down(api_key: str, wait_s: float = 0) -> client.KeyStatus:
+    async def down(api_key: str, wait_s: float = 0, **_: Any) -> client.KeyStatus:
         raise client.ProviderUnreachable(client.UNREACHABLE)
 
     monkeypatch.setattr(client, "check_key", down)

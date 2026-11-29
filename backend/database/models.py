@@ -383,11 +383,14 @@ class LlmCall(Timestamps, Base):
     # (llm/redact.py GuardedBody); how many personal values were replaced in it.
     guarded: Mapped[bool] = mapped_column(Boolean, server_default="false")
     redactions: Mapped[int] = mapped_column(Integer, server_default="0")
+    # Phase 7: which provider the call went to (llm/providers.py ids).
+    provider: Mapped[str] = mapped_column(Text, server_default="openrouter")
 
 
 class UserSecret(Timestamps, Base):
     """One account's own API key, sealed (IDEA-19). The key is never here in the clear:
-    llm/secrets.py opens it with the master key from the environment."""
+    llm/secrets.py opens it with the master key from the environment. `kind` is the
+    provider (llm/providers.py); an account has one row at most (Phase 7)."""
 
     __tablename__ = "user_secret"
 
@@ -401,6 +404,8 @@ class UserSecret(Timestamps, Base):
     # key only. None means the server's JAP_MODEL_EXTRACT / JAP_MODEL_WRITE.
     model_extract: Mapped[str | None] = mapped_column(Text)
     model_write: Mapped[str | None] = mapped_column(Text)
+    # Phase 7: the OpenAI-compatible address, for the Other provider only.
+    base_url: Mapped[str | None] = mapped_column(Text)
 
 
 class FormCheck(Timestamps, Base):

@@ -24,6 +24,10 @@ class Settings(BaseSettings):
     openrouter_api_key: str = ""
     # Empty means OpenRouter itself (llm/client.py); only a stand-in for testing sets it.
     openrouter_url: str = ""
+    # Phase 7 (BILL-8): the AI providers an account may bring its own key for, as
+    # comma-separated ids from llm/providers.py. Empty means the ones whose API terms say
+    # they do not train on API data: openrouter, openai, gemini, xai.
+    jap_ai_providers: str = ""
     jap_model_extract: str = "openai/gpt-5.6-luna"
     jap_model_write: str = "anthropic/claude-sonnet-4.5"
     jap_model_embed: str = "nomic-embed-text"
@@ -32,7 +36,7 @@ class Settings(BaseSettings):
 
     # AI spend a month (PRD S12): each user's allowance, the service's own budget for
     # reading shared job postings, and the limit on everything together. The allowance is
-    # $0 by default (launch decision D1): an account's AI runs on its own OpenRouter key, or
+    # $0 by default (launch decision D1): an account's AI runs on its own AI key, or
     # on credit the admin grants it in Settings > Accounts. Neither plan includes any.
     jap_monthly_cost_cap_usd: float = 0.0
     jap_system_cost_cap_usd: float = 5.0
@@ -43,7 +47,7 @@ class Settings(BaseSettings):
     # of credit covers about one a day for a month.
     jap_free_boards: int = 1
     jap_free_daily_applications: int = 1
-    # The master key that seals a user's own OpenRouter key (IDEA-19, llm/secrets.py):
+    # The master key that seals a user's own AI key (IDEA-19, llm/secrets.py):
     # 32 bytes, base64. Empty means nobody can save one and the screen says so. Losing it
     # loses every saved key, and users paste theirs again.
     jap_secret_key: str = ""
