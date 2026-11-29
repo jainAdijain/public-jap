@@ -8,6 +8,8 @@ IDEA-19 put an OpenRouter key here; Phase 7 widened it (BILL-3, BILL-7, BILL-8):
   offers (JAP_AI_PROVIDERS). Saving a key for another provider replaces the old one.
 - The reading and writing models are picked from the models that key can use, as its
   provider lists them, and only ever run on that key.
+- The admin's rules (llm/rules.py, BILL-9) decide which providers are listed, which are shown
+  blocked with the admin's reason, and which models may be picked.
 - Test sends one tiny request with no personal data through llm.call(), so it passes the
   same redaction, guard and log as real work, and says whether the writing model answers in
   the JSON JAP needs.
@@ -30,6 +32,7 @@ from database import tenant
 from database.models import UserSecret
 from database.session import Session
 from llm import Sensitive, call, client, providers, secrets
+from llm import rules as ai_rules
 from llm.call import SpendCapReached
 from llm.redact import PersonalDataBlocked
 from schemas.profile import (
@@ -46,8 +49,8 @@ router = APIRouter(prefix="/profile/api-key", tags=["own-ai"])
 T = TypeVar("T")
 
 
-def _offered() -> list[providers.Provider]:
-    return providers.enabled(get_settings().jap_ai_providers)
+async def _rules(session: AsyncSession) -> ai_rules.Rules:
+    return await ai_rules.for_account(session, tenant.user_id(session))
 
 
 def _defaults(provider: str) -> tuple[str, str]:
@@ -62,6 +65,7 @@ def _defaults(provider: str) -> tuple[str, str]:
 
 async def _key_out(session: AsyncSession) -> ApiKey:
     available = secrets.configured()
+    rules = await _rules(session)
     row = await secrets.own_row(session, tenant.user_id(session))
     provider = row.kind if row else providers.OPENROUTER
     p = providers.get(provider)
@@ -78,7 +82,13 @@ async def _key_out(session: AsyncSession) -> ApiKey:
         provider=provider,
         provider_label=p.label if p else provider,
         base_url=row.base_url if row else None,
-        provider_offered=provider in {o.id for o in _offered()},
+        provider_offered=rules.provider_offered(provider),
+        stopped=rules.stopped(
+            provider,
+            (row.model_extract or default_extract, row.model_write or default_write),
+        )
+        if row
+        else "",
     )
 
 
@@ -107,8 +117,9 @@ async def _open_own_key(session: AsyncSession) -> tuple[UserSecret, str]:
 
 
 @router.get("/providers", response_model=list[ProviderOut])
-async def offered_providers() -> list[ProviderOut]:
-    """BILL-8: the providers this JAP lets an account bring a key for."""
+async def offered_providers(session: Session) -> list[ProviderOut]:
+    """BILL-8: the providers this JAP lets an account bring a key for; BILL-9: with those the
+    admin blocked for this account marked, so they show greyed out with the reason."""
     return [
         ProviderOut(
             id=p.id,
@@ -117,8 +128,9 @@ async def offered_providers() -> list[ProviderOut]:
             key_hint=p.key_hint,
             note=p.note,
             needs_base_url=p.id == providers.OTHER,
+            blocked=blocked,
         )
-        for p in _offered()
+        for p, blocked in (await _rules(session)).listed()
     ]
 
 
@@ -137,8 +149,11 @@ async def save_api_key(body: SaveApiKey, session: Session) -> ApiKey:
     if len(key) < secrets.MIN_KEY_LENGTH:
         raise ApiError(422, "bad_key", "That does not look like an API key")
     provider = body.provider.strip().lower()
-    if provider not in {p.id for p in _offered()}:
+    rules = await _rules(session)
+    if not rules.provider_offered(provider):
         raise ApiError(422, "provider_not_offered", "That AI provider isn't offered on this JAP")
+    if blocked := rules.provider_blocked(provider):
+        raise ApiError(422, "provider_blocked", blocked)
     base_url = None
     if provider == providers.OTHER:
         base_url = await _checked(client.check_public_https(body.base_url or ""))
@@ -168,6 +183,7 @@ async def save_api_key(body: SaveApiKey, session: Session) -> ApiKey:
                                                                   base_url=base_url)}  # fmt: skip
             except client.ProviderUnreachable:
                 offered = set()
+            offered = {m for m in offered if not rules.model_blocked(provider, m)}
             row.model_extract, row.model_write = client.default_models(p, offered)
     ciphertext, nonce = secrets.seal(key, uid, provider)
     row.ciphertext, row.nonce, row.hint = ciphertext, nonce, secrets.hint_of(key)
@@ -182,8 +198,9 @@ async def own_models(session: Session) -> OwnModels:
     row, key = await _open_own_key(session)
     models = await _checked(client.list_models(key, provider=row.kind, base_url=row.base_url))
     default_extract, default_write = _defaults(row.kind)
+    rules = await _rules(session)
     return OwnModels(
-        models=[OwnModel(**vars(m)) for m in models],
+        models=[OwnModel(**vars(m), blocked=rules.model_blocked(row.kind, m.id)) for m in models],
         default_extract=default_extract,
         default_write=default_write,
     )
@@ -196,6 +213,10 @@ async def save_own_models(body: SaveOwnModels, session: Session) -> ApiKey:
     refused here rather than failing the next resume."""
     row, key = await _open_own_key(session)
     wanted = [m for m in (body.model_extract, body.model_write) if m]
+    rules = await _rules(session)
+    for model in wanted:
+        if blocked := rules.model_blocked(row.kind, model):
+            raise ApiError(422, "model_blocked", blocked)
     if wanted:
         listed = await _checked(client.list_models(key, provider=row.kind, base_url=row.base_url))
         offered = {m.id for m in listed}

@@ -27,6 +27,7 @@ from config import get_settings
 from database import tenant
 from database.models import LlmCall
 from llm import client, providers
+from llm import rules as ai_rules
 from llm.redact import PersonalDataBlocked, Sensitive, count_placeholders, guarded, redact
 from llm.secrets import own_ai
 from llm.spend import month_spend, system_spend, total_spend
@@ -138,12 +139,10 @@ async def call(
     provider = own.provider if own else providers.OPENROUTER
     unusable: str | None = None
     if own:
-        if provider not in {p.id for p in providers.enabled(settings.jap_ai_providers)}:
-            p = providers.get(provider)
-            unusable = (
-                f"{p.label if p else provider} is not offered on this JAP any more. "
-                "Choose another provider in Settings > Your plan."
-            )
+        # BILL-9: the admin's rules for this account, the provider and the model it is on.
+        rules = await ai_rules.for_account(session, user_id)
+        if stopped := rules.stopped(provider, (model,)):
+            unusable = stopped
         elif provider != providers.OPENROUTER and not chosen:
             unusable = (
                 f"Pick your {'reading' if slot == 'extract' else 'writing'} model in "

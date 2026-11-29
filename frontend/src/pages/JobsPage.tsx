@@ -567,6 +567,16 @@ export default function JobsPage() {
         <FindButton />
       </div>
 
+      {profile?.ai_source === 'own_key' && profile.ai_stopped && (
+        <div className="banner" role="alert">
+          <span>
+            <b>Your AI has stopped.</b> {profile.ai_stopped}
+          </span>
+          <button type="button" onClick={() => go('settings')}>
+            Open Settings
+          </button>
+        </div>
+      )}
       {profile?.ai_source === 'none' && (
         <div className="banner" role="status">
           <span>

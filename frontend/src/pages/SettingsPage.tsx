@@ -1,6 +1,6 @@
 import { useEffect, useState, type InputHTMLAttributes, type ReactNode } from 'react'
 
-import { admin, api, billing, type Account, type Accounts, type ApiKey, type Billing, type AiProvider, type KeyTest, type OwnModel, type OwnModels, type Capacity, type CodeAddress, type Run, type Status, type Switches } from '../api/client'
+import { admin, api, billing, type Account, type Accounts, type AiRuleIn, type AiRules, type ApiKey, type Billing, type AiProvider, type KeyTest, type OwnModel, type OwnModels, type Capacity, type CodeAddress, type Run, type Status, type Switches } from '../api/client'
 import { atsLabel, errorText, money, planWords, STARTED_BY, when } from '../format'
 import { useApp } from '../appContext'
 import { useAuth } from '../authContext'
@@ -378,6 +378,13 @@ function Health() {
               : 'Data folder not found',
           )}
           {row(
+            status.guard_7d.every((g) => g.blocked === 0),
+            'Personal-data guard',
+            status.guard_7d.length === 0
+              ? 'No AI calls in the last 7 days'
+              : `Last 7 days: ${status.guard_7d.map((g) => `${g.label} ${g.passed} passed, ${g.blocked} stopped`).join(' · ')}. A stop means redaction missed something, and that request never left.`,
+          )}
+          {row(
             status.alerts.length === 0,
             'Alerts sent',
             status.alerts.length === 0
@@ -533,9 +540,9 @@ function OwnKeyCard() {
           </button>
         )}
       </div>
-      {key.set && !key.provider_offered && (
+      {key.set && key.stopped && (
         <span className="error-text small" role="alert">
-          {key.provider_label} is no longer offered on this JAP, so your AI has stopped. Choose another provider below.
+          Your AI has stopped. {key.stopped}
         </span>
       )}
       {offered.length > 1 && (
@@ -549,12 +556,18 @@ function OwnKeyCard() {
             }}
           >
             {offered.map((p) => (
-              <option key={p.id} value={p.id}>
+              <option key={p.id} value={p.id} disabled={!!p.blocked && p.id !== provider}>
                 {p.label}
+                {p.blocked ? ' (blocked by the admin)' : ''}
               </option>
             ))}
           </select>
         </label>
+      )}
+      {chosen?.blocked && (
+        <span className="error-text small" role="alert">
+          {chosen.blocked}
+        </span>
       )}
       {chosen?.note && <span className="muted small">{chosen.note}</span>}
       {chosen?.needs_base_url && (
@@ -635,9 +648,9 @@ function OwnModelsPicker({ apiKey, onSaved }: { apiKey: ApiKey; onSaved: (k: Api
       <select value={value} onChange={(e) => set(e.target.value)} style={{ maxWidth: 360 }}>
         <option value="">{usesDefault(apiKey.provider === 'openrouter' ? fallback : '')}</option>
         {list.models.map((m) => (
-          <option key={m.id} value={m.id}>
+          <option key={m.id} value={m.id} disabled={!!m.blocked && m.id !== value} title={m.blocked || undefined}>
             {m.name}
-            {price(m)}
+            {m.blocked ? ' (blocked by the admin)' : price(m)}
           </option>
         ))}
       </select>
@@ -1023,6 +1036,105 @@ function AccountsCard() {
   )
 }
 
+/** The admin's allow and block rules for AI providers and models (BILL-9): for one account or
+ * everyone, with a note the account is shown when it is blocked. One account's rule wins over
+ * everyone's; an allow offers a provider JAP_AI_PROVIDERS leaves off. */
+function AiRulesCard() {
+  const { toast } = useApp()
+  const [data, setData] = useState<AiRules | null>(null)
+  const [people, setPeople] = useState<Account[]>([])
+  const [failed, setFailed] = useState<string | null>(null)
+  const blank: AiRuleIn = { account_id: null, provider: 'openai', model: null, effect: 'block', note: '' }
+  const [draft, setDraft] = useState<AiRuleIn>(blank)
+  useEffect(() => {
+    const stop = new AbortController()
+    admin.aiRules(stop.signal).then(setData, (err) => {
+      if (!stop.signal.aborted) setFailed(errorText(err))
+    })
+    admin.accounts(stop.signal).then((a) => setPeople(a.accounts), () => setPeople([]))
+    return () => stop.abort()
+  }, [])
+  const act = async (fn: () => Promise<AiRules>, done: string) => {
+    try {
+      setData(await fn())
+      toast(done)
+    } catch (err) {
+      toast({ text: errorText(err), bad: true })
+    }
+  }
+  const add = () =>
+    act(async () => {
+      const saved = await admin.setAiRule({ ...draft, model: draft.model?.trim() || null })
+      setDraft(blank)
+      return saved
+    }, 'Rule saved. It applies from the next AI step.')
+  return (
+    <div className="sec">
+      <div className="sec-l">
+        <h2>AI providers</h2>
+        <p>Allow or block a provider, or one of its models, for one account or for everyone. A blocked account sees your note, and its AI stops until it chooses another. Only keys people bring are affected; JAP&apos;s own key is not.</p>
+      </div>
+      <div className="sec-r">
+        {failed && <span className="error-text small">{failed}</span>}
+        {!data && !failed && <span className="muted">Loading…</span>}
+        {data && (
+          <>
+            <span className="muted small">
+              On for everyone now: {data.providers.filter((p) => p.on_here).map((p) => p.label).join(', ')} (JAP_AI_PROVIDERS).
+            </span>
+            <div className="health accounts">
+              {data.rules.length === 0 && <span className="muted">No rules yet.</span>}
+              {data.rules.map((r) => (
+                <div key={r.id} className="hrow">
+                  <i className={r.effect === 'allow' ? 'ok' : 'bad'} />
+                  <b>
+                    {r.effect === 'allow' ? 'Allow' : 'Block'} {r.model ? `${r.model} on ${r.provider_label}` : r.provider_label}
+                  </b>
+                  <span className="hd muted">
+                    {r.email ?? 'Everyone'}
+                    {r.note ? ` · “${r.note}”` : ''}
+                  </span>
+                  <button type="button" className="btn-link" onClick={() => void act(() => admin.removeAiRule(r.id), 'Rule removed.')}>
+                    Remove
+                  </button>
+                </div>
+              ))}
+            </div>
+            <div className="inline">
+              <select value={draft.effect} onChange={(e) => setDraft({ ...draft, effect: e.target.value as AiRuleIn['effect'] })} aria-label="Allow or block">
+                <option value="block">Block</option>
+                <option value="allow">Allow</option>
+              </select>
+              <select value={draft.provider} onChange={(e) => setDraft({ ...draft, provider: e.target.value })} aria-label="Provider">
+                {data.providers.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.label}
+                  </option>
+                ))}
+              </select>
+              <input placeholder="Model id (empty: the whole provider)" value={draft.model ?? ''} onChange={(e) => setDraft({ ...draft, model: e.target.value })} style={{ width: 240 }} aria-label="Model" />
+              <select value={draft.account_id ?? ''} onChange={(e) => setDraft({ ...draft, account_id: e.target.value || null })} aria-label="For whom">
+                <option value="">Everyone</option>
+                {people.map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.email}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="inline">
+              <input placeholder="Note the account sees (optional)" maxLength={300} value={draft.note} onChange={(e) => setDraft({ ...draft, note: e.target.value })} style={{ width: 360 }} aria-label="Note" />
+              <button type="button" onClick={() => void add()}>
+                Save rule
+              </button>
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  )
+}
+
 /** Agreeing to JAP sending without showing you first (S14). Its own screen, because it is
  * a different thing to agree to than JAP applying at all. */
 function AutoOptInModal({ onCancel, onAgree }: { onCancel: () => void; onAgree: () => Promise<void> }) {
@@ -1328,6 +1440,7 @@ export default function SettingsPage() {
       {user.is_admin && (
         <>
           <AccountsCard />
+          <AiRulesCard />
           <CapacityCard />
           <SystemStatus />
           <Health />

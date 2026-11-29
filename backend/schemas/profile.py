@@ -124,6 +124,10 @@ class ApiKey(BaseModel):
     # False when the admin has since turned this provider off: the AI stops until another
     # is chosen, and the card says so.
     provider_offered: bool = True
+    # BILL-9: why this account's AI on its own key has stopped ("" when it has not): the
+    # provider or a chosen model is blocked by the admin, or the provider is not offered.
+    # Settings and Jobs show the same sentence.
+    stopped: str = ""
 
 
 class SaveApiKey(BaseModel):
@@ -141,6 +145,8 @@ class ProviderOut(BaseModel):
     key_hint: str
     note: str
     needs_base_url: bool
+    # BILL-9: shown greyed out with this reason when the admin blocked it for this account.
+    blocked: str = ""
 
 
 class KeyTest(BaseModel):
@@ -159,6 +165,7 @@ class OwnModel(BaseModel):
     name: str
     prompt_usd_per_mtok: float | None = None
     completion_usd_per_mtok: float | None = None
+    blocked: str = ""  # BILL-9: the admin's reason, when this model may not be picked
 
 
 class OwnModels(BaseModel):
@@ -209,6 +216,8 @@ class ProfileOut(ProfileIn):
     spend: Spend
     plan: Plan
     ai_source: AiSource = "none"
+    # BILL-9: why AI on the account's own key has stopped (blocked by the admin), or "".
+    ai_stopped: str = ""
     automatic_allowed: bool = False  # the admin lets this account use Automatic (D2)
     # Consent (S14): JAP may apply in my name, and may do it without asking.
     submit_opt_in: bool = False

@@ -14,6 +14,7 @@ from database import tenant
 from database.models import AppUser, Profile
 from database.session import Session
 from functions.events import send
+from llm import rules as ai_rules
 from llm import secrets
 from llm.spend import month_spend
 from pipeline.apply import security_code
@@ -86,6 +87,7 @@ async def to_out(session: AsyncSession, profile: Profile) -> ProfileOut:
         spend=await month_spend(session),
         plan=plan_out(limits),
         ai_source=await ai_source(session, profile.user_id, limits),
+        ai_stopped=await ai_rules.own_key_stopped(session, profile.user_id),  # BILL-9
         automatic_allowed=await automatic_allowed(session, profile.user_id),
         submit_opt_in=profile.submit_opt_in_at is not None,
         auto_opt_in=profile.auto_opt_in_at is not None,

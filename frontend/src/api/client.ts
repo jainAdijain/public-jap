@@ -61,13 +61,15 @@ export type ApiKey = {
   provider_label: string
   base_url: string | null
   provider_offered: boolean
+  /** BILL-9: why AI on this key has stopped (the admin blocked the provider or a model), or ''. */
+  stopped: string
 }
 /** A provider an account may bring its own key for (BILL-8). */
-export type AiProvider = { id: string; label: string; key_url: string; key_hint: string; note: string; needs_base_url: boolean }
+export type AiProvider = { id: string; label: string; key_url: string; key_hint: string; note: string; needs_base_url: boolean; blocked: string }
 /** What one tiny call through the account's own key and writing model said. */
 export type KeyTest = { ok: boolean; model: string; seconds: number; message: string }
 /** One model the account's own key can use, from OpenRouter, priced per million tokens. */
-export type OwnModel = { id: string; name: string; prompt_usd_per_mtok: number | null; completion_usd_per_mtok: number | null }
+export type OwnModel = { id: string; name: string; prompt_usd_per_mtok: number | null; completion_usd_per_mtok: number | null; blocked: string }
 export type OwnModels = { models: OwnModel[]; default_extract: string; default_write: string }
 /** Where this account's mail filter should forward security-code emails (IDEA-16).
  *  `address` is null until asked for, or when the service has no mailbox at all. */
@@ -107,6 +109,8 @@ export type Profile = ProfileFields & {
   /** Whose money this account's AI runs on (launch decision D1): its own key, credit on
    *  JAP's key, or nothing yet. */
   ai_source: AiSource
+  /** BILL-9: why AI on the account's own key has stopped, in the admin's words, or ''. */
+  ai_stopped: string
   /** The admin lets this account use Automatic mode (launch decision D2). */
   automatic_allowed: boolean
   /** Consent (S14). Without submit_opt_in nothing is ever sent; auto_opt_in gates Automatic. */
@@ -514,7 +518,16 @@ export const admin = {
   setAutomatic: (id: string, allowed: boolean) => request<Accounts>(`/api/admin/accounts/${id}/automatic`, json('PUT', { allowed })),
   invite: (email: string) => request<Accounts>('/api/admin/invites', json('POST', { email })),
   uninvite: (email: string) => request<Accounts>('/api/admin/invites/remove', json('POST', { email })),
+  aiRules: (signal?: AbortSignal) => request<AiRules>('/api/admin/ai-rules', { signal }),
+  setAiRule: (rule: AiRuleIn) => request<AiRules>('/api/admin/ai-rules', json('PUT', rule)),
+  removeAiRule: (id: string) => request<AiRules>(`/api/admin/ai-rules/${id}`, { method: 'DELETE' }),
 }
+
+/** The admin's allow and block rules for AI providers and models (BILL-9). account_id null is
+ * everyone; model null is the whole provider. */
+export type AiRuleIn = { account_id: string | null; provider: string; model: string | null; effect: 'allow' | 'block'; note: string }
+export type AiRule = AiRuleIn & { id: string; email: string | null; provider_label: string; created_at: string }
+export type AiRules = { rules: AiRule[]; providers: { id: string; label: string; on_here: boolean }[] }
 
 /** Paid plans (IDEA-21). price_* are for display: what is charged is held by the provider. */
 export type PlanOffer = {
@@ -561,6 +574,8 @@ export type Status = {
   disk: { data_bytes: number; backups_bytes: number; free_bytes: number; total_bytes: number; used_pct: number }
   spend: Spend
   alerts: { key: string; sent_at: string; detail: string | null }[]
+  /** PRIV-4: per AI provider, calls that passed the personal-data guard and calls it stopped, last 7 days. */
+  guard_7d: { provider: string; label: string; passed: number; blocked: number }[]
 }
 
 /** How long applying takes, for the admin (IDEA-15). Per application is the total of its

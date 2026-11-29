@@ -95,10 +95,11 @@ stay out: they are not API keys (IDEA-25). Four PRs:
 3. The Anthropic adapter: the Messages format, with the reply held to the schema by
    structured outputs, on by default (done, v0.29.0, BILL-8, decision 37).
 4. The admin allows or blocks providers and models per account or for everyone, the account is
-   told why, and Health shows guard passes and blocks per provider.
+   told why, and Health shows guard passes and blocks per provider (done, v0.30.0, BILL-9,
+   PRIV-4, decision 38).
 The "no logging or training" promise is kept: a direct provider is offered only where its API
 terms already say it does not train on API data. PRs 2 to 4 add their requirement ids when they
 are built.
-Delivers: BILL-3 (widened), BILL-7, PRIV-4, BILL-8
+Delivers: BILL-3 (widened), BILL-7, PRIV-4, BILL-8, BILL-9
 Exit test: every requirement it delivers Proved, a key from at least three providers tried by
 hand on live, and Aditya agrees.

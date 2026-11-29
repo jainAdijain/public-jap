@@ -7,6 +7,8 @@
 - disk used by data/ and its backups, and free space on that disk
 - this month's AI spend against the cap
 - the health alerts emailed lately
+- the personal-data guard over the last 7 days, per AI provider: calls that passed it and
+  calls it stopped (PRIV-4, Phase 7 PR 4), counted by jap_guard_counts() as numbers only
 The last backup and form test come from GET /api/ops as before.
 
 Status is about the service, so it is the admin's (PRD S12, O Part B) and is read as the
@@ -21,11 +23,12 @@ from datetime import UTC, datetime, time, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import desc, func, select
+from sqlalchemy import desc, func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from config import get_settings
 from database.models import AlertState, AppUser, LogEvent, Profile, RouteStat, Run
+from llm import providers
 from llm.spend import total_spend
 from pipeline.workspace import admin_id, profile_of
 from schemas.status import (
@@ -33,6 +36,7 @@ from schemas.status import (
     DailySearch,
     Disk,
     ErrorGroup,
+    GuardRow,
     RouteOut,
     RunBrief,
     Status,
@@ -223,4 +227,20 @@ async def status(session: AsyncSession, now: datetime | None = None) -> Status:
         disk=disk(),
         spend=await total_spend(session),
         alerts=await recent_alerts(session, now - timedelta(days=7)),
+        guard_7d=await guard_counts(session, now - timedelta(days=7)),
     )
+
+
+async def guard_counts(session: AsyncSession, since: datetime) -> list[GuardRow]:
+    rows = await session.execute(
+        text("SELECT provider, passed, blocked FROM jap_guard_counts(:since)"), {"since": since}
+    )
+    return [
+        GuardRow(
+            provider=str(r.provider),
+            label=(p.label if (p := providers.get(str(r.provider))) else str(r.provider)),
+            passed=int(r.passed),
+            blocked=int(r.blocked),
+        )
+        for r in rows
+    ]
