@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>JAP</title>
+  <rect width="64" height="64" rx="14" fill="#0d7a6f"/>
+  <path d="M12 31.5 51 14 41.5 50 31.5 38.5Z" fill="#fff"/>
+  <path d="M51 14 31.5 38.5 29 49.5 25.5 35Z" fill="#cfeae6"/>
+</svg>

@@ -30,6 +30,7 @@ The folder has three parts that must always agree, tied together by requirement 
 | [behaviour/plans-and-limits.md](behaviour/plans-and-limits.md) | Free and Plus, `limits_for`, the three AI budgets, billing |
 | [behaviour/jobs-pipeline.md](behaviour/jobs-pipeline.md) | Fetching, dedup, matching, searches, applying, security codes |
 | [behaviour/privacy-and-data.md](behaviour/privacy-and-data.md) | What reaches a model and the logs; export, erasure, retention |
+| [behaviour/the-site.md](behaviour/the-site.md) | The browser tab's title and icon, and what a shared link shows |
 | [glossary.md](glossary.md) | Words that mean one thing here |
 | [ideas.md](ideas.md) | `IDEA-N`: how public-jap may evolve; not planned until moved into the plan |
 | [bugs.md](bugs.md) | `JAP-N`: known bugs and issues |

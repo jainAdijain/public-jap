@@ -74,6 +74,13 @@ function Shell() {
   }, [])
 
   const needsYou = summary?.totals.needs_input ?? 0
+  // The tab names the screen, and counts the jobs that need you so a background tab shows it (UI-1).
+  useEffect(() => {
+    document.title = `${needsYou > 0 ? `(${needsYou}) ` : ''}${LABELS[view]} · JAP`
+    return () => {
+      document.title = 'JAP'
+    }
+  }, [view, needsYou])
   const attention = user.is_admin && needsAttention(health, healthError, ops) // the service is the admin's to fix
   const last = runs?.last
   const busy = searching(runs)
@@ -83,7 +90,7 @@ function Shell() {
         <div className="logo">
           <span className="logo-mark">JAP</span>
           <span className="logo-name">
-            Job Application Pipeline<small>Version 0.25.3</small>
+            Job Application Pipeline<small>Version 0.26.0</small>
           </span>
           {health?.env && health.env !== 'prod' && (
             <span className={`env-badge env-${health.env}`} title={`This is the ${health.env} copy of JAP, not prod`}>

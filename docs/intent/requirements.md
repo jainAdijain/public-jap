@@ -118,3 +118,9 @@ matching and searches, `APPLY` applying, `BILL` limits, AI budgets and paying, `
 | OPS-3 | The database is dumped daily and dumps are kept 14 days; dumps are encrypted before they leave the server | IDEA-11 | 3 | operations |
 | OPS-4 | A version tag is the release: CI builds the images, live builds nothing, rollback is the previous tag | decision 16 | 3 | operations |
 | OPS-5 | The version comes from git tags only, read at build time; no file holds it | decision 25 | 6 | operations |
+
+## The site in a browser
+
+| Id | Requirement | Source | Phase | Kind |
+| --- | --- | --- | --- | --- |
+| UI-1 | The browser tab and a shared link name the site JAP, with its own icon and preview picture; a signed-in tab names the screen and the jobs that need you | Aditya, 29 Nov 2026 | 6 | feature |
