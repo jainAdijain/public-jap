@@ -1,6 +1,7 @@
 # State
 
-**As of 27 Nov 2026.** Open phase: **6, public launch** ([plan.md](intent/plan.md)).
+**As of 29 Nov 2026.** Open phase: **7, any AI provider** ([plan.md](intent/plan.md)). Phase 6
+was split on 29 Nov 2026: 6a (live, invite-only) is done, 6b (1.0.0) waits (decision 34).
 Dev (local) runs `main` at **v0.25.3**. Prod (live) runs **v0.25.3** at https://jappilot.tutorial.monster
 (released 27 Nov 2026, on Aditya's ARM VM beside the private JAP, decisions 31 and 32). Update this page whenever something merges, is released, or is found broken.
 
@@ -26,6 +27,13 @@ v0.25.1 (PR 21) fixed JAP-2: a spent OpenRouter key stops the work instead of be
 ## In flight
 
 Every session updates this before it stops: branch, done, half done, next step, blockers.
+
+**Phase 7, PR 1 of 4** (branch `claude/project-thread-4ijzvt`, v0.26.0): an OpenRouter key is
+checked with OpenRouter before it is saved, an account with its own key picks its reading and
+writing models from that key's list (`0023_own_models_and_guard`), and every `llm_call` row
+records that the guard ran (BILL-3 widened, BILL-7, PRIV-4, all Proved against a stand-in for
+OpenRouter). Not yet tried against OpenRouter itself, and the Settings card not looked at in a
+browser. Next: PR 2, the provider registry and the OpenAI-style adapter (plan.md, Phase 7).
 
 **Live is released.** v0.25.3 runs at https://jappilot.tutorial.monster (decision 32) on the ARM VM
 beside the private JAP, as Docker project `public-jap-live`, deployed 27 Nov 2026. Every service

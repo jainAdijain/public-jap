@@ -1,8 +1,10 @@
 """GET, PUT and PATCH /api/profile (U7 to U10): the signed-in user's own profile (S7)."""
 
 import uuid
+from collections.abc import Awaitable
 from datetime import UTC, datetime
 from decimal import Decimal
+from typing import TypeVar
 
 from fastapi import APIRouter
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -14,7 +16,7 @@ from database import tenant
 from database.models import AppUser, Profile, UserSecret
 from database.session import Session
 from functions.events import send
-from llm import secrets
+from llm import client, secrets
 from llm.spend import month_spend
 from pipeline.apply import security_code
 from pipeline.limits import Limits, automatic_allowed, limits_for
@@ -26,15 +28,19 @@ from schemas.profile import (
     ApiKey,
     CodeAddress,
     MatchPreview,
+    OwnModel,
+    OwnModels,
     Plan,
     ProfileIn,
     ProfileOut,
     ProfileSaved,
     ProfileSwitches,
     SaveApiKey,
+    SaveOwnModels,
 )
 
 router = APIRouter(prefix="/profile", tags=["profile"])
+T = TypeVar("T")
 
 FIELDS = list(ProfileIn.model_fields)
 
@@ -108,13 +114,40 @@ async def get_profile(session: Session) -> ProfileOut:
 
 async def _key_out(session: AsyncSession) -> ApiKey:
     available = secrets.configured()
+    settings = get_settings()
     row = await session.get(UserSecret, (tenant.user_id(session), secrets.OPENROUTER))
     return ApiKey(
         available=available,
         set=row is not None,
         hint=row.hint if row else "",
         saved_at=row.updated_at if row else None,
+        model_extract=row.model_extract if row else None,
+        model_write=row.model_write if row else None,
+        default_extract=settings.jap_model_extract,
+        default_write=settings.jap_model_write,
     )
+
+
+async def _checked(fn: Awaitable[T]) -> T:
+    """A call to OpenRouter on the account's behalf, with its failure said as an ApiError."""
+    try:
+        return await fn
+    except client.ProviderUnreachable as exc:
+        raise ApiError(503, "provider_unreachable", str(exc)) from exc
+
+
+async def _open_own_key(session: AsyncSession) -> tuple[UserSecret, str]:
+    """The saved row and its key in the clear, for asking OpenRouter about it."""
+    if not secrets.configured():
+        raise ApiError(503, "secrets_unavailable", "This JAP cannot store keys yet. Ask the admin.")
+    uid = tenant.user_id(session)
+    row = await session.get(UserSecret, (uid, secrets.OPENROUTER))
+    if row is None:
+        raise ApiError(409, "no_key", "Save your own OpenRouter key first")
+    try:
+        return row, secrets.open_sealed(row.ciphertext, row.nonce, uid, secrets.OPENROUTER)
+    except secrets.CannotOpen as exc:
+        raise ApiError(409, "key_unreadable", str(exc)) from exc
 
 
 @router.get("/api-key", response_model=ApiKey)
@@ -131,6 +164,11 @@ async def save_api_key(body: SaveApiKey, session: Session) -> ApiKey:
     key = body.api_key.strip()
     if len(key) < secrets.MIN_KEY_LENGTH:
         raise ApiError(422, "bad_key", "That does not look like an API key")
+    # BILL-3: ask OpenRouter first, so a wrong or empty key is refused here with the reason
+    # and never stored. Nothing is saved when OpenRouter cannot be reached either.
+    status = await _checked(client.check_key(key))
+    if not status.valid:
+        raise ApiError(422, "bad_key", status.message)
     uid = tenant.user_id(session)
     ciphertext, nonce = secrets.seal(key, uid, secrets.OPENROUTER)
     row = await session.get(UserSecret, (uid, secrets.OPENROUTER))
@@ -168,6 +206,39 @@ async def make_code_address(session: Session) -> CodeAddress:
     """Give this account its own forwarding address, so a code emailed to it is matched
     to them and never to somebody else applying at the same moment."""
     return await _code_address(session, make=True)
+
+
+@router.get("/api-key/models", response_model=OwnModels)
+async def own_models(session: Session) -> OwnModels:
+    """BILL-7: the models the saved key can use, straight from OpenRouter, for the two
+    dropdowns. Only models that return JSON to a schema are listed."""
+    _row, key = await _open_own_key(session)
+    models = await _checked(client.list_models(key))
+    settings = get_settings()
+    return OwnModels(
+        models=[OwnModel(**vars(m)) for m in models],
+        default_extract=settings.jap_model_extract,
+        default_write=settings.jap_model_write,
+    )
+
+
+@router.put("/api-key/models", response_model=ApiKey)
+async def save_own_models(body: SaveOwnModels, session: Session) -> ApiKey:
+    """BILL-7: pick the reading and writing models for work on this account's own key. Each
+    must be in the key's list as OpenRouter gives it now, so a typo or a retired model is
+    refused here rather than failing the next resume."""
+    row, key = await _open_own_key(session)
+    wanted = [m for m in (body.model_extract, body.model_write) if m]
+    if wanted:
+        offered = {m.id for m in await _checked(client.list_models(key))}
+        for model in wanted:
+            if model not in offered:
+                raise ApiError(
+                    422, "unknown_model", f"{model} isn't one of the models your key can use"
+                )
+    row.model_extract, row.model_write = body.model_extract or None, body.model_write or None
+    await session.commit()
+    return await _key_out(session)
 
 
 @router.delete("/api-key", response_model=ApiKey)

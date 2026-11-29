@@ -379,6 +379,10 @@ class LlmCall(Timestamps, Base):
     # Whose allowance paid (PRD S12): None and system for reading shared job postings.
     user_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
     billed_to: Mapped[str] = mapped_column(Text, server_default="system")
+    # PRIV-4: true only when the request passed redaction and the guard before it left
+    # (llm/redact.py GuardedBody); how many personal values were replaced in it.
+    guarded: Mapped[bool] = mapped_column(Boolean, server_default="false")
+    redactions: Mapped[int] = mapped_column(Integer, server_default="0")
 
 
 class UserSecret(Timestamps, Base):
@@ -393,6 +397,10 @@ class UserSecret(Timestamps, Base):
     nonce: Mapped[bytes] = mapped_column(LargeBinary)
     # The last four characters, so a person can tell which key is saved.
     hint: Mapped[str] = mapped_column(Text, server_default="")
+    # BILL-7: the models this account picked from its provider's list, for work on this
+    # key only. None means the server's JAP_MODEL_EXTRACT / JAP_MODEL_WRITE.
+    model_extract: Mapped[str | None] = mapped_column(Text)
+    model_write: Mapped[str | None] = mapped_column(Text)
 
 
 class FormCheck(Timestamps, Base):

@@ -96,7 +96,9 @@ async def test_save_show_and_remove_my_key(
     api: httpx.AsyncClient, sql: psycopg.Connection[Any]
 ) -> None:
     before = (await api.get("/api/profile/api-key")).json()
-    assert before == {"available": True, "set": False, "hint": "", "saved_at": None}
+    assert {k: before[k] for k in ("available", "set", "hint", "saved_at")} == {
+        "available": True, "set": False, "hint": "", "saved_at": None
+    }  # fmt: skip
 
     saved = await api.put("/api/profile/api-key", json={"api_key": KEY})
     assert saved.status_code == 200

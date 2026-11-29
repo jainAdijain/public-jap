@@ -46,7 +46,20 @@ export type Link = { label: string; url: string }
 export type Spend = { month_usd: number; cap_usd: number; reached: boolean }
 /** This account's own OpenRouter key (IDEA-19). Never the key: `hint` is its last 4 characters.
  *  `available` is false when the service has no master key, so none can be saved at all. */
-export type ApiKey = { available: boolean; set: boolean; hint: string; saved_at: string | null }
+export type ApiKey = {
+  available: boolean
+  set: boolean
+  hint: string
+  saved_at: string | null
+  /** The models picked for this key (BILL-7); null is the server's default, named beside it. */
+  model_extract: string | null
+  model_write: string | null
+  default_extract: string
+  default_write: string
+}
+/** One model the account's own key can use, from OpenRouter, priced per million tokens. */
+export type OwnModel = { id: string; name: string; prompt_usd_per_mtok: number | null; completion_usd_per_mtok: number | null }
+export type OwnModels = { models: OwnModel[]; default_extract: string; default_write: string }
 /** Where this account's mail filter should forward security-code emails (IDEA-16).
  *  `address` is null until asked for, or when the service has no mailbox at all. */
 export type CodeAddress = { address: string | null; mailbox: boolean }
@@ -662,6 +675,9 @@ export const api = {
   apiKey: () => request<ApiKey>('/api/profile/api-key'),
   saveApiKey: (api_key: string) => request<ApiKey>('/api/profile/api-key', json('PUT', { api_key })),
   clearApiKey: () => request<ApiKey>('/api/profile/api-key', { method: 'DELETE' }),
+  ownModels: () => request<OwnModels>('/api/profile/api-key/models'),
+  saveOwnModels: (model_extract: string | null, model_write: string | null) =>
+    request<ApiKey>('/api/profile/api-key/models', json('PUT', { model_extract, model_write })),
   insights: (weeks = 8) => request<Insights>(`/api/insights?weeks=${weeks}`),
   timeline: (appId: string) => request<Timeline>(`/api/applications/${appId}/timeline`),
 }

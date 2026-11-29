@@ -68,6 +68,10 @@ it (`billed_to='byok'`) and left out of its allowance, the service budget and th
 key is sealed with AES-GCM under `JAP_SECRET_KEY`, bound to the account; only its last four
 characters are ever shown. The card is hidden while `JAP_SECRET_KEY` is unset.
 
+**Checked before it is saved** (Phase 7, BILL-3): Save first asks OpenRouter about the key (`GET /key`, which runs no model and costs nothing). A wrong or revoked key (401, 403) is refused with "OpenRouter says this key is not valid", a key whose limit is used up with "This key has no credit left", and when OpenRouter cannot be reached nothing is saved and the person is asked to try again (503 `provider_unreachable`). The reason shows beside the box.
+
+**Your own models** (BILL-7): with a key saved, Settings lists the models that key can use (`GET /api/profile/api-key/models`, from OpenRouter's `GET /models`), only those that return JSON to a schema, with their price per million tokens. The person picks a **reading** model (job descriptions, resumes) and a **writing** model (answers, cover letters); empty is the server's `JAP_MODEL_EXTRACT` / `JAP_MODEL_WRITE`. A pick is checked against the list when it is saved (`unknown_model` otherwise), and a model the provider later drops is flagged on the card while the default is used. The models sit on the key's own row, so they apply only to work billed to that key: shared work, and work on JAP's key or the admin's credit, always runs on the server's models.
+
 The PR 6 load test found 150 accounts at $1 each could spend $155 against a $20 total.
 Since v0.25.0 the worst case is the $5 service budget plus whatever the admin has granted
 (`make load-test` still multiplies accounts by `JAP_MONTHLY_COST_CAP_USD`, now 0).

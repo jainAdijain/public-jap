@@ -70,6 +70,7 @@ matching and searches, `APPLY` applying, `BILL` limits, AI budgets and paying, `
 | --- | --- | --- | --- | --- |
 | PRIV-1 | No personal data reaches a model: it is redacted, and a guard refuses any request that still carries some; contact fields are filled by code | decision 10 | 0 | privacy |
 | PRIV-2 | One file talks to OpenRouter, and every call is redacted, capped, logged with its cost and validated | decision 11 | 0 | security |
+| PRIV-4 | Every model call records that redaction and the guard ran before it left (`llm_call.guarded`, `redactions`), and the provider client accepts only a request the guard produced | Phase 7 | 7 | privacy |
 | PRIV-3 | Logs are scrubbed of emails, phones, keys, tokens and codes; answers, resumes and letters are never logged | AGENTS.md | 0 | privacy |
 
 ## Jobs: fetching, dedup, matching, searches
@@ -104,9 +105,10 @@ matching and searches, `APPLY` applying, `BILL` limits, AI budgets and paying, `
 | --- | --- | --- | --- | --- |
 | BILL-1 | `limits_for` alone decides an account's limits: the admin's numbers, then the plan, then free; the owner can only lower them | decision 18 | 5a | feature |
 | BILL-2 | Three AI budgets: one account at its allowance stops only itself; the service budget and the total stop the rest | decision 17 | 1 | cost |
-| BILL-3 | An account's own OpenRouter key is sealed to it, shown only by its last four characters, and its work is billed to it | IDEA-19 | 4 | feature |
+| BILL-3 | An account's own OpenRouter key is checked with OpenRouter before it is saved (a wrong or spent key is refused with the reason and not stored), sealed to it, shown only by its last four characters, and its work is billed to it | IDEA-19, Phase 7 | 4, 7 | feature |
 | BILL-4 | The payment webhook trusts only a signature over the raw body, applies each delivery once and never backwards, and is 404 with no provider | IDEA-21 | 5a | security |
 | BILL-5 | Checkout is a redirect to the provider's page, refused while not selling; a failed renewal keeps the plan to period end plus grace | IDEA-21 | 5a | feature |
+| BILL-7 | An account with its own key picks its reading and writing models from the models that key can use (as its provider lists them, only those that return JSON to a schema); with no choice the server's models are used, and a chosen model never runs on JAP's key or the admin's credit | Phase 7 | 7 | feature |
 | BILL-6 | No plan includes AI on JAP's key: an account's AI runs on its own key or on credit the admin grants it, and with neither the model is never called and the person is told what to do | launch D1 | 6 | cost |
 
 ## Running it

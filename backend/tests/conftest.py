@@ -121,6 +121,29 @@ OTHER_EMAIL = "other@example.com"
 OTHER_PASSWORD = "another horse battery"
 
 
+# Phase 7: the models a key "can use" in tests, as llm.client.list_models() returns them.
+FAKE_MODELS = ["anthropic/claude-opus-4.5", "deepseek/deepseek-chat", "openai/gpt-5.6-luna"]
+
+
+@pytest.fixture(autouse=True)
+def openrouter_account(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Stands in for OpenRouter's key and model endpoints, so saving a key in a test never
+    reaches the network. Any key is good unless it says "bad"; tests of the refusals
+    replace these with their own."""
+    import llm.client as client
+
+    async def check_key(api_key: str, wait_s: float = 0) -> client.KeyStatus:
+        if "bad" in api_key:
+            return client.KeyStatus(valid=False, message=client.BAD_KEY)
+        return client.KeyStatus(valid=True, message="", credit_left_usd=None)
+
+    async def list_models(api_key: str, wait_s: float = 0) -> list[client.ModelInfo]:
+        return [client.ModelInfo(m, m, 1.0, 2.0) for m in FAKE_MODELS]
+
+    monkeypatch.setattr(client, "check_key", check_key)
+    monkeypatch.setattr(client, "list_models", list_models)
+
+
 @pytest.fixture(autouse=True)
 def fast_hashing(monkeypatch: pytest.MonkeyPatch) -> None:
     """A cheap scrypt cost in tests; the real cost is checked in test_auth.py."""

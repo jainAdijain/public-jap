@@ -1,6 +1,7 @@
 """llm.call(): the one way to reach a chat model.
 
-Redact every input, guard the outgoing body, stop at the monthly spend cap (the user's own
+Redact every input, guard the outgoing body (and record on the llm_call row that it did,
+PRIV-4), stop at the monthly spend cap (the user's own
 allowance for work done for them, the service's budget for reading shared postings, and the
 total across both: llm/spend.py), call OpenRouter, log the call (a hash of the input, never
 the text), validate the JSON against the output model (one retry), and return it. The run
@@ -26,8 +27,8 @@ from config import get_settings
 from database import tenant
 from database.models import LlmCall
 from llm import client
-from llm.redact import PersonalDataBlocked, Sensitive, guard, redact
-from llm.secrets import byok_key
+from llm.redact import PersonalDataBlocked, Sensitive, count_placeholders, guarded, redact
+from llm.secrets import own_ai
 from llm.spend import month_spend, system_spend, total_spend
 from observability import context
 
@@ -119,27 +120,33 @@ async def call(
     max_tokens: int | None = None,
 ) -> CallResult[Out]:
     settings = get_settings()
-    model = settings.jap_model_extract if slot == "extract" else settings.jap_model_write
     prompt = load_prompt(purpose, version)
+    # Who this call is for: a user (their allowance pays) or the service (shared postings).
+    user_id = tenant.of(session).user_id
+    # A user who saved their own key pays for their own work with it (IDEA-19). Shared
+    # work is never billed to one person's key, whoever happened to set the run going.
+    own = await own_ai(session, user_id) if user_id else None
+    own_key = own.key if own else None
+    api_key = own_key or settings.openrouter_api_key
+    billed_to = "byok" if own_key else "user" if user_id else "system"
+    # BILL-7: on their own key, the models they picked; otherwise always the server's.
+    default = settings.jap_model_extract if slot == "extract" else settings.jap_model_write
+    chosen = (own.model_extract if slot == "extract" else own.model_write) if own else None
+    model = chosen or default
 
     links: dict[str, str] = {}
     redacted: dict[str, str] = {}
+    redactions = 0
     for key, value in inputs.items():
         r = redact(value, sensitive, generic=key in generic_redact)
         redacted[key] = r.text
+        redactions += count_placeholders(r.text) - count_placeholders(value)
         links.update(r.links)
     user = prompt.user.format(**redacted)
     cap = max_tokens or MAX_TOKENS.get(purpose, DEFAULT_MAX_TOKENS)
     body = client.build_body(model, prompt.system, user, _schema(output), temperature, cap)
     body_text = json.dumps(body, ensure_ascii=False)
     input_sha = hashlib.sha256(body_text.encode()).hexdigest()
-    # Who this call is for: a user (their allowance pays) or the service (shared postings).
-    user_id = tenant.of(session).user_id
-    # A user who saved their own key pays for their own work with it (IDEA-19). Shared
-    # work is never billed to one person's key, whoever happened to set the run going.
-    own_key = await byok_key(session, user_id) if user_id else None
-    api_key = own_key or settings.openrouter_api_key
-    billed_to = "byok" if own_key else "user" if user_id else "system"
 
     def log(**fields: Any) -> LlmCall:
         row = LlmCall(
@@ -151,13 +158,15 @@ async def call(
             application_id=context.uuid_of("application_id"),
             user_id=user_id,
             billed_to=billed_to,
+            redactions=max(redactions, 0),
             **fields,
         )
         session.add(row)
         return row
 
+    # PRIV-4: the only way to a GuardedBody, and so to client.chat(), is through the guard.
     try:
-        guard(body_text, sensitive)
+        request = guarded(body, body_text, sensitive)
     except PersonalDataBlocked as exc:
         log(blocked=True, error=str(exc))
         await session.commit()
@@ -184,12 +193,17 @@ async def call(
     for _attempt in range(2):  # one retry on invalid output
         started = time.monotonic()
         try:
-            result = await client.chat(api_key, body)
+            result = await client.chat(api_key, request)
         except client.ModelCallError as exc:
-            log(error=str(exc), latency_ms=int((time.monotonic() - started) * 1000))
+            log(
+                guarded=True,
+                error=str(exc),
+                latency_ms=int((time.monotonic() - started) * 1000),
+            )
             await session.commit()
             raise
         row = log(
+            guarded=True,
             tokens_in=result.tokens_in,
             tokens_out=result.tokens_out,
             cost_usd=result.cost_usd,

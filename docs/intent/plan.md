@@ -61,12 +61,40 @@ block server-side submission.
 Delivers: nothing yet; requirements are written when Aditya moves IDEA-22 here.
 Exit test: to be written with the requirements.
 
-### Phase 6: Public launch (open)
-Goal: strangers can sign up, and 1.0.0 is tagged. The steps, with Aditya's decisions marked, are in
-[launch-plan.md](launch-plan.md).
+### Phase 6a: Live, invite-only (done)
+Goal: JAP runs on the server for invited people, with the launch safeguards on. The steps, with
+Aditya's decisions marked, are in [launch-plan.md](launch-plan.md).
 Built in v0.24.0, PR 6: encrypted backups, the real terms and privacy notice, load test,
 supply-chain checks. v0.25.0 built Aditya's stage 2 decisions: no AI on JAP's key without a
-grant, Automatic mode per account, and the invite list.
-Delivers: DATA-4, OPS-5, AUTH-11, APPLY-8, BILL-6
+grant, Automatic mode per account, and the invite list. v0.25.3 is live at
+https://jappilot.tutorial.monster (decisions 31 and 32).
+Delivers: AUTH-11, APPLY-8, BILL-6
+Exit test: all Proved, and the live stack up with sign-up paused and the restore drill passed
+(29 Nov 2026). Split from Phase 6 by Aditya on 29 Nov 2026 (decision 34).
+
+### Phase 6b: Public launch, 1.0.0 (planned)
+Goal: strangers can sign up, and 1.0.0 is tagged. What is left of [launch-plan.md](launch-plan.md)
+stages 4 to 6.
+Delivers: DATA-4, OPS-5
 Exit test: [launch-plan.md](launch-plan.md) stage 6 done, DATA-4 and OPS-5 Proved, OPS-4 run for
 real, `v1.0.0` tagged and running in prod.
+
+### Phase 7: Any AI provider (open)
+Goal: an invited user brings an API key from any provider and picks the models that read and
+write for them, so a stronger writing model gives better answers and letters on their own
+money. Opened by Aditya on 29 Nov 2026 (decision 34). Subscriptions (Claude Pro, ChatGPT Plus)
+stay out: they are not API keys (IDEA-25). Four PRs:
+1. The OpenRouter key checked before it is saved, the reading and writing models picked from
+   that key's own list, and every model call recording that the guard ran (v0.26.0).
+2. A provider registry and the OpenAI-style adapter: OpenAI, DeepSeek, Gemini, Mistral, Groq,
+   Together, xAI, and Other (any OpenAI-compatible address, behind the outside-URL check), each
+   with its own key check, model list and price table.
+3. The Anthropic adapter (Messages format, JSON through a forced tool call).
+4. The admin allows or blocks providers and models per account or for everyone, the account is
+   told why, and Health shows guard passes and blocks per provider.
+The "no logging or training" promise is kept: a direct provider is offered only where its API
+terms already say it does not train on API data. PRs 2 to 4 add their requirement ids when they
+are built.
+Delivers: BILL-3 (widened), BILL-7, PRIV-4
+Exit test: every requirement it delivers Proved, a key from at least three providers tried by
+hand on live, and Aditya agrees.
