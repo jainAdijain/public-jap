@@ -2,6 +2,7 @@
 (launch decision D4)."""
 
 from datetime import datetime
+from typing import Literal
 from uuid import UUID
 
 from pydantic import BaseModel, EmailStr, Field
@@ -50,3 +51,36 @@ class AutomaticSwitch(BaseModel):
 
 class InviteIn(BaseModel):
     email: EmailStr
+
+
+class AiRuleIn(BaseModel):
+    """BILL-9: allow or block a provider, or one of its models, for one account or everyone."""
+
+    account_id: UUID | None = None  # None: everyone
+    provider: str = Field(min_length=1, max_length=40)
+    model: str | None = Field(default=None, max_length=200)  # None: the whole provider
+    effect: Literal["allow", "block"]
+    note: str = Field(default="", max_length=300)  # what the account is shown with a block
+
+
+class AiRuleOut(BaseModel):
+    id: UUID
+    account_id: UUID | None
+    email: str | None  # None: everyone
+    provider: str
+    provider_label: str
+    model: str | None
+    effect: str
+    note: str
+    created_at: datetime
+
+
+class AiProviderRow(BaseModel):
+    id: str
+    label: str
+    on_here: bool  # on JAP_AI_PROVIDERS (or its defaults) before any rule
+
+
+class AiRules(BaseModel):
+    rules: list[AiRuleOut]
+    providers: list[AiProviderRow]

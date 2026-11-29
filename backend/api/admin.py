@@ -1,7 +1,9 @@
 """The admin's controls (PRD S12): who has an account, turning one off, pausing sign-up, and
 the three launch switches: AI credit for one account (D1, its limits), whether it may use
 Automatic mode (D2), and the invite list that lets named people sign up while sign-up is
-paused (D4).
+paused (D4). Phase 7, PR 4 (BILL-9) adds the AI provider rules: allow or block a provider, or
+one of its models, for one account or for everyone, with a note the account is shown
+(llm/rules.py applies them).
 
 Only the admin reaches these (AdminUser, auth/deps.py); to anyone else they are Not Found.
 The list shows what is needed to run the service and nothing a user wrote: an address,
@@ -20,13 +22,19 @@ from api.errors import ApiError
 from api.profile import ai_source, plan_out
 from auth import accounts, sessions
 from auth.deps import AdminUser
-from database.models import AppUser, Profile
+from config import get_settings
+from database.models import AiRule, AppUser, Profile
 from database.session import Session
+from llm import providers
 from llm.spend import month_spend, system_spend, total_spend
 from pipeline.limits import limits_for
 from schemas.admin import (
     AccountOut,
     Accounts,
+    AiProviderRow,
+    AiRuleIn,
+    AiRuleOut,
+    AiRules,
     AutomaticSwitch,
     InviteIn,
     LimitsIn,
@@ -173,3 +181,76 @@ async def _taken(session: AsyncSession, email: str) -> bool:
         select(AppUser.id).where(func.lower(AppUser.email) == email.strip().lower())
     )
     return found is not None
+
+
+# --- AI provider rules (BILL-9) -------------------------------------------------------------
+
+
+async def _rules_out(session: AsyncSession) -> AiRules:
+    emails = {r.id: r.email for r in await session.execute(select(AppUser.id, AppUser.email))}
+    rules = await session.scalars(
+        select(AiRule).order_by(AiRule.account_id.is_not(None), AiRule.provider, AiRule.model)
+    )
+    on = {p.id for p in providers.enabled(get_settings().jap_ai_providers)}
+    return AiRules(
+        rules=[
+            AiRuleOut(
+                id=r.id,
+                account_id=r.account_id,
+                email=emails.get(r.account_id) if r.account_id else None,
+                provider=r.provider,
+                provider_label=(p.label if (p := providers.get(r.provider)) else r.provider),
+                model=r.model,
+                effect=r.effect,
+                note=r.note,
+                created_at=r.created_at,
+            )
+            for r in rules
+        ],
+        providers=[
+            AiProviderRow(id=p.id, label=p.label, on_here=p.id in on)
+            for p in providers.PROVIDERS.values()
+        ],
+    )
+
+
+@router.get("/ai-rules", response_model=AiRules)
+async def list_ai_rules(admin: AdminUser, session: Session) -> AiRules:
+    return await _rules_out(session)
+
+
+@router.put("/ai-rules", response_model=AiRules)
+async def set_ai_rule(body: AiRuleIn, admin: AdminUser, session: Session) -> AiRules:
+    """Allow or block a provider, or one of its models, for one account or everyone. A rule
+    for the same account, provider and model is replaced. It applies from the next AI step:
+    an account already on a blocked provider or model stops with the note, on Settings and
+    Jobs (llm/rules.py)."""
+    if providers.get(body.provider) is None:
+        raise ApiError(422, "unknown_provider", "JAP has no adapter for that provider")
+    if body.account_id is not None:
+        await _account(session, body.account_id)
+    model = (body.model or "").strip() or None
+    found = await session.scalar(
+        select(AiRule).where(
+            AiRule.account_id.is_(None)
+            if body.account_id is None
+            else AiRule.account_id == body.account_id,
+            AiRule.provider == body.provider,
+            AiRule.model.is_(None) if model is None else AiRule.model == model,
+        )
+    )
+    rule = found or AiRule(account_id=body.account_id, provider=body.provider, model=model)
+    rule.effect, rule.note = body.effect, body.note.strip()
+    session.add(rule)
+    await session.commit()
+    return await _rules_out(session)
+
+
+@router.delete("/ai-rules/{rule_id}", response_model=AiRules)
+async def remove_ai_rule(rule_id: uuid.UUID, admin: AdminUser, session: Session) -> AiRules:
+    rule = await session.get(AiRule, rule_id)
+    if rule is None:
+        raise ApiError(404, "not_found", "No such rule")
+    await session.delete(rule)
+    await session.commit()
+    return await _rules_out(session)

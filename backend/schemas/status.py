@@ -57,6 +57,16 @@ class AlertOut(BaseModel):
     detail: str | None
 
 
+class GuardRow(BaseModel):
+    """PRIV-4 on Health: over the last 7 days, the calls to one AI provider that passed the
+    personal-data guard and the ones it stopped before they left."""
+
+    provider: str
+    label: str
+    passed: int
+    blocked: int
+
+
 class Status(BaseModel):
     checked_at: datetime
     env: str
@@ -68,6 +78,7 @@ class Status(BaseModel):
     disk: Disk
     spend: Spend
     alerts: list[AlertOut]
+    guard_7d: list[GuardRow] = []
 
 
 class FunnelWeek(BaseModel):

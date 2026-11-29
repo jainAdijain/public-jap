@@ -1,6 +1,6 @@
 # JAP: Job Application Pipeline
 
-**Version 0.29.0 (your own Anthropic key), 29 Nov 2026.**
+**Version 0.30.0 (the admin's AI provider rules), 29 Nov 2026.**
 
 JAP watches the public job boards of the companies you pick (Greenhouse, Lever and Ashby),
 lists the jobs that match your profile, and prepares or submits applications for you to review.
@@ -127,7 +127,9 @@ screens) runs as the service (`backend/database/tenant.py`, migration `0013_rls`
   its data is kept) or on again, pause sign-up, invite named addresses while it is paused
   (**Invite**: only those can create an account, and each invite is used up once it is),
   allow or stop **Automatic mode** for one account (off for everyone else), and see whose
-  money each account's AI runs on: its own key, credit, or none yet. System status, Health, backups, form
+  money each account's AI runs on: its own key, credit, or none yet. Settings > AI providers
+  allows or blocks a provider or one of its models, for one account or everyone, with a note
+  the account is shown (BILL-9). System status, Health, backups, form
   tests and deciding duplicates are the admin's too; to anyone else those routes are Not Found.
 - **The free plan** is what every account but the admin's gets: 1 company to follow
   (`JAP_FREE_BOARDS`), 1 application a day (`JAP_FREE_DAILY_APPLICATIONS`) and **no AI on
@@ -906,6 +908,7 @@ AGENTS.md           the rules for coding agents; CLAUDE.md, .devin/, .claude/, .
 
 | Version | Date | Changes |
 | --- | --- | --- |
+| 0.30.0 | 29 Nov 2026 | Phase 7, fourth PR (BILL-9, PRIV-4). **The admin's AI provider rules**: Settings > AI providers allows or blocks a provider, or one of its models, for one account or for everyone, with a note (`0025_ai_rules`, decision 38). A blocked provider shows greyed out in that person's picker with the reason, and someone already on it has their AI stop with the same sentence on Settings and Jobs instead of failing quietly. One account's rule wins over everyone's, and an allow can offer a provider `JAP_AI_PROVIDERS` leaves off. **Health** gains the personal-data guard: per provider, the calls that passed it and the ones it stopped in the last 7 days |
 | 0.29.0 | 29 Nov 2026 | Phase 7, third PR (BILL-8). **Your own Anthropic key**: Settings > Your plan now offers Anthropic (Claude), on by default because its API terms do not train on API data. The key is checked with Anthropic before it is saved, the models come from that key's own list, and JAP speaks Anthropic's own Messages format with the answer held to JAP's schema (decision 37) |
 | 0.28.0 | 29 Nov 2026 | Phase 7, second PR (BILL-8). **Your own key from more providers**: Settings > Your plan now asks which AI provider the key is for. OpenRouter, OpenAI, Google Gemini and xAI are offered by default, because their API terms say they do not train on API data. DeepSeek, Mistral, Groq, Together and Other (any OpenAI-compatible address) are built and appear once the admin lists them in `JAP_AI_PROVIDERS` (decision 36). Each key is checked on its own provider before it is saved, the models come from that provider's list, and **Test** checks that your writing model answers as JAP needs. One key at a time. Only OpenRouter reports cost, so other providers' calls are logged without one (`0024_any_provider`). The privacy notice says own-key work goes to the provider you chose |
 | 0.27.0 | 29 Nov 2026 | Phase 7, first PR (BILL-3, BILL-7, PRIV-4). **Your key is checked before it is saved**: Settings > Your plan asks OpenRouter about a pasted key and refuses a wrong or spent one with the reason, beside the box, so nothing broken is stored. **Your own models**: with your own key, pick a reading model and a writing model from the models that key can use, as OpenRouter lists them (only those that return JSON to a schema, with prices); empty is JAP's default, and the choice only ever runs on your key (`0023_own_models_and_guard`). **The guard is on the record**: every `llm_call` row says whether the request passed redaction and the personal-data guard and how many values were replaced, and `client.chat()` takes only a body the guard produced. Phase 6 is split into 6a (done) and 6b (1.0.0) to open Phase 7 |

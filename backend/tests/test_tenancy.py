@@ -214,6 +214,7 @@ async def test_another_users_ids_answer_not_found_on_every_route(
         ("PUT", f"/api/admin/accounts/{NOBODY}/limits", {"ai_usd": 100}),
         ("PUT", f"/api/admin/accounts/{NOBODY}/automatic", {"allowed": True}),
         ("DELETE", f"/api/admin/accounts/{NOBODY}", None),
+        ("DELETE", f"/api/admin/ai-rules/{NOBODY}", None),
     ]
     from main import app
 

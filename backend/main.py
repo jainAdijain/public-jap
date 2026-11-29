@@ -47,7 +47,7 @@ RUNS_FUNCTIONS = ("all", "worker")
 
 def create_app() -> FastAPI:
     settings = get_settings()
-    app = FastAPI(title="JAP", version="0.29.0")
+    app = FastAPI(title="JAP", version="0.30.0")
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins,

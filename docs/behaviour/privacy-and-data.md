@@ -43,6 +43,9 @@ Everything goes through `llm.call()`, which redacts, guards, enforces the spend 
   run time and by mypy. Every `llm_call` row says `guarded` (true only when the request passed
   the guard and was sent) and `redactions` (how many personal values were replaced). A row
   the guard stopped is `blocked` and not `guarded`. Rows before v0.27.0 read false and 0.
+  Settings > Health shows, per provider over the last 7 days, how many calls passed the guard
+  and how many it stopped, as counts only (`jap_guard_counts`, v0.30.0); a stop means
+  redaction missed something and that request never left.
 - Prompts are versioned files `backend/llm/prompts/<name>.v<N>.md`, each with a `max_tokens`
   cap in `llm/call.py`.
 

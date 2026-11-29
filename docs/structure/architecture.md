@@ -68,7 +68,7 @@ backend/
   auth/              accounts, sessions, passwords (scrypt), TOTP, OIDC, consent, guards,
                      rate limits, Turnstile, the CLI behind make set-password etc.
   database/          models.py, session.py, tenant.py (who a session is), migrations/ (Alembic,
-                     0001 to 0024 on main)
+                     0001 to 0025 on main)
   sources/           Greenhouse, Lever, Ashby readers and board detection
   pipeline/          the business logic: ingest, canonical, dedup, enrich, matching, runs,
                      apply/ (form reader, fields, answers, flow, security_code), cover_letter,

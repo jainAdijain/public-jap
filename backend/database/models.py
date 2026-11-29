@@ -625,3 +625,18 @@ class AlertState(Base):
     last_sent_at: Mapped[datetime]
     detail: Mapped[str | None] = mapped_column(Text)
     user_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))  # None: the service
+
+
+class AiRule(Timestamps, Base):
+    """The admin allows or blocks an AI provider, or one of its models, for one account or for
+    everyone (Phase 7, PR 4: BILL-9). account_id None is everyone; model None is the whole
+    provider. Not private data: every account reads the rules for everyone (0025_ai_rules)."""
+
+    __tablename__ = "ai_rule"
+
+    id: Mapped[uuid.UUID] = _id()
+    account_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    provider: Mapped[str] = mapped_column(Text)
+    model: Mapped[str | None] = mapped_column(Text)
+    effect: Mapped[str] = mapped_column(Text)
+    note: Mapped[str] = mapped_column(Text, server_default="")

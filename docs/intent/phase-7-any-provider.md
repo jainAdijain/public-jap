@@ -24,7 +24,7 @@ and their terms don't let a service like JAP sign in with them (IDEA-25).
 | 1 | The OpenRouter key is checked before it is saved; reading and writing models are picked from that key's own list; every model call records that the guard ran | BILL-3 (widened), BILL-7, PRIV-4 | Done, v0.27.0 (PR 27) |
 | 2 | A provider registry and the OpenAI-style adapter: OpenAI, Gemini and xAI on by default; DeepSeek, Mistral, Groq, Together and Other built but off until the admin lists them. Each has its own key check and model list, plus a Test button | BILL-8 | Done, v0.28.0 |
 | 3 | The Anthropic adapter: the Messages format, with the reply held to the schema by structured outputs (not a forced tool call, which current Claude models refuse); on by default | BILL-8 (widened) | Done, v0.29.0 |
-| 4 | Admin controls (allow or block providers and models per account or for everyone, with a message the account sees) and a guard panel on Health | written when built | Next |
+| 4 | Admin controls (allow or block providers and models per account or for everyone, with a message the account sees) and a guard panel on Health | BILL-9, PRIV-4 (widened) | Done, v0.30.0 |
 
 Phase 7 closes when every requirement it delivers is Proved, a key from at least three providers
 has been tried by hand on live, and Aditya agrees.
@@ -106,17 +106,22 @@ budgets either way (decision 36).
 - **On the record** (built). Every `llm_call` row stores `guarded`, `redactions` and `provider`.
 - **In tests and on screen.** One test per provider sends a resume full of names, emails and
   phone numbers through every adapter, and fails if any of it reaches the fake provider (built
-  for every provider, Anthropic included). Health shows guard passes and blocks per provider for the last 7 days (PR 4).
+  for every provider, Anthropic included). Health shows guard passes and blocks per provider for the last 7 days (built in PR 4).
 
 The Other address is checked like any outside URL (no private or local addresses, the IDEA-13
 check), so nobody can point JAP's server at its own network. Keys are never logged, and provider
 error messages are scrubbed before they reach logs or the screen.
 
-**Admin controls** (PR 4). The admin can allow or block providers and models, for one account or
-for everyone. A blocked provider shows greyed out in that user's list, with "Blocked on this
-account by the admin" and an optional note from the admin. If the admin blocks a provider that a
-user already uses, that user's AI stops, with the same message on Jobs and Settings rather than
-failing quietly.
+**Admin controls** (built in PR 4, `backend/llm/rules.py`, Settings > AI providers). The admin
+allows or blocks a provider, or one of its models, for one account or for everyone, with a note.
+A blocked provider shows greyed out in that user's list, with "OpenAI is blocked on this account
+by the admin: <note>." If the admin blocks a provider or model that a user already uses, that
+user's AI stops with the same sentence on Settings, on Jobs and at the step itself, rather than
+failing quietly or moving onto JAP's key. One account's rule wins over everyone's, so a provider
+can be blocked for all and allowed for one person; an allow also offers a provider that
+`JAP_AI_PROVIDERS` leaves off, without a restart. The rules bind only work on a person's own key
+(decision 38). Health shows, per provider over the last 7 days, the calls that passed the guard
+and the ones it stopped (`jap_guard_counts`, numbers only).
 
 **Privacy promise.** The "no logging or training" promise stays. OpenRouter keeps asking for
 providers that don't collect data, and a direct provider is offered only where its API terms
