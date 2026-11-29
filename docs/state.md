@@ -2,7 +2,7 @@
 
 **As of 29 Nov 2026.** Open phase: **7, any AI provider** ([plan.md](intent/plan.md)). Phase 6
 was split on 29 Nov 2026: 6a (live, invite-only) is done, 6b (1.0.0) waits (decision 35).
-Dev (local) runs `main` at **v0.26.0** (v0.27.0 in review on `claude/project-thread-4ijzvt`). Prod (live) runs **v0.25.3** at https://jappilot.tutorial.monster
+Dev (local) runs `main` at **v0.27.0**. Prod (live) runs **v0.25.3** at https://jappilot.tutorial.monster
 (released 27 Nov 2026, on Aditya's ARM VM beside the private JAP, decisions 31 and 32). Update this page whenever something merges, is released, or is found broken.
 
 v0.24.0 (PR 6, `launch`) brought encrypted backups (IDEA-11: `JAP_BACKUP_AGE_RECIPIENT` pipes
@@ -28,12 +28,13 @@ v0.25.1 (PR 21) fixed JAP-2: a spent OpenRouter key stops the work instead of be
 
 Every session updates this before it stops: branch, done, half done, next step, blockers.
 
-**Phase 7, PR 1 of 4** (branch `claude/project-thread-4ijzvt`, v0.27.0): an OpenRouter key is
+**Phase 7, PR 1 of 4 is merged** (PR 27, v0.27.0, not yet released to live): an OpenRouter key is
 checked with OpenRouter before it is saved, an account with its own key picks its reading and
 writing models from that key's list (`0023_own_models_and_guard`), and every `llm_call` row
 records that the guard ran (BILL-3 widened, BILL-7, PRIV-4, all Proved against a stand-in for
 OpenRouter). Not yet tried against OpenRouter itself, and the Settings card not looked at in a
-browser. Next: PR 2, the provider registry and the OpenAI-style adapter (plan.md, Phase 7).
+browser. Next: PR 2, the provider registry and the OpenAI-style adapter
+([phase-7-any-provider.md](intent/phase-7-any-provider.md)).
 
 v0.26.0 (merged, UI-1, decision 34): the browser tab says JAP
 with a paper-plane icon, each signed-in screen names itself in the tab with the count of
