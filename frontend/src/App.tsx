@@ -76,9 +76,9 @@ function Shell() {
   const needsYou = summary?.totals.needs_input ?? 0
   // The tab names the screen, and counts the jobs that need you so a background tab shows it (UI-1).
   useEffect(() => {
-    document.title = `${needsYou > 0 ? `(${needsYou}) ` : ''}${LABELS[view]} · JAP Pilot`
+    document.title = `${needsYou > 0 ? `(${needsYou}) ` : ''}${LABELS[view]} · JAP`
     return () => {
-      document.title = 'JAP Pilot'
+      document.title = 'JAP'
     }
   }, [view, needsYou])
   const attention = user.is_admin && needsAttention(health, healthError, ops) // the service is the admin's to fix

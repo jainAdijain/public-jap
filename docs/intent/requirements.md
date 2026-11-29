@@ -123,4 +123,4 @@ matching and searches, `APPLY` applying, `BILL` limits, AI budgets and paying, `
 
 | Id | Requirement | Source | Phase | Kind |
 | --- | --- | --- | --- | --- |
-| UI-1 | The browser tab and a shared link name the site JAP Pilot, with its own icon and preview picture; a signed-in tab names the screen and the jobs that need you | Aditya, 29 Nov 2026 | 6 | feature |
+| UI-1 | The browser tab and a shared link name the site JAP, with its own icon and preview picture; a signed-in tab names the screen and the jobs that need you | Aditya, 29 Nov 2026 | 6 | feature |

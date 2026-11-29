@@ -113,4 +113,4 @@ live in `backend/tests/`.
 
 | Requirement | Code | Tests | State |
 | --- | --- | --- | --- |
-| UI-1 Tab title, icon and link preview | `frontend/index.html`, `frontend/public/`, `frontend/src/App.tsx` | `test_brand.py::test_the_tab_says_jap_pilot_and_shows_its_icon`, `test_brand.py::test_a_shared_link_shows_the_name_a_line_and_a_picture`, `test_brand.py::test_each_screen_puts_its_name_and_the_waiting_count_in_the_tab` | Proved; the tab and a link preview not yet looked at on live |
+| UI-1 Tab title, icon and link preview | `frontend/index.html`, `frontend/public/`, `frontend/src/App.tsx` | `test_brand.py::test_the_tab_says_jap_and_shows_its_icon`, `test_brand.py::test_a_shared_link_shows_the_name_a_line_and_a_picture`, `test_brand.py::test_each_screen_puts_its_name_and_the_waiting_count_in_the_tab` | Proved; the tab and a link preview not yet looked at on live |

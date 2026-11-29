@@ -28,7 +28,7 @@ v0.25.1 (PR 21) fixed JAP-2: a spent OpenRouter key stops the work instead of be
 Every session updates this before it stops: branch, done, half done, next step, blockers.
 
 Branch `claude/project-thread-r3s8py` (v0.26.0, UI-1, decision 34): the browser tab says JAP
-Pilot with a paper-plane icon, each signed-in screen names itself in the tab with the count of
+with a paper-plane icon, each signed-in screen names itself in the tab with the count of
 jobs that need you, and a shared link previews with a picture. Done and tested; not yet looked
 at on live, which needs a release (`v0.26.0` tag, then `make deploy ENV=live`). The sidebar
 still shows the old `JAP` mark: bringing it in line is a small follow-up if Aditya wants it.

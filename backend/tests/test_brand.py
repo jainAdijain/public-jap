@@ -2,7 +2,7 @@
 
 A browser tab, a bookmark and a link pasted into a chat all show what `frontend/index.html`
 says before any script runs: the title, the icon and the Open Graph tags. Until v0.26.0 that
-was the bare word "JAP" and the browser's blank page icon. These tests read the page and the
+was one fixed title and the browser's blank page icon. These tests read the page and the
 files in `frontend/public/` it points at, so a renamed or deleted icon fails here instead of
 showing a broken image in someone's tab.
 """
@@ -17,7 +17,7 @@ FRONTEND = Path(__file__).resolve().parents[2] / "frontend"
 INDEX = FRONTEND / "index.html"
 PUBLIC = FRONTEND / "public"
 APP = FRONTEND / "src" / "App.tsx"
-NAME = "JAP Pilot"
+NAME = "JAP"
 
 
 class _Head(HTMLParser):
@@ -66,7 +66,7 @@ def _public(href: str) -> Path:
     return PUBLIC / re.sub(r"^https://[^/]+", "", href).lstrip("/")
 
 
-def test_the_tab_says_jap_pilot_and_shows_its_icon() -> None:
+def test_the_tab_says_jap_and_shows_its_icon() -> None:
     head = _head()
     assert head.title.strip() == NAME
     icons = {link["href"]: link for link in head.links if link.get("rel") == "icon"}
