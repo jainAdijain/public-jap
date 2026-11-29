@@ -1,4 +1,4 @@
-"""A user's own OpenRouter key, encrypted at rest (IDEA-19).
+"""A user's own OpenRouter key, encrypted at rest (IDEA-19), and its models (BILL-7).
 
 A key a person pastes in is theirs, and it spends their money, so it is not kept where
 reading the database is enough to use it. Each one is sealed with AES-GCM under a master
@@ -19,6 +19,7 @@ import base64
 import logging
 import os
 import uuid
+from dataclasses import dataclass
 
 from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
@@ -97,15 +98,34 @@ async def has_own_key(session: AsyncSession, user_id: uuid.UUID) -> bool:
     return configured() and await session.get(UserSecret, (user_id, OPENROUTER)) is not None
 
 
+@dataclass
+class OwnAi:
+    """An account's own key and the models it picked for it (BILL-7). A model left None
+    is the server's default for that slot."""
+
+    key: str
+    model_extract: str | None = None
+    model_write: str | None = None
+
+
 async def byok_key(session: AsyncSession, user_id: uuid.UUID) -> str | None:
-    """This user's own OpenRouter key, or None to use JAP's. Never raises: a key that
-    cannot be opened (the master key changed) falls back to JAP's with a warning, because
-    failing someone's whole search over it would be worse than paying for one call."""
+    """This user's own OpenRouter key, or None to use JAP's (see own_ai)."""
+    own = await own_ai(session, user_id)
+    return own.key if own else None
+
+
+async def own_ai(session: AsyncSession, user_id: uuid.UUID) -> OwnAi | None:
+    """This user's own OpenRouter key and models, or None to use JAP's. Never raises: a key
+    that cannot be opened (the master key changed) falls back to JAP's with a warning,
+    because failing someone's whole search over it would be worse than paying for one call.
+    The models go with the key: without the key they are never used, so an account cannot
+    pick an expensive model and have it run on JAP's key or the admin's credit."""
     row = await session.get(UserSecret, (user_id, OPENROUTER))
     if row is None or not configured():
         return None
     try:
-        return open_sealed(row.ciphertext, row.nonce, user_id, OPENROUTER)
+        key = open_sealed(row.ciphertext, row.nonce, user_id, OPENROUTER)
+        return OwnAi(key=key, model_extract=row.model_extract, model_write=row.model_write)
     except (CannotOpen, SecretsUnavailable):
         # Imported here, not at the top: the log module reaches llm.redact through its
         # scrubber, so importing it from inside llm would close a circle.

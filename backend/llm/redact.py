@@ -2,11 +2,14 @@
 
 redact() swaps names, emails, phones, addresses and links for placeholders, guard()
 blocks a request body that still holds any of them, and restore() puts real values back
-into model output locally.
+into model output locally. guarded() wraps guard() and returns the GuardedBody that
+llm/client.py requires (PRIV-4), so the order "redact, guard, then send" is a type the
+code cannot get around rather than a habit.
 """
 
 import re
 from dataclasses import dataclass, field
+from typing import Any
 
 EMAIL_RE = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
 URL_RE = re.compile(
@@ -177,6 +180,35 @@ def guard(body: str, values: Sensitive) -> None:
         raise PersonalDataBlocked(
             f"personal detail in model input ({', '.join(sorted(set(hits)))})"
         )
+
+
+# PRIV-4: only guarded() below can make a GuardedBody, and client.chat() takes nothing else,
+# so a request cannot reach a provider without having passed the guard first. The token is
+# module-private: code outside this file that builds one has to go out of its way to.
+_GUARD_PASSED = object()
+
+
+class GuardedBody(dict[str, Any]):
+    """A model request body that passed guard() (PRIV-4). It is a dict, so a provider
+    adapter reads it as one, but constructing it needs the token only guarded() holds."""
+
+    def __init__(self, body: dict[str, Any], *, _token: object = None) -> None:
+        if _token is not _GUARD_PASSED:
+            raise TypeError("A GuardedBody is made only by llm.redact.guarded()")
+        super().__init__(body)
+
+
+def guarded(body: dict[str, Any], body_text: str, values: Sensitive) -> GuardedBody:
+    """Run guard() on the request as it will be sent and hand back the only kind of body a
+    provider adapter accepts. Raises PersonalDataBlocked, and so returns nothing, when any
+    personal value is still in it."""
+    guard(body_text, values)
+    return GuardedBody(body, _token=_GUARD_PASSED)
+
+
+def count_placeholders(text: str) -> int:
+    """How many placeholders a text carries: the personal values redact() replaced."""
+    return len(PLACEHOLDER_RE.findall(text))
 
 
 def restore(text: str, values: Sensitive, links: dict[str, str]) -> str:

@@ -31,6 +31,11 @@ Everything goes through `llm.call()`, which redacts, guards, enforces the spend 
 - Contact fields on forms are filled by code, never by a model.
 - Shared job descriptions are redacted generically and use no user's details.
 - `backend/llm/client.py` is the only file that talks to OpenRouter.
+- **The guard is on the record** (PRIV-4). `client.chat()` takes only a `GuardedBody`, which
+  `llm.redact.guarded()` alone makes, after the guard has passed: a plain dict is refused at
+  run time and by mypy. Every `llm_call` row says `guarded` (true only when the request passed
+  the guard and was sent) and `redactions` (how many personal values were replaced). A row
+  the guard stopped is `blocked` and not `guarded`. Rows before v0.27.0 read false and 0.
 - Prompts are versioned files `backend/llm/prompts/<name>.v<N>.md`, each with a `max_tokens`
   cap in `llm/call.py`.
 

@@ -1,6 +1,6 @@
 import { useEffect, useState, type InputHTMLAttributes, type ReactNode } from 'react'
 
-import { admin, api, billing, type Account, type Accounts, type ApiKey, type Billing, type Capacity, type CodeAddress, type Run, type Status, type Switches } from '../api/client'
+import { admin, api, billing, type Account, type Accounts, type ApiKey, type Billing, type OwnModel, type OwnModels, type Capacity, type CodeAddress, type Run, type Status, type Switches } from '../api/client'
 import { atsLabel, errorText, money, planWords, STARTED_BY, when } from '../format'
 import { useApp } from '../appContext'
 import { useAuth } from '../authContext'
@@ -476,23 +476,28 @@ function LimitsForm({ account, save, close }: { account: Account; save: (l: { ai
 
 /** Your own OpenRouter key (IDEA-19). Paste it and your work is billed to it instead of
  * your JAP allowance. It is write-only: once saved, only the last four characters come
- * back, because JAP keeps it encrypted and does not hand it out again. */
+ * back, because JAP keeps it encrypted and does not hand it out again.
+ * Phase 7: OpenRouter checks the key before it is saved, so a wrong one is refused here with
+ * the reason (BILL-3), and the two models for this key are picked from its own list (BILL-7). */
 function OwnKeyCard() {
-  const { toast } = useApp()
   const [key, setKey] = useState<ApiKey | null>(null)
   const [draft, setDraft] = useState('')
   const [busy, setBusy] = useState(false)
+  const [keyError, setKeyError] = useState('')
+  const { toast } = useApp()
   useEffect(() => {
     api.apiKey().then(setKey, () => setKey(null))
   }, [])
   const act = async (fn: () => Promise<ApiKey>, done: string) => {
     setBusy(true)
+    setKeyError('')
     try {
       setKey(await fn())
       setDraft('')
       toast(done)
     } catch (err) {
-      toast({ text: errorText(err), bad: true })
+      // Said beside the box, not only in a toast: the person is looking at the key they pasted.
+      setKeyError(errorText(err))
     }
     setBusy(false)
   }
@@ -517,14 +522,95 @@ function OwnKeyCard() {
       </div>
       <label className="inline">
         {key.set ? 'Replace with' : 'Use my own key'}
-        <input type="password" autoComplete="off" spellCheck={false} placeholder="sk-or-v1-…" value={draft} onChange={(e) => setDraft(e.target.value)} style={{ width: 260 }} />
-        <button type="button" disabled={busy || draft.trim().length < 16} onClick={() => void act(() => api.saveApiKey(draft.trim()), 'Saved. Your work is billed to your own key now.')}>
-          Save
+        <input
+          type="password"
+          autoComplete="off"
+          spellCheck={false}
+          placeholder="sk-or-v1-…"
+          value={draft}
+          aria-invalid={keyError ? true : undefined}
+          onChange={(e) => {
+            setDraft(e.target.value)
+            setKeyError('')
+          }}
+          style={{ width: 260 }}
+        />
+        <button type="button" disabled={busy || draft.trim().length < 16} onClick={() => void act(() => api.saveApiKey(draft.trim()), 'Key checked with OpenRouter and saved. Your work is billed to it now.')}>
+          {busy ? 'Checking…' : 'Save'}
         </button>
       </label>
+      {keyError && (
+        <span className="error-text small" role="alert">
+          {keyError}
+        </span>
+      )}
       <span className="muted small">
-        Get one at openrouter.ai. JAP stores it encrypted and never shows it again. Your own spending is yours to watch: JAP stops counting it against the limit above.
+        Get one at openrouter.ai. JAP checks it with OpenRouter before saving, stores it encrypted and never shows it again. Your own spending is yours to watch: JAP stops counting it against the limit above.
       </span>
+      {key.set && <OwnModelsPicker key={key.hint} apiKey={key} onSaved={setKey} />}
+    </>
+  )
+}
+
+/** The reading and writing models for work on the account's own key (BILL-7), chosen from
+ * the models that key can use as OpenRouter lists them. Empty means the server's default. */
+function OwnModelsPicker({ apiKey, onSaved }: { apiKey: ApiKey; onSaved: (k: ApiKey) => void }) {
+  const { toast } = useApp()
+  const [list, setList] = useState<OwnModels | null>(null)
+  const [failed, setFailed] = useState('')
+  const [extract, setExtract] = useState(apiKey.model_extract ?? '')
+  const [write, setWrite] = useState(apiKey.model_write ?? '')
+  const [busy, setBusy] = useState(false)
+  useEffect(() => {
+    api.ownModels().then(setList, (err) => setFailed(errorText(err)))
+  }, [])
+  if (failed) return <span className="error-text small">Your key&apos;s models could not be listed: {failed}</span>
+  if (!list) return <span className="muted small">Asking OpenRouter which models your key can use…</span>
+  const ids = new Set(list.models.map((m) => m.id))
+  const gone = [apiKey.model_extract, apiKey.model_write].filter((m): m is string => !!m && !ids.has(m))
+  const price = (m: OwnModel) =>
+    m.prompt_usd_per_mtok == null ? '' : ` · $${m.prompt_usd_per_mtok} in / $${m.completion_usd_per_mtok ?? '?'} out per 1M`
+  const picker = (label: string, hint: string, value: string, set: (v: string) => void, fallback: string) => (
+    <label className="inline">
+      {label}
+      <select value={value} onChange={(e) => set(e.target.value)} style={{ maxWidth: 360 }}>
+        <option value="">JAP&apos;s default ({fallback})</option>
+        {list.models.map((m) => (
+          <option key={m.id} value={m.id}>
+            {m.name}
+            {price(m)}
+          </option>
+        ))}
+      </select>
+      <span className="muted small">{hint}</span>
+    </label>
+  )
+  const changed = extract !== (apiKey.model_extract ?? '') || write !== (apiKey.model_write ?? '')
+  const save = async () => {
+    setBusy(true)
+    try {
+      onSaved(await api.saveOwnModels(extract || null, write || null))
+      toast('Models saved. Your next AI step uses them.')
+    } catch (err) {
+      toast({ text: errorText(err), bad: true })
+    }
+    setBusy(false)
+  }
+  return (
+    <>
+      {gone.length > 0 && (
+        <span className="error-text small" role="alert">
+          {gone.join(' and ')} is no longer offered for your key. Pick again: until then JAP&apos;s default is used.
+        </span>
+      )}
+      {picker('Reading model', 'Pulls facts out of job descriptions and your resume. A fast, cheap model is fine.', extract, setExtract, list.default_extract)}
+      {picker('Writing model', 'Drafts your answers and cover letters. This is where a stronger model shows.', write, setWrite, list.default_write)}
+      <div className="inline">
+        <button type="button" disabled={busy || !changed} onClick={() => void save()}>
+          Save models
+        </button>
+        <span className="muted small">Only models that can return the structured answers JAP needs are listed. They run on your key only.</span>
+      </div>
     </>
   )
 }

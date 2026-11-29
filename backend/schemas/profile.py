@@ -111,10 +111,39 @@ class ApiKey(BaseModel):
     set: bool
     hint: str = ""  # the last four characters of the saved key
     saved_at: datetime | None = None
+    # BILL-7: the models picked for this key; None is the server's default, named beside it.
+    model_extract: str | None = None
+    model_write: str | None = None
+    default_extract: str = ""
+    default_write: str = ""
 
 
 class SaveApiKey(BaseModel):
     api_key: str = Field(min_length=16, max_length=400)
+
+
+class OwnModel(BaseModel):
+    """One model the account's own key can use (BILL-7), priced per million tokens."""
+
+    id: str
+    name: str
+    prompt_usd_per_mtok: float | None = None
+    completion_usd_per_mtok: float | None = None
+
+
+class OwnModels(BaseModel):
+    """The models the saved key can call that return JSON to a schema, from OpenRouter."""
+
+    models: list[OwnModel]
+    default_extract: str
+    default_write: str
+
+
+class SaveOwnModels(BaseModel):
+    """None for a slot goes back to the server's default model for it."""
+
+    model_extract: str | None = Field(default=None, max_length=200)
+    model_write: str | None = Field(default=None, max_length=200)
 
 
 class CodeAddress(BaseModel):

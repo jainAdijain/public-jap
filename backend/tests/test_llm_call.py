@@ -10,7 +10,7 @@ import llm.client as client
 from database.models import LlmCall
 from database.session import get_sessionmaker
 from llm import PersonalDataBlocked, SpendCapReached, call
-from llm.redact import Redaction, Sensitive
+from llm.redact import GuardedBody, Redaction, Sensitive, guarded
 from schemas.resume import ParsedResume
 from tests.test_redact import ME
 
@@ -158,6 +158,12 @@ async def test_every_call_caps_max_tokens(db: str, monkeypatch: pytest.MonkeyPat
     assert [b["max_tokens"] for b in stub.bodies] == [6_000, 900]
 
 
+def _body() -> GuardedBody:
+    """A small request that has been through the guard, as llm.call() hands it over."""
+    body = client.build_body("m", "s", "u", {}, 0.0, 100)
+    return guarded(body, json.dumps(body), Sensitive())
+
+
 def _openrouter(monkeypatch: pytest.MonkeyPatch, status: int, payload: dict[str, Any]) -> None:
     real = httpx.AsyncClient
 
@@ -176,9 +182,8 @@ async def test_402_is_out_of_credits_without_the_key_link(
         "tokens, but can only afford 62635. To increase, visit "
         "https://openrouter.ai/workspaces/default/keys/0123abcd and adjust the key's limit."
     )}})  # fmt: skip
-    body = client.build_body("m", "s", "u", {}, 0.0, 100)
     with pytest.raises(client.OutOfCredits) as exc:
-        await client.chat("key", body)
+        await client.chat("key", _body())
     assert "out of credits" in str(exc.value) and "0123abcd" not in str(exc.value)
 
 
@@ -187,7 +192,7 @@ async def test_a_403_key_limit_exceeded_is_out_of_credits(
 ) -> None:
     _openrouter(monkeypatch, 403, {"error": {"message": "Key limit exceeded (total limit)"}})
     with pytest.raises(client.OutOfCredits):
-        await client.chat("key", client.build_body("m", "s", "u", {}, 0.0, 100))
+        await client.chat("key", _body())
 
 
 async def test_any_other_403_stays_a_retryable_model_error(
@@ -195,7 +200,7 @@ async def test_any_other_403_stays_a_retryable_model_error(
 ) -> None:
     _openrouter(monkeypatch, 403, {"error": {"message": "Flagged by moderation"}})
     with pytest.raises(client.ModelCallError) as exc:
-        await client.chat("key", client.build_body("m", "s", "u", {}, 0.0, 100))
+        await client.chat("key", _body())
     assert not isinstance(exc.value, client.OutOfCredits)
 
 
@@ -204,4 +209,41 @@ async def test_a_reply_cut_off_at_max_tokens_is_an_error(monkeypatch: pytest.Mon
         {"message": {"content": '{"answer": "I'}, "finish_reason": "length"}
     ]})  # fmt: skip
     with pytest.raises(client.ModelCallError, match="100-token limit"):
-        await client.chat("key", client.build_body("m", "s", "u", {}, 0.0, 100))
+        await client.chat("key", _body())
+
+
+# --- PRIV-4: the guard is on the record and cannot be stepped around ---------------------
+
+
+async def test_an_adapter_takes_only_a_guarded_request(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A plain dict, even a well-formed request, is refused before anything is sent: only
+    llm.redact.guarded() makes the body client.chat() takes, and nothing outside it can."""
+    _openrouter(monkeypatch, 200, {"choices": [{"message": {"content": "{}"}}]})
+    plain = client.build_body("m", "s", "u", {}, 0.0, 100)
+    with pytest.raises(TypeError):
+        await client.chat("key", plain)  # type: ignore[arg-type]
+    with pytest.raises(TypeError):
+        GuardedBody(plain)
+    with pytest.raises(PersonalDataBlocked):
+        guarded(plain, "write to asha.rao@example.com", ME)
+
+
+async def test_every_llm_call_row_records_the_guard(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A call that went out says on its row that the guard passed and how many personal
+    values redaction replaced; one the guard stopped says it was not sent."""
+    monkeypatch.setattr(client, "chat", Stub([GOOD]))
+    async with get_sessionmaker()() as session:
+        await call(session, "resume_parse", {"resume_text": RESUME}, ParsedResume, sensitive=ME)
+        sent = (await session.scalars(select(LlmCall))).one()
+        assert sent.guarded is True and sent.blocked is False
+        assert sent.redactions >= 3  # the name, the email, the phone at least
+
+    def leaky(text: str, values: Sensitive, *, generic: bool = False) -> Redaction:
+        return Redaction(text=text, links={})
+
+    monkeypatch.setattr(sys.modules["llm.call"], "redact", leaky)
+    async with get_sessionmaker()() as session:
+        with pytest.raises(PersonalDataBlocked):
+            await call(session, "resume_parse", {"resume_text": RESUME}, ParsedResume, sensitive=ME)
+        rows = (await session.scalars(select(LlmCall).where(LlmCall.blocked))).all()
+        assert len(rows) == 1 and rows[0].guarded is False

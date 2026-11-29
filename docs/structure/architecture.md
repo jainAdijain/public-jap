@@ -67,14 +67,16 @@ backend/
   auth/              accounts, sessions, passwords (scrypt), TOTP, OIDC, consent, guards,
                      rate limits, Turnstile, the CLI behind make set-password etc.
   database/          models.py, session.py, tenant.py (who a session is), migrations/ (Alembic,
-                     0001 to 0021 on main)
+                     0001 to 0023 on main)
   sources/           Greenhouse, Lever, Ashby readers and board detection
   pipeline/          the business logic: ingest, canonical, dedup, enrich, matching, runs,
                      apply/ (form reader, fields, answers, flow, security_code), cover_letter,
                      limits, notify, backup, erasure, retention, unfollow, storage, workspace
   functions/         Inngest functions, one per file, wiring only; ALL_FUNCTIONS in __init__.py
-  llm/               call() (redact, guard, spend cap, log, validate), client.py, redact.py,
-                     spend.py, secrets.py (BYOK sealing), prompts/<name>.v<N>.md
+  llm/               call() (redact, guard, spend cap, log, validate), client.py (chat, plus
+                     check_key and list_models), redact.py (guarded() makes the only body
+                     client.chat takes), spend.py, secrets.py (BYOK sealing and the account's
+                     own models), prompts/<name>.v<N>.md
   billing/           provider boundary (providers.py), razorpay.py, service.py
   observability/     JSON logs, scrubbing, request log, Inngest middleware, health, insights,
                      capacity, alerts, Sentry

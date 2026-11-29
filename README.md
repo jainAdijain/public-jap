@@ -1,6 +1,6 @@
 # JAP: Job Application Pipeline
 
-**Version 0.26.0 (a name and an icon in the browser tab), 29 Nov 2026.**
+**Version 0.27.0 (your own key checked, your own models), 29 Nov 2026.**
 
 JAP watches the public job boards of the companies you pick (Greenhouse, Lever and Ashby),
 lists the jobs that match your profile, and prepares or submits applications for you to review.
@@ -906,6 +906,7 @@ AGENTS.md           the rules for coding agents; CLAUDE.md, .devin/, .claude/, .
 
 | Version | Date | Changes |
 | --- | --- | --- |
+| 0.27.0 | 29 Nov 2026 | Phase 7, first PR (BILL-3, BILL-7, PRIV-4). **Your key is checked before it is saved**: Settings > Your plan asks OpenRouter about a pasted key and refuses a wrong or spent one with the reason, beside the box, so nothing broken is stored. **Your own models**: with your own key, pick a reading model and a writing model from the models that key can use, as OpenRouter lists them (only those that return JSON to a schema, with prices); empty is JAP's default, and the choice only ever runs on your key (`0023_own_models_and_guard`). **The guard is on the record**: every `llm_call` row says whether the request passed redaction and the personal-data guard and how many values were replaced, and `client.chat()` takes only a body the guard produced. Phase 6 is split into 6a (done) and 6b (1.0.0) to open Phase 7 |
 | 0.26.0 | 29 Nov 2026 | The site has a name and an icon in the browser (UI-1, decision 34). The tab still says **JAP**, and once signed in names the screen with the count of jobs that need you in front: `(3) Jobs · JAP`. The icon is a white paper plane on JAP's teal (`frontend/public/favicon.svg`, with 32-pixel and home-screen PNGs). A link to the site pasted into a chat now previews with the name, one line and a picture (`og-image.png`). The sidebar keeps its `JAP` mark for now. |
 | 0.25.3 | 26 Nov 2026 | What rehearsing v0.25.2 on the VM found. The release stack named `ollama/ollama:0.12.12`, which was never published, so the first deploy could not pull it: now 0.12.11, and CI checks that every image the stacks pull exists for amd64 and arm64. `server-setup.sh` installs `age`, which restoring an encrypted dump on the server needs. README and operations say what to do on the very first start: create the admin account and pause sign-up before the public hostname exists. |
 | 0.25.2 | 26 Nov 2026 | The first release is made for the machine it will really run on (decision 31). The Release workflow builds both images for `linux/amd64` **and** `linux/arm64`, each on a runner of its own architecture, and joins them under one tag, because the first server is an ARM VM. live gets a Docker project and ports of its own (`public-jap-live`, 5383 / 8211 / 8491 / 5436): the old ones were a copy of the private JAP's live stack, which runs on that same VM, and a shared project name would have meant a shared database volume. |
