@@ -92,7 +92,8 @@ stay out: they are not API keys (IDEA-25). Four PRs:
    DeepSeek, Mistral, Groq, Together and Other (any OpenAI-compatible address, behind the
    outside-URL check) built but off until the admin lists them; each with its own key check,
    model list, and a Test button (done, v0.28.0, BILL-8).
-3. The Anthropic adapter (Messages format, JSON through a forced tool call).
+3. The Anthropic adapter: the Messages format, with the reply held to the schema by
+   structured outputs, on by default (done, v0.29.0, BILL-8, decision 37).
 4. The admin allows or blocks providers and models per account or for everyone, the account is
    told why, and Health shows guard passes and blocks per provider.
 The "no logging or training" promise is kept: a direct provider is offered only where its API

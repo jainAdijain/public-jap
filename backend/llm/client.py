@@ -17,6 +17,13 @@ provider that cannot hold a reply to a schema gets JSON mode with the schema in 
 prompt; and OpenAI's newer models take `max_completion_tokens` and no temperature. Only
 OpenRouter reports what a call cost, so other providers' calls are logged with no cost: it
 is the person's own money, outside JAP's budgets either way.
+
+Phase 7, PR 3: Anthropic speaks its own Messages API, so it has its own adapter here
+(_chat_anthropic), chosen by the provider's `api` field. The reply is held to the schema by
+the Messages API's structured outputs (`output_config.format`), not by a forced tool call:
+Anthropic's current models refuse a forced `tool_choice` with a 400 (decision 37). Requests
+are plain httpx like every other provider's, not Anthropic's SDK, so the guard has seen
+exactly the bytes that leave and the tests fake every provider the same way.
 """
 
 import asyncio
@@ -70,6 +77,40 @@ class ChatResult:
     cost_usd: float | None
 
 
+# The Messages API version JAP is written against (the anthropic-version header).
+ANTHROPIC_VERSION = "2026-10-21"
+# Anthropic's current models always think before they answer, and the thinking counts against
+# max_tokens, so JAP's small per-purpose caps would cut answers off. On the person's own key
+# the cap only bounds a runaway reply; they pay for what is used, not for the cap.
+ANTHROPIC_MIN_TOKENS = 16_000
+
+# Schema keywords Anthropic's structured outputs do not take. They are dropped from what is
+# sent, and llm/call.py still checks every one when it validates the reply with Pydantic.
+ANTHROPIC_DROPS = frozenset({
+    "minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum", "multipleOf",
+    "minLength", "maxLength", "pattern", "minItems", "maxItems", "uniqueItems",
+})  # fmt: skip
+
+
+def anthropic_schema(node: Any) -> Any:
+    """The schema as Anthropic takes it: the keywords above removed, and every object closed
+    (`additionalProperties: false`), which it requires of all of them, nested ones too."""
+    if isinstance(node, list):
+        return [anthropic_schema(n) for n in node]
+    if not isinstance(node, dict):
+        return node
+    out: dict[str, Any] = {}
+    for key, value in node.items():
+        if key in ("properties", "$defs", "definitions") and isinstance(value, dict):
+            # Field and model names, which may be any word ("pattern"): kept, never dropped.
+            out[key] = {name: anthropic_schema(sub) for name, sub in value.items()}
+        elif key not in ANTHROPIC_DROPS:
+            out[key] = anthropic_schema(value)
+    if out.get("type") == "object" or "properties" in out:
+        out["additionalProperties"] = False
+    return out
+
+
 JSON_ONLY = "\n\nAnswer with one JSON object and nothing else. It must match this JSON schema:\n"
 
 
@@ -83,6 +124,17 @@ def build_body(
     provider: str = providers.OPENROUTER,
 ) -> dict[str, Any]:
     p = providers.PROVIDERS.get(provider) or providers.PROVIDERS[providers.OPENROUTER]
+    if p.api == "anthropic":
+        # No temperature: Anthropic's API version 2026-10-21 refuses it on every model.
+        return {
+            "model": model,
+            "max_tokens": max(max_tokens, ANTHROPIC_MIN_TOKENS),
+            "system": system,
+            "messages": [{"role": "user", "content": user}],
+            "output_config": {
+                "format": {"type": "json_schema", "schema": anthropic_schema(schema)}
+            },
+        }
     if p.schema_mode == "json_object":
         # The provider promises JSON, not this JSON: the schema rides in the prompt and
         # llm/call.py validates the reply (one retry), as it does for every provider.
@@ -160,11 +212,29 @@ def _label(provider: str) -> str:
     return p.label if p else provider
 
 
+def _is_anthropic(provider: str) -> bool:
+    p = providers.get(provider)
+    return p is not None and p.api == "anthropic"
+
+
+def _headers(provider: str, api_key: str) -> dict[str, str]:
+    """How each provider takes a key: Anthropic in x-api-key with its API version, every
+    other provider as a Bearer token."""
+    if _is_anthropic(provider):
+        return {"x-api-key": api_key, "anthropic-version": ANTHROPIC_VERSION}
+    headers = {"Authorization": f"Bearer {api_key}"}
+    if provider == providers.OPENROUTER:
+        headers["X-Title"] = "JAP"
+    return headers
+
+
 async def chat(api_key: str, body: GuardedBody, wait_s: float = 120.0) -> ChatResult:
     if not isinstance(body, GuardedBody):
         raise TypeError("client.chat() sends only a body that passed llm.redact.guarded()")
     if not api_key:
         raise MissingApiKey("OPENROUTER_API_KEY is not set in .env")
+    if _is_anthropic(body.provider):
+        return await _chat_anthropic(api_key, body, wait_s)
     if body.provider != providers.OPENROUTER:
         return await _chat_direct(api_key, body, wait_s)
     async with httpx.AsyncClient(timeout=wait_s) as client:
@@ -256,6 +326,62 @@ async def _chat_direct(api_key: str, body: GuardedBody, wait_s: float) -> ChatRe
     )
 
 
+async def _chat_anthropic(api_key: str, body: GuardedBody, wait_s: float) -> ChatResult:
+    """A call to Anthropic's Messages API on the person's own key (Phase 7, PR 3). Its
+    errors map to JAP's three, as every adapter's do: a refused key or no credit stops the
+    work (KeyUnusable); anything else, overloaded (529) included, is tried again."""
+    label = _label(body.provider)
+    base = await api_base(body.provider, body.base_url)
+    try:
+        async with httpx.AsyncClient(timeout=wait_s) as client:
+            resp = await client.post(
+                f"{base}/messages",
+                content=json.dumps(body),
+                headers={**_headers(body.provider, api_key), "Content-Type": "application/json"},
+            )
+    except httpx.HTTPError as exc:
+        raise ModelCallError(f"{label} did not answer: {type(exc).__name__}") from exc
+    if resp.status_code >= 400:
+        try:
+            error = resp.json().get("error", {})
+            message = str(error.get("message", resp.text) if isinstance(error, dict) else error)
+        except ValueError:
+            message = resp.text
+        lowered = message.lower()
+        if resp.status_code in (401, 403):
+            raise KeyUnusable(f"{label} refused your key. Check it in Settings > Your plan.")
+        if resp.status_code == 402 or "credit balance" in lowered or "billing" in lowered:
+            raise KeyUnusable(f"Your {label} key has no credit left. Add some at {label}.")
+        if resp.status_code == 404:
+            raise KeyUnusable(
+                f"{label} does not offer {body.get('model')} to your key. "
+                "Pick another model in Settings > Your plan."
+            )
+        raise ModelCallError(f"{label} {resp.status_code}: {message[:300]}")
+    try:
+        data = resp.json()
+        blocks = data["content"]
+        text = "".join(
+            b.get("text", "") for b in blocks if isinstance(b, dict) and b.get("type") == "text"
+        )
+    except (ValueError, KeyError, TypeError) as exc:
+        raise ModelCallError(f"{label} answered without a message") from exc
+    stop = data.get("stop_reason")
+    if stop == "max_tokens":
+        raise ModelCallError(
+            f"{body.get('model')} stopped at the {body.get('max_tokens')}-token limit"
+        )
+    if stop == "refusal":
+        raise ModelCallError(f"{body.get('model')} declined to answer this request")
+    usage = data.get("usage") or {}
+    return ChatResult(
+        content=text,
+        tokens_in=usage.get("input_tokens"),
+        tokens_out=usage.get("output_tokens"),
+        cost_usd=None,  # only OpenRouter says what a call cost
+    )
+
+
 # --- checking a key and listing its models (Phase 7) ----------------------------------------
 
 
@@ -301,9 +427,7 @@ async def _get(
     base_url: str | None = None,
 ) -> httpx.Response:  # fmt: skip
     base = await api_base(provider, base_url)
-    headers = {"Authorization": f"Bearer {api_key}"}
-    if provider == providers.OPENROUTER:
-        headers["X-Title"] = "JAP"
+    headers = _headers(provider, api_key)
     try:
         async with httpx.AsyncClient(timeout=wait_s) as client:
             resp = await client.get(f"{base}{path}", headers=headers)
@@ -356,7 +480,9 @@ async def list_models(
     schema, which every JAP prompt needs (llm/call.py), with their prices. Other providers
     do not say what a model can do, so their list is every chat model, and JAP's check
     (the Test button) is what says whether one answers in the JSON JAP needs."""
-    resp = await _get("/models", api_key, wait_s, provider, base_url)
+    # Anthropic pages its list 20 at a time unless asked for more; 1,000 is its most.
+    path = "/models?limit=1000" if _is_anthropic(provider) else "/models"
+    resp = await _get(path, api_key, wait_s, provider, base_url)
     if resp.status_code >= 400:
         raise ProviderUnreachable(unreachable(provider))
     try:
@@ -370,7 +496,8 @@ async def list_models(
         model_id = row["id"].removeprefix("models/")  # Gemini's compatible list
         if provider != providers.OPENROUTER:
             if not any(word in model_id.lower() for word in providers.NOT_CHAT):
-                out.append(ModelInfo(model_id, model_id, None, None))
+                name = str(row.get("display_name") or model_id)  # Anthropic names them
+                out.append(ModelInfo(model_id, name, None, None))
             continue
         params = row.get("supported_parameters") or []
         if "structured_outputs" not in params and "response_format" not in params:

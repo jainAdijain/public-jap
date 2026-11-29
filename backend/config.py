@@ -26,7 +26,7 @@ class Settings(BaseSettings):
     openrouter_url: str = ""
     # Phase 7 (BILL-8): the AI providers an account may bring its own key for, as
     # comma-separated ids from llm/providers.py. Empty means the ones whose API terms say
-    # they do not train on API data: openrouter, openai, gemini, xai.
+    # they do not train on API data: openrouter, openai, anthropic, gemini, xai.
     jap_ai_providers: str = ""
     jap_model_extract: str = "openai/gpt-5.6-luna"
     jap_model_write: str = "anthropic/claude-sonnet-4.5"
