@@ -1,6 +1,6 @@
 # JAP: Job Application Pipeline
 
-**Version 0.28.0 (your own key from more AI providers), 29 Nov 2026.**
+**Version 0.29.0 (your own Anthropic key), 29 Nov 2026.**
 
 JAP watches the public job boards of the companies you pick (Greenhouse, Lever and Ashby),
 lists the jobs that match your profile, and prepares or submits applications for you to review.
@@ -906,6 +906,7 @@ AGENTS.md           the rules for coding agents; CLAUDE.md, .devin/, .claude/, .
 
 | Version | Date | Changes |
 | --- | --- | --- |
+| 0.29.0 | 29 Nov 2026 | Phase 7, third PR (BILL-8). **Your own Anthropic key**: Settings > Your plan now offers Anthropic (Claude), on by default because its API terms do not train on API data. The key is checked with Anthropic before it is saved, the models come from that key's own list, and JAP speaks Anthropic's own Messages format with the answer held to JAP's schema (decision 37) |
 | 0.28.0 | 29 Nov 2026 | Phase 7, second PR (BILL-8). **Your own key from more providers**: Settings > Your plan now asks which AI provider the key is for. OpenRouter, OpenAI, Google Gemini and xAI are offered by default, because their API terms say they do not train on API data. DeepSeek, Mistral, Groq, Together and Other (any OpenAI-compatible address) are built and appear once the admin lists them in `JAP_AI_PROVIDERS` (decision 36). Each key is checked on its own provider before it is saved, the models come from that provider's list, and **Test** checks that your writing model answers as JAP needs. One key at a time. Only OpenRouter reports cost, so other providers' calls are logged without one (`0024_any_provider`). The privacy notice says own-key work goes to the provider you chose |
 | 0.27.0 | 29 Nov 2026 | Phase 7, first PR (BILL-3, BILL-7, PRIV-4). **Your key is checked before it is saved**: Settings > Your plan asks OpenRouter about a pasted key and refuses a wrong or spent one with the reason, beside the box, so nothing broken is stored. **Your own models**: with your own key, pick a reading model and a writing model from the models that key can use, as OpenRouter lists them (only those that return JSON to a schema, with prices); empty is JAP's default, and the choice only ever runs on your key (`0023_own_models_and_guard`). **The guard is on the record**: every `llm_call` row says whether the request passed redaction and the personal-data guard and how many values were replaced, and `client.chat()` takes only a body the guard produced. Phase 6 is split into 6a (done) and 6b (1.0.0) to open Phase 7 |
 | 0.26.0 | 29 Nov 2026 | The site has a name and an icon in the browser (UI-1, decision 34). The tab still says **JAP**, and once signed in names the screen with the count of jobs that need you in front: `(3) Jobs · JAP`. The icon is a white paper plane on JAP's teal (`frontend/public/favicon.svg`, with 32-pixel and home-screen PNGs). A link to the site pasted into a chat now previews with the name, one line and a picture (`og-image.png`). The sidebar keeps its `JAP` mark for now. |

@@ -1,4 +1,5 @@
-"""A key from any provider, not only OpenRouter (Phase 7, PR 2: BILL-8, PRIV-1, PRIV-2)."""
+"""A key from any provider, not only OpenRouter (Phase 7, PR 2 and PR 3: BILL-8, PRIV-1,
+PRIV-2)."""
 
 import base64
 import json
@@ -54,6 +55,15 @@ class FakeProvider:
         if req.url.path.endswith("/models"):
             return httpx.Response(200, json={"data": [{"id": "models/m-1"}]})
         content = self.replies.pop(0)
+        if req.url.path.endswith("/messages"):  # Anthropic's Messages API (PR 3)
+            return httpx.Response(200, json={
+                "content": [
+                    {"type": "thinking", "thinking": ""},
+                    {"type": "text", "text": content},
+                ],
+                "stop_reason": "end_turn",
+                "usage": {"input_tokens": 12, "output_tokens": 7},
+            })  # fmt: skip
         return httpx.Response(200, json={
             "choices": [{"message": {"content": content}, "finish_reason": "stop"}],
             "usage": {"prompt_tokens": 10, "completion_tokens": 5},
@@ -92,7 +102,7 @@ async def test_only_offered_providers_are_listed_and_saved(api: httpx.AsyncClien
     """By default the providers whose API terms say they do not train on API data; any
     other is refused until the admin lists it in JAP_AI_PROVIDERS (decision 36)."""
     listed = [p["id"] for p in (await api.get("/api/profile/api-key/providers")).json()]
-    assert listed == ["openrouter", "openai", "gemini", "xai"]
+    assert listed == ["openrouter", "openai", "anthropic", "gemini", "xai"]
     refused = await save(api, "deepseek")
     assert refused.status_code == 422
     assert refused.json()["error"]["code"] == "provider_not_offered"
@@ -300,3 +310,136 @@ async def test_a_direct_providers_list_drops_models_that_are_not_for_chat(
     )
     models = await REAL_LIST_MODELS(KEY, provider="gemini")
     assert [m.id for m in models] == ["gemini-2.5-flash", "gemini-2.5-pro"]
+
+
+# --- Anthropic's own Messages API (PR 3) ---------------------------------------------------------
+
+
+def anthropic_answers(*answers: tuple[int, dict[str, Any]]) -> FakeProvider:
+    """A stand-in Anthropic that gives these status codes and bodies, in turn."""
+    fake = FakeProvider([])
+    queue = list(answers)
+
+    def answer(req: httpx.Request) -> httpx.Response:
+        fake.requests.append(req)
+        status, body = queue.pop(0)
+        return httpx.Response(status, json=body)
+
+    fake.__call__ = answer  # type: ignore[method-assign]
+    return fake
+
+
+def reply(text: str, stop: str = "end_turn") -> tuple[int, dict[str, Any]]:
+    return 200, {"content": [{"type": "text", "text": text}], "stop_reason": stop, "usage": {}}
+
+
+def install(monkeypatch: pytest.MonkeyPatch, fake: FakeProvider) -> FakeProvider:
+    monkeypatch.setattr(
+        httpx,
+        "AsyncClient",
+        lambda **kw: REAL_HTTPX(transport=httpx.MockTransport(fake.__call__), **kw),
+    )
+    return fake
+
+
+async def test_an_anthropic_key_is_sent_to_the_messages_api_in_its_own_shape(
+    api: httpx.AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Anthropic takes the key in x-api-key with its API version, the system prompt on its
+    own, and the schema as a structured output: no forced tool call, which its current models
+    refuse, and no temperature, which its API version refuses (decision 37)."""
+    await save(api, "anthropic")
+    await pick(api, "openai/gpt-5.6-luna", "anthropic/claude-opus-4.5")
+    fake = FakeProvider([GOOD]).install(monkeypatch)
+    await parse()
+    sent = fake.requests[-1]
+    assert (sent.url.host, sent.url.path) == ("api.anthropic.com", "/v1/messages")
+    assert sent.headers["x-api-key"] == KEY and "authorization" not in sent.headers
+    assert sent.headers["anthropic-version"] == client.ANTHROPIC_VERSION
+    body = json.loads(sent.content)
+    assert body["model"] == "openai/gpt-5.6-luna" and isinstance(body["system"], str)
+    assert [m["role"] for m in body["messages"]] == ["user"]
+    assert body["output_config"]["format"]["type"] == "json_schema"
+    assert body["max_tokens"] >= client.ANTHROPIC_MIN_TOKENS
+    for absent in ("temperature", "tool_choice", "tools", "response_format", "provider"):
+        assert absent not in body
+    async with get_sessionmaker()() as session:
+        row = (await session.scalars(select(LlmCall))).one()
+        assert (row.provider, row.billed_to, row.guarded) == ("anthropic", "byok", True)
+        assert (row.tokens_in, row.tokens_out, row.cost_usd) == (12, 7, None)
+
+
+def test_anthropics_schema_drops_what_it_cannot_take_and_closes_every_object() -> None:
+    schema = {
+        "type": "object",
+        "properties": {
+            "pattern": {"type": "string", "maxLength": 80, "pattern": "^a"},
+            "years": {"type": "integer", "minimum": 0},
+            "jobs": {"type": "array", "maxItems": 5, "items": {"$ref": "#/$defs/Job"}},
+        },
+        "$defs": {"Job": {"type": "object", "properties": {"title": {"type": "string"}}}},
+    }
+    sent = client.anthropic_schema(schema)
+    assert list(sent["properties"]) == ["pattern", "years", "jobs"]  # field names are kept
+    assert sent["properties"]["pattern"] == {"type": "string"}
+    assert sent["properties"]["years"] == {"type": "integer"}
+    assert "maxItems" not in sent["properties"]["jobs"]
+    assert sent["additionalProperties"] is False
+    assert sent["$defs"]["Job"]["additionalProperties"] is False
+
+
+async def test_an_anthropic_reply_cut_short_or_declined_is_an_error_not_an_answer(
+    api: httpx.AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    await save(api, "anthropic")
+    await pick(api, "openai/gpt-5.6-luna", "anthropic/claude-opus-4.5")
+    install(monkeypatch, anthropic_answers(reply('{"name": "[NAME]"', stop="max_tokens")))
+    with pytest.raises(client.ModelCallError, match="token limit"):
+        await parse()
+    install(monkeypatch, anthropic_answers(reply("", stop="refusal")))
+    with pytest.raises(client.ModelCallError, match="declined"):
+        await parse()
+
+
+async def test_an_anthropic_key_refused_or_out_of_credit_stops_with_the_reason(
+    api: httpx.AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    await save(api, "anthropic")
+    await pick(api, "openai/gpt-5.6-luna", "anthropic/claude-opus-4.5")
+    low = {"type": "error", "error": {"type": "invalid_request_error",
+           "message": "Your credit balance is too low to access the Anthropic API."}}  # fmt: skip
+    install(monkeypatch, anthropic_answers((400, low)))
+    with pytest.raises(client.KeyUnusable, match="no credit left"):
+        await parse()
+    bad = {
+        "type": "error",
+        "error": {"type": "authentication_error", "message": "invalid x-api-key"},
+    }
+    install(monkeypatch, anthropic_answers((401, bad)))
+    with pytest.raises(client.KeyUnusable, match="refused your key"):
+        await parse()
+    busy = {"type": "error", "error": {"type": "overloaded_error", "message": "Overloaded"}}
+    install(monkeypatch, anthropic_answers((529, busy)))
+    with pytest.raises(client.ModelCallError) as caught:
+        await parse()
+    assert not isinstance(caught.value, client.KeyUnusable)  # tried again later, not stopped
+
+
+async def test_an_anthropic_key_is_checked_and_its_models_listed_by_name(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    listing = {"data": [
+        {"type": "model", "id": "claude-opus-5-5", "display_name": "Claude Opus 5.5"},
+        {"type": "model", "id": "claude-haiku-5-5", "display_name": "Claude Haiku 5.5"},
+    ], "has_more": False}  # fmt: skip
+    fake = install(monkeypatch, anthropic_answers((200, listing), (200, listing)))
+    assert (await REAL_CHECK_KEY(KEY, provider="anthropic")).valid is True
+    models = await REAL_LIST_MODELS(KEY, provider="anthropic")
+    assert [(m.id, m.name) for m in models] == [
+        ("claude-haiku-5-5", "Claude Haiku 5.5"), ("claude-opus-5-5", "Claude Opus 5.5")
+    ]  # fmt: skip
+    assert fake.requests[-1].url.params["limit"] == "1000"
+    assert fake.requests[-1].headers["x-api-key"] == KEY
+    install(monkeypatch, anthropic_answers((401, {"error": {"message": "invalid x-api-key"}})))
+    refused = await REAL_CHECK_KEY(KEY, provider="anthropic")
+    assert refused.valid is False and "Anthropic (Claude) says" in refused.message

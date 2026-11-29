@@ -11,6 +11,7 @@ call (`provider.data_collection = deny`). A direct provider is on by default onl
 own API terms say it does not train on API data, as read on 29 Nov 2026:
 
 - OpenAI: API data is not used for training unless the customer opts in.
+- Anthropic (PR 3): its commercial terms do not train on API inputs or outputs by default.
 - Google Gemini: the paid tier is not used to improve Google's products; the unpaid tier is.
   So it is on, and the card says a key must be on a project with billing turned on.
 - xAI: "never trains on your API inputs or outputs without your explicit permission".
@@ -19,6 +20,9 @@ The rest are here, written and tested, but **off** until the admin lists them in
 JAP_AI_PROVIDERS, because their terms either train by default (Mistral's pay-as-you-go is an
 opt-out) or were not settled (DeepSeek, Groq, Together), and Other cannot be checked at all.
 Turning one on is the admin's statement that its terms are acceptable.
+
+Anthropic is the one provider with its own request shape (`api = "anthropic"`, the Messages
+API); llm/client.py has an adapter for it beside the OpenAI-style one.
 
 Model ids are the provider's own. The defaults are suggestions, each provider's general
 models as known on 29 Nov 2026: one is picked for the person only when the provider lists it
@@ -30,6 +34,8 @@ from dataclasses import dataclass
 from typing import Literal
 
 SchemaMode = Literal["json_schema", "json_object"]
+# The request shape: OpenAI-style chat completions, or Anthropic's Messages API (PR 3).
+Api = Literal["openai", "anthropic"]
 
 
 @dataclass(frozen=True)
@@ -55,6 +61,7 @@ class Provider:
     # OpenAI's newer models take max_completion_tokens and only their default temperature.
     max_tokens_key: str = "max_tokens"
     send_temperature: bool = True
+    api: Api = "openai"
 
 
 OPENROUTER = "openrouter"
@@ -88,6 +95,19 @@ PROVIDERS: dict[str, Provider] = {
             key_hint="sk-…",
             max_tokens_key="max_completion_tokens",
             send_temperature=False,
+        ),
+        Provider(
+            id="anthropic",
+            label="Anthropic (Claude)",
+            base_url="https://api.anthropic.com/v1",
+            key_url="https://platform.claude.com/settings/keys",
+            schema_mode="json_schema",
+            default_extract="claude-haiku-5-5",
+            default_write="claude-opus-5-5",
+            default_on=True,
+            key_hint="sk-ant-…",
+            send_temperature=False,
+            api="anthropic",
         ),
         Provider(
             id="gemini",

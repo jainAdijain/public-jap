@@ -28,7 +28,9 @@ v0.25.1 (PR 21) fixed JAP-2: a spent OpenRouter key stops the work instead of be
 
 Every session updates this before it stops: branch, done, half done, next step, blockers.
 
-**Phase 7, PR 2 of 4** (branch `claude/project-thread-4ijzvt`, v0.28.0, in review): a key for OpenAI, Google Gemini or xAI as well as OpenRouter, with DeepSeek, Mistral, Groq, Together and Other built but off until the admin lists them (decision 36); each checked on its own provider, models from its own list, a Test button (`0024_any_provider`, BILL-8, Proved against stand-ins). Never run against a real provider. The privacy notice gained a paragraph on own-key providers, and `TERMS_VERSION` was not raised: that is Aditya's call. Next: PR 3, the Anthropic adapter.
+**Phase 7, PR 3 of 4** (branch `claude/project-thread-4ijzvt`, v0.29.0, in review): the Anthropic adapter. A Claude key works like any other, spoken to in Anthropic's Messages format with the reply held to the schema by structured outputs, not the forced tool call the plan said, which current Claude models refuse (decision 37). On by default. Proved against a stand-in, never against Anthropic itself. Next: PR 4, admin allow and block per account and the Health guard panel.
+
+**Phase 7, PR 2 of 4 is merged** (PR 29, v0.28.0, not deployed: live is on v0.26.0): a key for OpenAI, Google Gemini or xAI as well as OpenRouter, with DeepSeek, Mistral, Groq, Together and Other built but off until the admin lists them (decision 36); each checked on its own provider, models from its own list, a Test button (`0024_any_provider`, BILL-8, Proved against stand-ins). Never run against a real provider. The privacy notice gained a paragraph on own-key providers, and `TERMS_VERSION` was not raised: that is Aditya's call.
 
 **Phase 7, PR 1 of 4 is merged** (PR 27, v0.27.0, merged but not deployed: live is on v0.26.0): an OpenRouter key is
 checked with OpenRouter before it is saved, an account with its own key picks its reading and
