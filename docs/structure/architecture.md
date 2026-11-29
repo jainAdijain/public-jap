@@ -81,6 +81,8 @@ backend/
   observability/     JSON logs, scrubbing, request log, Inngest middleware, health, insights,
                      capacity, alerts, Sentry
   tests/             pytest; fakes for OpenRouter, Ollama, Inngest and the job sites
+frontend/index.html  the tab title, icons and link-preview tags (UI-1)
+frontend/public/     served as is: favicon.svg and its PNGs, og-image.png, .well-known/
 frontend/src/
   App.tsx            shell, sidebar, version under the logo
   api/client.ts      all HTTP and every payload type

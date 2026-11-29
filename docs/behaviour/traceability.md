@@ -110,3 +110,9 @@ live in `backend/tests/`.
 | OPS-3 Daily dumps, encrypted | `backend/pipeline/backup.py` | `test_hardening.py::test_backup_files`, `test_hardening.py::test_backup_encrypted_to_a_key_the_server_does_not_hold`, `test_hardening.py::test_backup_refuses_plaintext_when_age_is_missing` | Proved; Gap: no restore drill has been done |
 | OPS-4 Release by tag | `.github/workflows/release.yml`, `infra/scripts/deploy.sh` | none | Gap: no `v*` tag has ever been pushed |
 | OPS-5 Version from git tags | not built | none | Gap: not built; the version is still edited in four files by hand (`AGENTS.md`, Releases) |
+
+## The site in a browser
+
+| Requirement | Code | Tests | State |
+| --- | --- | --- | --- |
+| UI-1 Tab title, icon and link preview | `frontend/index.html`, `frontend/public/`, `frontend/src/App.tsx` | `test_brand.py::test_the_tab_says_jap_and_shows_its_icon`, `test_brand.py::test_a_shared_link_shows_the_name_a_line_and_a_picture`, `test_brand.py::test_each_screen_puts_its_name_and_the_waiting_count_in_the_tab` | Proved; the tab and a link preview not yet looked at on live |

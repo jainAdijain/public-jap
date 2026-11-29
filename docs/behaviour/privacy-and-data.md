@@ -35,7 +35,7 @@ Everything goes through `llm.call()`, which redacts, guards, enforces the spend 
   `llm.redact.guarded()` alone makes, after the guard has passed: a plain dict is refused at
   run time and by mypy. Every `llm_call` row says `guarded` (true only when the request passed
   the guard and was sent) and `redactions` (how many personal values were replaced). A row
-  the guard stopped is `blocked` and not `guarded`. Rows before v0.26.0 read false and 0.
+  the guard stopped is `blocked` and not `guarded`. Rows before v0.27.0 read false and 0.
 - Prompts are versioned files `backend/llm/prompts/<name>.v<N>.md`, each with a `max_tokens`
   cap in `llm/call.py`.
 

@@ -67,10 +67,11 @@ Aditya's decisions marked, are in [launch-plan.md](launch-plan.md).
 Built in v0.24.0, PR 6: encrypted backups, the real terms and privacy notice, load test,
 supply-chain checks. v0.25.0 built Aditya's stage 2 decisions: no AI on JAP's key without a
 grant, Automatic mode per account, and the invite list. v0.25.3 is live at
-https://jappilot.tutorial.monster (decisions 31 and 32).
-Delivers: AUTH-11, APPLY-8, BILL-6
+https://jappilot.tutorial.monster (decisions 31 and 32). v0.26.0 gave the site its name,
+icon and link preview in the browser (UI-1).
+Delivers: AUTH-11, APPLY-8, BILL-6, UI-1
 Exit test: all Proved, and the live stack up with sign-up paused and the restore drill passed
-(29 Nov 2026). Split from Phase 6 by Aditya on 29 Nov 2026 (decision 34).
+(29 Nov 2026). Split from Phase 6 by Aditya on 29 Nov 2026 (decision 35).
 
 ### Phase 6b: Public launch, 1.0.0 (planned)
 Goal: strangers can sign up, and 1.0.0 is tagged. What is left of [launch-plan.md](launch-plan.md)
@@ -82,10 +83,10 @@ real, `v1.0.0` tagged and running in prod.
 ### Phase 7: Any AI provider (open)
 Goal: an invited user brings an API key from any provider and picks the models that read and
 write for them, so a stronger writing model gives better answers and letters on their own
-money. Opened by Aditya on 29 Nov 2026 (decision 34). Subscriptions (Claude Pro, ChatGPT Plus)
+money. Opened by Aditya on 29 Nov 2026 (decision 35). Subscriptions (Claude Pro, ChatGPT Plus)
 stay out: they are not API keys (IDEA-25). Four PRs:
 1. The OpenRouter key checked before it is saved, the reading and writing models picked from
-   that key's own list, and every model call recording that the guard ran (v0.26.0).
+   that key's own list, and every model call recording that the guard ran (v0.27.0).
 2. A provider registry and the OpenAI-style adapter: OpenAI, DeepSeek, Gemini, Mistral, Groq,
    Together, xAI, and Other (any OpenAI-compatible address, behind the outside-URL check), each
    with its own key check, model list and price table.
