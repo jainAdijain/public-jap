@@ -69,7 +69,7 @@ matching and searches, `APPLY` applying, `BILL` limits, AI budgets and paying, `
 | Id | Requirement | Source | Phase | Kind |
 | --- | --- | --- | --- | --- |
 | PRIV-1 | No personal data reaches a model: it is redacted, and a guard refuses any request that still carries some; contact fields are filled by code | decision 10 | 0 | privacy |
-| PRIV-2 | One file talks to OpenRouter, and every call is redacted, capped, logged with its cost and validated | decision 11 | 0 | security |
+| PRIV-2 | One file talks to OpenRouter or any other AI provider, and every call is redacted, capped, logged with its cost and validated | decision 11 | 0 | security |
 | PRIV-4 | Every model call records that redaction and the guard ran before it left (`llm_call.guarded`, `redactions`), and the provider client accepts only a request the guard produced | Phase 7 | 7 | privacy |
 | PRIV-3 | Logs are scrubbed of emails, phones, keys, tokens and codes; answers, resumes and letters are never logged | AGENTS.md | 0 | privacy |
 
@@ -109,6 +109,7 @@ matching and searches, `APPLY` applying, `BILL` limits, AI budgets and paying, `
 | BILL-4 | The payment webhook trusts only a signature over the raw body, applies each delivery once and never backwards, and is 404 with no provider | IDEA-21 | 5a | security |
 | BILL-5 | Checkout is a redirect to the provider's page, refused while not selling; a failed renewal keeps the plan to period end plus grace | IDEA-21 | 5a | feature |
 | BILL-7 | An account with its own key picks its reading and writing models from the models that key can use (as its provider lists them, only those that return JSON to a schema); with no choice the server's models are used, and a chosen model never runs on JAP's key or the admin's credit | Phase 7 | 7 | feature |
+| BILL-8 | An account's own key can be for any provider this JAP offers (by default those whose API terms say they do not train on API data; the admin may list more in `JAP_AI_PROVIDERS`), one key at a time; each provider's key is checked on that provider, its models come from that provider's list, its requests carry no OpenRouter routing, and a custom OpenAI-compatible address must be public https | Phase 7 | 7 | feature |
 | BILL-6 | No plan includes AI on JAP's key: an account's AI runs on its own key or on credit the admin grants it, and with neither the model is never called and the person is told what to do | launch D1 | 6 | cost |
 
 ## Running it

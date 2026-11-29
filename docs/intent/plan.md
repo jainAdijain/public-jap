@@ -88,15 +88,16 @@ progress are in [phase-7-any-provider.md](phase-7-any-provider.md). Subscription
 stay out: they are not API keys (IDEA-25). Four PRs:
 1. The OpenRouter key checked before it is saved, the reading and writing models picked from
    that key's own list, and every model call recording that the guard ran (done, v0.27.0, PR 27).
-2. A provider registry and the OpenAI-style adapter: OpenAI, DeepSeek, Gemini, Mistral, Groq,
-   Together, xAI, and Other (any OpenAI-compatible address, behind the outside-URL check), each
-   with its own key check, model list and price table.
+2. A provider registry and the OpenAI-style adapter: OpenAI, Gemini and xAI on by default;
+   DeepSeek, Mistral, Groq, Together and Other (any OpenAI-compatible address, behind the
+   outside-URL check) built but off until the admin lists them; each with its own key check,
+   model list, and a Test button (done, v0.28.0, BILL-8).
 3. The Anthropic adapter (Messages format, JSON through a forced tool call).
 4. The admin allows or blocks providers and models per account or for everyone, the account is
    told why, and Health shows guard passes and blocks per provider.
 The "no logging or training" promise is kept: a direct provider is offered only where its API
 terms already say it does not train on API data. PRs 2 to 4 add their requirement ids when they
 are built.
-Delivers: BILL-3 (widened), BILL-7, PRIV-4
+Delivers: BILL-3 (widened), BILL-7, PRIV-4, BILL-8
 Exit test: every requirement it delivers Proved, a key from at least three providers tried by
 hand on live, and Aditya agrees.

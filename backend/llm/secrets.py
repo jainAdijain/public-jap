@@ -1,4 +1,5 @@
-"""A user's own OpenRouter key, encrypted at rest (IDEA-19), and its models (BILL-7).
+"""A user's own API key, encrypted at rest (IDEA-19), its models (BILL-7) and its
+provider (BILL-8: OpenRouter or another, llm/providers.py).
 
 A key a person pastes in is theirs, and it spends their money, so it is not kept where
 reading the database is enough to use it. Each one is sealed with AES-GCM under a master
@@ -23,6 +24,7 @@ from dataclasses import dataclass
 
 from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from config import get_settings
@@ -92,40 +94,56 @@ def open_sealed(ciphertext: bytes, nonce: bytes, user_id: uuid.UUID, kind: str) 
     return plain.decode()
 
 
+async def own_row(session: AsyncSession, user_id: uuid.UUID) -> UserSecret | None:
+    """This account's saved key row, whichever provider it is for (one at most, Phase 7)."""
+    return (
+        await session.scalars(select(UserSecret).where(UserSecret.user_id == user_id).limit(1))
+    ).first()
+
+
 async def has_own_key(session: AsyncSession, user_id: uuid.UUID) -> bool:
-    """Whether this account has an OpenRouter key saved that JAP can use, without opening
+    """Whether this account has a key of its own saved that JAP can use, without opening
     it: for the screens that say whose key an account's AI runs on (launch decision D1)."""
-    return configured() and await session.get(UserSecret, (user_id, OPENROUTER)) is not None
+    return configured() and await own_row(session, user_id) is not None
 
 
 @dataclass
 class OwnAi:
-    """An account's own key and the models it picked for it (BILL-7). A model left None
-    is the server's default for that slot."""
+    """An account's own key, the provider it is for, and the models it picked (BILL-7,
+    BILL-8). A model left None is the provider's default for that slot, which for OpenRouter
+    is the server's JAP_MODEL_EXTRACT / JAP_MODEL_WRITE."""
 
     key: str
     model_extract: str | None = None
     model_write: str | None = None
+    provider: str = OPENROUTER
+    base_url: str | None = None
 
 
 async def byok_key(session: AsyncSession, user_id: uuid.UUID) -> str | None:
-    """This user's own OpenRouter key, or None to use JAP's (see own_ai)."""
+    """This user's own key, or None to use JAP's (see own_ai)."""
     own = await own_ai(session, user_id)
     return own.key if own else None
 
 
 async def own_ai(session: AsyncSession, user_id: uuid.UUID) -> OwnAi | None:
-    """This user's own OpenRouter key and models, or None to use JAP's. Never raises: a key
+    """This user's own key, provider and models, or None to use JAP's. Never raises: a key
     that cannot be opened (the master key changed) falls back to JAP's with a warning,
     because failing someone's whole search over it would be worse than paying for one call.
     The models go with the key: without the key they are never used, so an account cannot
     pick an expensive model and have it run on JAP's key or the admin's credit."""
-    row = await session.get(UserSecret, (user_id, OPENROUTER))
+    row = await own_row(session, user_id)
     if row is None or not configured():
         return None
     try:
-        key = open_sealed(row.ciphertext, row.nonce, user_id, OPENROUTER)
-        return OwnAi(key=key, model_extract=row.model_extract, model_write=row.model_write)
+        key = open_sealed(row.ciphertext, row.nonce, user_id, row.kind)
+        return OwnAi(
+            key=key,
+            model_extract=row.model_extract,
+            model_write=row.model_write,
+            provider=row.kind,
+            base_url=row.base_url,
+        )
     except (CannotOpen, SecretsUnavailable):
         # Imported here, not at the top: the log module reaches llm.redact through its
         # scrubber, so importing it from inside llm would close a circle.

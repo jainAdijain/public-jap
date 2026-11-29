@@ -28,6 +28,8 @@ v0.25.1 (PR 21) fixed JAP-2: a spent OpenRouter key stops the work instead of be
 
 Every session updates this before it stops: branch, done, half done, next step, blockers.
 
+**Phase 7, PR 2 of 4** (branch `claude/project-thread-4ijzvt`, v0.28.0, in review): a key for OpenAI, Google Gemini or xAI as well as OpenRouter, with DeepSeek, Mistral, Groq, Together and Other built but off until the admin lists them (decision 36); each checked on its own provider, models from its own list, a Test button (`0024_any_provider`, BILL-8, Proved against stand-ins). Never run against a real provider. The privacy notice gained a paragraph on own-key providers, and `TERMS_VERSION` was not raised: that is Aditya's call. Next: PR 3, the Anthropic adapter.
+
 **Phase 7, PR 1 of 4 is merged** (PR 27, v0.27.0, merged but not deployed: live is on v0.26.0): an OpenRouter key is
 checked with OpenRouter before it is saved, an account with its own key picks its reading and
 writing models from that key's list (`0023_own_models_and_guard`), and every `llm_call` row

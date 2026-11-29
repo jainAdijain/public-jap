@@ -26,6 +26,7 @@ from api import (
     insights,
     listings,
     ops,
+    own_ai,
     postings,
     profile,
     resumes,
@@ -46,7 +47,7 @@ RUNS_FUNCTIONS = ("all", "worker")
 
 def create_app() -> FastAPI:
     settings = get_settings()
-    app = FastAPI(title="JAP", version="0.27.0")
+    app = FastAPI(title="JAP", version="0.28.0")
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins,
@@ -70,8 +71,8 @@ def create_app() -> FastAPI:
     # Everything else needs a signed-in session that has agreed to the notice as it stands,
     # and works on that user's own data (PRD S6, S7, S14).
     for module in (
-        profile, resumes, boards, answers, runs, postings, listings, applications, insights,
-        billing,
+        profile, own_ai, resumes, boards, answers, runs, postings, listings, applications,
+        insights, billing,
     ):  # fmt: skip
         app.include_router(module.router, prefix="/api", dependencies=[Depends(agreed_user)])
     # Getting your data back and deleting your account are the exception: a signed-in session

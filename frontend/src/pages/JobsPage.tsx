@@ -570,7 +570,7 @@ export default function JobsPage() {
       {profile?.ai_source === 'none' && (
         <div className="banner" role="status">
           <span>
-            <b>No AI yet.</b> Add your own OpenRouter key in Settings, or ask the admin for credit. Until then JAP finds and matches jobs, but can&apos;t read your resume or write answers and cover letters.
+            <b>No AI yet.</b> Add your own AI key in Settings, or ask the admin for credit. Until then JAP finds and matches jobs, but can&apos;t read your resume or write answers and cover letters.
           </span>
           <button type="button" onClick={() => go('settings')}>
             Add your key

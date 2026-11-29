@@ -26,7 +26,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from config import get_settings
 from database import tenant
 from database.models import LlmCall
-from llm import client
+from llm import client, providers
 from llm.redact import PersonalDataBlocked, Sensitive, count_placeholders, guarded, redact
 from llm.secrets import own_ai
 from llm.spend import month_spend, system_spend, total_spend
@@ -56,8 +56,7 @@ class SpendCapReached(Exception):
 
 
 NO_AI_CREDIT = (
-    "This account has no AI credit: add your own OpenRouter key in Settings, "
-    "or ask the admin for credit"
+    "This account has no AI credit: add your own AI key in Settings, or ask the admin for credit"
 )
 
 
@@ -133,6 +132,23 @@ async def call(
     default = settings.jap_model_extract if slot == "extract" else settings.jap_model_write
     chosen = (own.model_extract if slot == "extract" else own.model_write) if own else None
     model = chosen or default
+    # BILL-8: their own key may be for another provider. Its models are that provider's, so
+    # the server's OpenRouter ids are no default there; and a provider the admin has turned
+    # off stops their AI with the reason rather than quietly moving it onto JAP's key.
+    provider = own.provider if own else providers.OPENROUTER
+    unusable: str | None = None
+    if own:
+        if provider not in {p.id for p in providers.enabled(settings.jap_ai_providers)}:
+            p = providers.get(provider)
+            unusable = (
+                f"{p.label if p else provider} is not offered on this JAP any more. "
+                "Choose another provider in Settings > Your plan."
+            )
+        elif provider != providers.OPENROUTER and not chosen:
+            unusable = (
+                f"Pick your {'reading' if slot == 'extract' else 'writing'} model in "
+                "Settings > Your plan."
+            )
 
     links: dict[str, str] = {}
     redacted: dict[str, str] = {}
@@ -144,7 +160,9 @@ async def call(
         links.update(r.links)
     user = prompt.user.format(**redacted)
     cap = max_tokens or MAX_TOKENS.get(purpose, DEFAULT_MAX_TOKENS)
-    body = client.build_body(model, prompt.system, user, _schema(output), temperature, cap)
+    body = client.build_body(
+        model, prompt.system, user, _schema(output), temperature, cap, provider=provider
+    )
     body_text = json.dumps(body, ensure_ascii=False)
     input_sha = hashlib.sha256(body_text.encode()).hexdigest()
 
@@ -159,6 +177,7 @@ async def call(
             user_id=user_id,
             billed_to=billed_to,
             redactions=max(redactions, 0),
+            provider=provider,
             **fields,
         )
         session.add(row)
@@ -166,11 +185,17 @@ async def call(
 
     # PRIV-4: the only way to a GuardedBody, and so to client.chat(), is through the guard.
     try:
-        request = guarded(body, body_text, sensitive)
+        request = guarded(
+            body, body_text, sensitive, provider=provider, base_url=own.base_url if own else None
+        )
     except PersonalDataBlocked as exc:
         log(blocked=True, error=str(exc))
         await session.commit()
         raise
+    if unusable:
+        log(error=unusable)
+        await session.commit()
+        raise client.KeyUnusable(unusable)
 
     # Their own key, their own bill: no allowance and no service budget to stop at.
     spend = None

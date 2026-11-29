@@ -22,8 +22,8 @@ and their terms don't let a service like JAP sign in with them (IDEA-25).
 | PR | What it builds | Requirements | State |
 | --- | --- | --- | --- |
 | 1 | The OpenRouter key is checked before it is saved; reading and writing models are picked from that key's own list; every model call records that the guard ran | BILL-3 (widened), BILL-7, PRIV-4 | Done, v0.27.0 (PR 27) |
-| 2 | A provider registry and the OpenAI-style adapter: OpenAI, DeepSeek, Gemini, Mistral, Groq, Together, xAI, and Other. Each gets its own key check, model list and price table | written when built | Next |
-| 3 | The Anthropic adapter: the Messages format, with JSON through a forced tool call | written when built | Planned |
+| 2 | A provider registry and the OpenAI-style adapter: OpenAI, Gemini and xAI on by default; DeepSeek, Mistral, Groq, Together and Other built but off until the admin lists them. Each has its own key check and model list, plus a Test button | BILL-8 | Done, v0.28.0 |
+| 3 | The Anthropic adapter: the Messages format, with JSON through a forced tool call | written when built | Next |
 | 4 | Admin controls (allow or block providers and models per account or for everyone, with a message the account sees) and a guard panel on Health | written when built | Planned |
 
 Phase 7 closes when every requirement it delivers is Proved, a key from at least three providers
@@ -31,14 +31,12 @@ has been tried by hand on live, and Aditya agrees.
 
 ## What the user sees
 
-The card under **Settings > Your plan** has four steps. Steps 2 to 4 are built for OpenRouter
-since v0.27.0.
+The card under **Settings > Your plan** has four steps, all built since v0.28.0.
 
 1. **Pick a provider.** The list holds every provider JAP has an adapter for. Nobody can list
    every provider in the world, so the last entry is **Other**. Almost every provider today
    accepts the OpenAI-style request format, so Other takes the provider's address and a key and
    works the same way. A provider that accepts neither format needs an adapter written first.
-   (PR 2; today the card is OpenRouter only.)
 2. **Paste the key. JAP checks it before saving.** Save first asks the provider about the key,
    using a call that runs no model and costs nothing. Only a key that passes is sealed and
    stored. Otherwise nothing is saved and the box says why: "OpenRouter says this key is not
@@ -51,25 +49,28 @@ since v0.27.0.
    list when it is saved. If the provider later drops a model, the card asks the user to pick
    again, and JAP's default is used meanwhile. (Built.)
 4. **Test.** One tiny request with no personal data checks that the chosen writing model really
-   returns the JSON JAP needs. (PR 2.)
+   returns the JSON JAP needs. (Built.)
 
 ## Design
 
-**The registry** (`backend/llm/providers.py`, PR 2) is plain data that describes each provider:
+**The registry** (`backend/llm/providers.py`, built in PR 2) is plain data that describes each
+provider. Which ones are on by default follows the privacy promise (decision 36):
 
-| Provider | Request format | Reports cost? | Structured JSON |
+| Provider | On by default? | Why (API terms, read 29 Nov 2026) | Structured JSON |
 | --- | --- | --- | --- |
-| OpenRouter | OpenAI-style | Yes | Yes |
-| OpenAI | OpenAI-style | No, price table | Yes (json_schema) |
-| DeepSeek | OpenAI-style | No, price table | JSON mode; schema in the prompt |
-| Google Gemini | OpenAI-style (compatible endpoint) | No, price table | Yes |
-| Mistral, Groq, Together, xAI | OpenAI-style | No, price table | Varies by model |
-| Anthropic | Anthropic Messages (PR 3) | No, price table | Through a forced tool call |
-| Other | OpenAI-style, the address the user gives | No | Best effort, marked untested |
+| OpenRouter | Yes | JAP asks it only for providers that do not collect data | Schema |
+| OpenAI | Yes | API data is not used for training unless the customer opts in | Schema |
+| Google Gemini | Yes | The paid tier is not used to improve Google's products; the card says to use a billed project | Schema |
+| xAI | Yes | "never trains on your API inputs or outputs without your explicit permission" | Schema |
+| DeepSeek | No | The terms do not say either way | JSON mode, schema in the prompt |
+| Mistral | No | Pay-as-you-go training is an opt-out | Schema |
+| Groq, Together | No | Not checked yet | JSON mode, schema in the prompt |
+| Anthropic | PR 3 | | Through a forced tool call |
+| Other | No | JAP cannot check an unknown provider's terms | JSON mode, schema in the prompt |
 
-Each row also carries default reading and writing models, the page to buy a key, and a link to
-the provider's data policy. These capabilities are written from memory here, so they must be
-checked against each provider's own docs when the registry is built.
+The admin turns on any of the "No" rows by listing it in `JAP_AI_PROVIDERS`, which is the
+admin saying its terms are acceptable. Each row also carries suggested reading and writing
+models, the page to get a key, and a note the card shows.
 
 **Two adapters, still one file.** `client.py` holds the OpenAI-style adapter, with the address
 as a parameter, and one for Anthropic. `tests/test_isolation.py` grows to cover every provider's
@@ -84,9 +85,10 @@ to `JAP_MODEL_EXTRACT` / `JAP_MODEL_WRITE`. The choice sits on the key's own `us
 so it never runs on JAP's key or the admin's credit. Shared work (reading job descriptions for
 everyone) stays on the admin's provider and models.
 
-**Cost.** Use the provider's reported cost where there is one; otherwise tokens times the price
-table, shown as "about". An unknown model is logged with no cost. Either way it is the user's
-own money, outside JAP's budgets.
+**Cost.** Only OpenRouter reports what a call cost. Other providers' calls are logged with tokens
+and no cost, and the card points to the provider's own dashboard: a price table of every
+provider's models would go stale within weeks, and it is the person's own money, outside JAP's
+budgets either way (decision 36).
 
 **Safety, checked on every call** (PRIV-4). Redaction and the personal-data guard run in
 `call.py` before any adapter, and that is enforced, not trusted:
@@ -94,11 +96,10 @@ own money, outside JAP's budgets.
 - **By the code's shape** (built). `client.chat()` takes only a `GuardedBody`, which only
   `llm.redact.guarded()` can make, after the guard passes. Code that hands it a plain request is
   refused at run time and by mypy.
-- **On the record** (built). Every `llm_call` row stores `guarded` and `redactions`. PR 2 adds
-  `provider`.
+- **On the record** (built). Every `llm_call` row stores `guarded`, `redactions` and `provider`.
 - **In tests and on screen.** One test per provider sends a resume full of names, emails and
-  phone numbers through every adapter, and fails if any of it reaches the fake provider (PR 2
-  and 3). Health shows guard passes and blocks per provider for the last 7 days (PR 4).
+  phone numbers through every adapter, and fails if any of it reaches the fake provider (built
+  for every OpenAI-style provider; Anthropic in PR 3). Health shows guard passes and blocks per provider for the last 7 days (PR 4).
 
 The Other address is checked like any outside URL (no private or local addresses, the IDEA-13
 check), so nobody can point JAP's server at its own network. Keys are never logged, and provider

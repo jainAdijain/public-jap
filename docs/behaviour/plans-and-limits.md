@@ -26,12 +26,12 @@ the total (`JAP_TOTAL_COST_CAP_USD`) and their own setting.
 No plan includes AI on JAP's key. An account's AI comes from one of two places, and the
 screens say which (`ai_source`: `own_key`, `jap` or `none`):
 
-1. **Its own OpenRouter key** (below). Used first whenever one is saved.
+1. **Its own AI key** (below): OpenRouter or another provider. Used first whenever one is saved.
 2. **Credit the admin grants it**: the "AI credit a month" box in Settings > Accounts, which
    is the account's `limit_ai_usd`. It is the admin's money on the admin's key.
 
 With neither, `llm.call()` refuses before any model is asked (`NoAiCredit`, a
-`SpendCapReached`), with "This account has no AI credit: add your own OpenRouter key in
+`SpendCapReached`), with "This account has no AI credit: add your own AI key in
 Settings, or ask the admin for credit". Jobs and Settings show a banner saying the same.
 Finding and matching jobs still work: embeddings are local. Reading shared job descriptions
 is the service's own budget, whoever follows the company. Using a person's Claude or
@@ -71,6 +71,16 @@ characters are ever shown. The card is hidden while `JAP_SECRET_KEY` is unset.
 **Checked before it is saved** (Phase 7, BILL-3): Save first asks OpenRouter about the key (`GET /key`, which runs no model and costs nothing). A wrong or revoked key (401, 403) is refused with "OpenRouter says this key is not valid", a key whose limit is used up with "This key has no credit left", and when OpenRouter cannot be reached nothing is saved and the person is asked to try again (503 `provider_unreachable`). The reason shows beside the box.
 
 **Your own models** (BILL-7): with a key saved, Settings lists the models that key can use (`GET /api/profile/api-key/models`, from OpenRouter's `GET /models`), only those that return JSON to a schema, with their price per million tokens. The person picks a **reading** model (job descriptions, resumes) and a **writing** model (answers, cover letters); empty is the server's `JAP_MODEL_EXTRACT` / `JAP_MODEL_WRITE`. A pick is checked against the list when it is saved (`unknown_model` otherwise), and a model the provider later drops is flagged on the card while the default is used. The models sit on the key's own row, so they apply only to work billed to that key: shared work, and work on JAP's key or the admin's credit, always runs on the server's models.
+
+**Any provider** (Phase 7, BILL-8): the card starts with a provider picker listing what this JAP offers (`GET /api/profile/api-key/providers`, from `backend/llm/providers.py` and `JAP_AI_PROVIDERS`). By default that is OpenRouter, OpenAI, Google Gemini and xAI, the ones whose API terms say they do not train on API data (decision 36). DeepSeek, Mistral, Groq, Together and Other (any OpenAI-compatible address) are built and tested but appear only once the admin lists them.
+
+- One key at a time: saving a key for another provider replaces the old one, models and all.
+- The key is checked on its own provider: OpenRouter's `GET /key`, any other provider's `GET /models`. Neither runs a model. "OpenAI says this key is not valid" and the like show beside the box.
+- Models come from that provider's own list. Other providers do not say which models can return JSON to a schema, so their list is every chat model, and the **Test** button (`POST /api/profile/api-key/test`) sends one tiny request through `llm.call()` to say whether the writing model answers as JAP needs. A provider's suggested models are picked for the person only if their key is offered them; otherwise the card asks them to pick, and until they do their AI stops with "Pick your reading model in Settings > Your plan".
+- Requests to a direct provider carry no OpenRouter fields. A provider that cannot hold a reply to a schema (DeepSeek, Groq, Together, Other) gets JSON mode with the schema in the system prompt; OpenAI gets `max_completion_tokens` and no temperature.
+- Other's address must be `https` and resolve only to public addresses, checked when it is saved and again on every call.
+- A refused key (401, 403), no quota, or a model the provider no longer offers stops the work with the reason (`KeyUnusable`, an `OutOfCredits`) instead of retrying. So does a provider the admin has since taken off the list; the card says so.
+- Only OpenRouter reports what a call cost, so calls to other providers are logged with no cost (`llm_call.provider` says where each went). The card points to the provider's own dashboard.
 
 The PR 6 load test found 150 accounts at $1 each could spend $155 against a $20 total.
 Since v0.25.0 the worst case is the $5 service budget plus whatever the admin has granted
