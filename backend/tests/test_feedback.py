@@ -37,6 +37,14 @@ def _follow(sql: psycopg.Connection[Any], user_id: uuid.UUID, days_ago: int = 0)
     )
 
 
+def _setup(sql: psycopg.Connection[Any], user_id: uuid.UUID, outcome: str) -> None:
+    """The account's first-time setup card put away (UI-2): skipped, done or before."""
+    sql.execute(
+        "UPDATE app_user SET setup_outcome = %s, setup_ended_at = now() WHERE id = %s",
+        (outcome, user_id),
+    )
+
+
 def _drafted(sql: psycopg.Connection[Any], user_id: uuid.UUID, status: str) -> None:
     listing = _listing(sql)
     resume = sql.execute(
@@ -152,6 +160,7 @@ async def test_an_empty_or_unknown_entry_is_refused(other: httpx.AsyncClient) ->
 async def test_a_moment_is_asked_once_after_a_fresh_first_step_and_not_again(
     other: httpx.AsyncClient, other_id: uuid.UUID, sql: psycopg.Connection[Any]
 ) -> None:
+    _setup(sql, other_id, "skipped")
     assert await _next(other) == {"kind": None, "prompt": "", "question": ""}
     _follow(sql, other_id)
     due = await _next(other)
@@ -175,6 +184,7 @@ async def test_a_moment_is_asked_once_after_a_fresh_first_step_and_not_again(
 async def test_moments_come_in_order_at_most_one_a_day(
     other: httpx.AsyncClient, other_id: uuid.UUID, sql: psycopg.Connection[Any]
 ) -> None:
+    _setup(sql, other_id, "skipped")
     _follow(sql, other_id)
     _drafted(sql, other_id, "applied")
     assert (await _next(other))["prompt"] == "first_company"

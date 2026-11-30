@@ -32,6 +32,7 @@ from api import (
     profile,
     resumes,
     runs,
+    setup,
     webhooks,
 )
 from auth import guards
@@ -73,7 +74,7 @@ def create_app() -> FastAPI:
     # and works on that user's own data (PRD S6, S7, S14).
     for module in (
         profile, own_ai, resumes, boards, answers, runs, postings, listings, applications,
-        insights, billing, feedback,
+        insights, billing, feedback, setup,
     ):  # fmt: skip
         app.include_router(module.router, prefix="/api", dependencies=[Depends(agreed_user)])
     # Getting your data back and deleting your account are the exception: a signed-in session

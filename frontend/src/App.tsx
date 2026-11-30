@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { auth, NEEDS_TERMS_EVENT, SIGNED_OUT_EVENT, type AuthState, type User } from './api/client'
 import { AuthCtx, useAuth } from './authContext'
 import { FeedbackButton, FeedbackNudge } from './components/Feedback'
+import { SetupBar } from './components/Setup'
 import { DeleteMyAccount, ExportMyData } from './components/YourData'
 import { ago, errorText, plural } from './format'
 import FeedbackPage from './pages/FeedbackPage'
@@ -138,6 +139,8 @@ function Shell() {
         </div>
       </aside>
       <div className="work">
+        {/* UI-2: while a setup step is open, which one, and the way back to the card */}
+        <SetupBar />
         {view === 'jobs' && <JobsPage />}
         {view === 'profile' && <ProfilePage />}
         {view === 'prefs' && <PreferencesPage />}

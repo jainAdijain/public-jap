@@ -74,7 +74,7 @@ function Companies() {
   const shown = all ? boards : boards.slice(0, 12)
   const broken = boards.filter((b) => b.last_ok === false)
   return (
-    <div className="sec">
+    <div className="sec" data-setup="company">
       <div className="sec-l">
         <h2>Companies to follow</h2>
         <p>JAP searches these companies’ career pages. Greenhouse, Lever and Ashby are supported. Changes here save straight away.</p>
@@ -226,7 +226,7 @@ export default function PreferencesPage() {
         </div>
       </div>
 
-      <div className="sec">
+      <div className="sec" data-setup="roles">
         <div className="sec-l">
           <h2>Job titles</h2>
           <p>A job shows when its title matches one of these. “Engineer” also matches “Developer”, and “Sr” matches “Senior”.</p>
@@ -236,7 +236,7 @@ export default function PreferencesPage() {
         </div>
       </div>
 
-      <div className="sec">
+      <div className="sec" data-setup="skills">
         <div className="sec-l">
           <h2>Skills</h2>
           <p>Filled in from your resume. Skills never hide a job. Each job shows how many of your required and nice-to-have skills it asks for, and you can sort and filter Jobs by that.</p>
@@ -317,7 +317,7 @@ export default function PreferencesPage() {
 
       <Companies />
 
-      <div className="sec">
+      <div className="sec" data-setup="search">
         <div className="sec-l">
           <h2>Hide jobs</h2>
           <p>Optional. Jobs that match these never appear.</p>

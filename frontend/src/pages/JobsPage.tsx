@@ -16,6 +16,7 @@ import {
   type WorkMode,
 } from '../api/client'
 import JobDrawer from '../components/JobDrawer'
+import { SetupCard } from '../components/Setup'
 import { ago, atsLabel, errorText, fitsLine, plural, shortDate, skillsWords, STARTED_BY, STATUS, workModeLabel } from '../format'
 import { useApp } from '../appContext'
 
@@ -566,6 +567,9 @@ export default function JobsPage() {
         </div>
         <FindButton />
       </div>
+
+      {/* UI-2: the first-time walkthrough, until it is done or skipped */}
+      <SetupCard />
 
       {profile?.ai_source === 'own_key' && profile.ai_stopped && (
         <div className="banner" role="alert">

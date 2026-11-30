@@ -30,6 +30,17 @@ v0.25.1 (PR 21) fixed JAP-2: a spent OpenRouter key stops the work instead of be
 
 Every session updates this before it stops: branch, done, half done, next step, blockers.
 
+**Phase 8, UI-2: first-time setup walkthrough** (branch `claude/project-thread-ha7p7v`, PR open,
+not merged, no version taken: the bump is left for merge time). Added to Phase 8 by Aditya on
+30 Nov 2026 (decision 41). A **Set up your job search** card on Jobs for new accounts: resume,
+skills, job titles and locations, a company, the first search, each ticked from the account's
+own data (`GET /api/setup`, `pipeline/setup.py`), each opening its screen with the section lit
+up and a Back to setup bar; done or skipped is stored on `app_user` (`0027_setup`), and
+accounts that already had a resume or a company are marked `before`. "First company" is held
+while the card shows and replaced by "Was setting up clear?" when it is finished. Proved by
+`test_setup.py`; the card and bar looked at in a browser on a host stack at desktop and phone
+width, not on live. Next: Aditya reviews and merges, then a release with `0027_setup`.
+
 **Phase 8, v0.31.0: tester feedback** (PR 36, merged; deployed on live 30 Nov 2026 after an
 encrypted backup, `alembic current` is `0026_feedback`). Built in one PR: the Send feedback button in the sidebar (FB-1), one
 short question after a first step done this week (FB-2), the recommend check-in from a week

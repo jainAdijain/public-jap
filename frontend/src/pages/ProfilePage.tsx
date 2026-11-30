@@ -32,7 +32,7 @@ function Suggestions({ resume, must, nice, onAccepted }: { resume: Resume; must:
     }
   }
   return (
-    <div className="note-box" style={{ display: 'grid', gap: 10 }}>
+    <div className="note-box" data-setup="skills" style={{ display: 'grid', gap: 10 }}>
       <span>
         <b>{plural(resume.suggested_skills.length, 'skill')} found in this resume</b>
         {fresh.length ? `, ${fresh.length} of them new` : ''}. Choose which ones JAP should treat as required or nice to have. Nothing changes until you press Use these skills.
@@ -105,7 +105,7 @@ function ResumeSection({ onLinks }: { onLinks: (links: string[]) => void }) {
   const pending = active && active.status === 'parsed' && !active.accepted_at ? active : null
   const earlier = all.filter((v) => !v.is_active)
   return (
-    <div className="sec">
+    <div className="sec" data-setup="resume">
       <div className="sec-l">
         <h2>Resume</h2>
         <p>Attached to every application. JAP reads your skills from it. PDF or Word, up to 10 MB.</p>

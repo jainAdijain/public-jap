@@ -397,3 +397,30 @@ details > summary { cursor: pointer; }
   .side nav .nav-btn svg { display: none; }
   .nudge { left: 16px; right: 16px; width: auto; }
 }
+/* UI-2: the first-time setup card on Jobs, and the bar on a step's screen. */
+.setup { border: 1px solid var(--accent); border-radius: 12px; background: var(--surface); padding: 14px 18px; display: grid; gap: 10px; }
+.setup p { margin: 0; }
+.setup-head { display: flex; align-items: baseline; gap: 10px; }
+.setup-head b { font-size: 15px; }
+.setup-x { margin-left: auto; min-height: 0; padding: 2px 8px; font-size: 18px; line-height: 1; }
+.setup-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.setup-steps li { display: flex; gap: 10px; align-items: flex-start; }
+.setup-steps li > div { display: grid; gap: 6px; justify-items: start; padding-top: 2px; }
+.setup-steps li.done .btn-link { color: var(--muted); text-decoration: line-through; }
+.setup-steps li.current .btn-link { font-weight: 600; }
+.setup-dot { flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 600; border: 1px solid var(--line); color: var(--muted); }
+.setup-steps li.done .setup-dot { background: var(--accent-soft); border-color: var(--accent-soft); color: var(--accent-strong); }
+.setup-steps li.current .setup-dot { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.setup-foot { display: flex; justify-content: flex-end; }
+.setup-bar { position: sticky; top: 0; z-index: 20; display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: 8px 14px; border-radius: 8px; background: var(--accent-soft); color: var(--accent-strong); font-size: 13px; margin-bottom: 12px; }
+[data-setup] { scroll-margin-top: 64px; }
+.setup-flash { animation: setup-flash 2.4s ease-out; border-radius: 10px; }
+@keyframes setup-flash { 0%, 40% { box-shadow: 0 0 0 3px var(--accent); } 100% { box-shadow: 0 0 0 3px transparent; } }
+@media (prefers-reduced-motion: reduce) { .setup-flash { animation: none; box-shadow: 0 0 0 3px var(--accent); } }
+@media (max-width: 760px) {
+  /* The sidebar is a bar along the top on a phone, so the setup bar sits at the bottom. */
+  .setup-bar { position: fixed; top: auto; left: 16px; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); margin: 0; box-shadow: 0 6px 24px rgb(0 0 0 / 0.18); }
+  [data-setup] { scroll-margin-top: 72px; }
+  /* Job preferences' Save bar is the next thing to press: the setup bar steps aside for it. */
+  .work:has(.savebar) .setup-bar { display: none; }
+}

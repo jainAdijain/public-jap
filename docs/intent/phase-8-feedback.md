@@ -21,6 +21,12 @@ v0.31.0. Requirements FB-1 to FB-4 in [requirements.md](requirements.md); how it
    from 0 to 10, then "What is the main reason?" (optional). First at a week old, then weekly for
    the first five weeks, then every 30 days.
 
+4. **First-time setup** (UI-2, added by Aditya on 30 Nov 2026, decision 41, in its own PR): a
+   card on Jobs that walks a new tester through resume, skills, job titles and locations, one
+   company, and the first search. While a setup step is open the question in point 2 waits;
+   for someone who takes the walkthrough, "Was setting up clear?" replaces the first-company
+   question ([the-site.md](../behaviour/the-site.md)).
+
 Closing a card with × is an answer: the same question does not come back on any device.
 
 ## What the admin sees

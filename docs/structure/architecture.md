@@ -68,12 +68,13 @@ backend/
   auth/              accounts, sessions, passwords (scrypt), TOTP, OIDC, consent, guards,
                      rate limits, Turnstile, the CLI behind make set-password etc.
   database/          models.py, session.py, tenant.py (who a session is), migrations/ (Alembic,
-                     0001 to 0026 on main)
+                     0001 to 0027 on main)
   sources/           Greenhouse, Lever, Ashby readers and board detection
   pipeline/          the business logic: ingest, canonical, dedup, enrich, matching, runs,
                      apply/ (form reader, fields, answers, flow, security_code), cover_letter,
                      limits, notify, backup, erasure, retention, unfollow, storage, workspace,
-                     feedback (which pop-up is due, the trace cleaned)
+                     feedback (which pop-up is due, the trace cleaned), setup (the
+                     first-time walkthrough's steps, read from the account's data)
   functions/         Inngest functions, one per file, wiring only; ALL_FUNCTIONS in __init__.py
   llm/               call() (redact, guard, spend cap, log, validate), client.py (chat to any
                      provider, check_key, list_models), providers.py (the registry, data only), redact.py (guarded() makes the only body
@@ -90,8 +91,9 @@ frontend/src/
   api/client.ts      all HTTP and every payload type
   pages/             one file per screen: Jobs, Profile, Preferences, Insights, Settings,
                      SignIn, Legal (terms and privacy notice), AccountSection, Feedback (admin)
-  components/        pieces two screens share, and Feedback.tsx (the sidebar button, the
-                     question at a calm moment)
+  components/        pieces two screens share, Feedback.tsx (the sidebar button, the
+                     question at a calm moment) and Setup.tsx (the first-time setup card
+                     on Jobs and the bar on a step's screen)
   trace.ts           the last 20 screens, presses and changing API calls, for a feedback entry
   store.tsx + *Context.ts   state, no state library
 infra/               compose files, Dockerfiles, Caddyfile, env/live.env, postgres/init.sql,

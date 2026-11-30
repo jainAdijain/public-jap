@@ -113,7 +113,9 @@ does not from inside JAP, at good moments and never in the middle of a task, and
 all in one place with enough context to act on it. Opened by Aditya on 30 Nov 2026 with 6b and
 5b on hold (decision 40). The detail is in [phase-8-feedback.md](phase-8-feedback.md). One PR
 (v0.31.0): the sidebar button, the pop-ups after a first step, the check-in, and the admin's
-Feedback page. No email alerts, by Aditya's choice.
-Delivers: FB-1, FB-2, FB-3, FB-4
+Feedback page. No email alerts, by Aditya's choice. Added by Aditya on 30 Nov 2026 (decision
+41): the first-time setup walkthrough on Jobs (UI-2), so the testers who arrive get to their
+first search, in its own PR.
+Delivers: FB-1, FB-2, FB-3, FB-4, UI-2
 Exit test: every requirement it delivers Proved, v0.31.0 deployed on live, a tester's entry from
 the button and from a pop-up read on the live Feedback page with its trace, and Aditya agrees.

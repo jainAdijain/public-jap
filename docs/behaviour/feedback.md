@@ -18,7 +18,9 @@ empty message (422).
 
 - Never for the admin.
 - Never when a moment or check-in row (answered or closed) was made in the last 20 hours.
-- Moments first, in order: `first_company` (earliest `board_follow`), `first_draft` (earliest
+- Moments first, in order: `first_company` (earliest `board_follow`, and only for an account
+  that skipped the first-time setup or had started before it, UI-2), `setup_done` (when the
+  account finished that setup), `first_draft` (earliest
   application that reached Ready to send or beyond), `first_sent` (earliest submitted
   application). Each only when that first step is at most 7 days old, and only when the
   account has no row for that moment yet. A unique index (`feedback_moment_once`) keeps one row
@@ -27,7 +29,7 @@ empty message (422).
 
 The browser (`frontend/src/components/Feedback.tsx`, `FeedbackNudge`) asks 15 seconds after the
 app opens, on every change of screen and every 5 minutes, and shows the card only when the tab
-is visible, no `.drawer-bg` or `.modal-bg` is on the page, no input, select or text area has the
+is visible, no `.drawer-bg`, `.modal-bg` or setup step bar (`.setup-bar`, UI-2) is on the page, no input, select or text area has the
 cursor, no search is running, and nothing was clicked, typed or scrolled for 5 seconds. Closing
 it with × sends a skipped row (or the answer, if one was picked).
 
