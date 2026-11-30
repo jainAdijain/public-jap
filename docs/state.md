@@ -1,6 +1,7 @@
 # State
 
-**As of 29 Nov 2026.** Open phase: **7, any AI provider** ([plan.md](intent/plan.md)). Phase 6
+**As of 30 Nov 2026.** Open phase: **none**. Phase 7 (any AI provider) closed on 30 Nov 2026
+(decision 39); Aditya picks the next one, 6b (1.0.0) or 5b ([plan.md](intent/plan.md)). Phase 6
 was split on 29 Nov 2026: 6a (live, invite-only) is done, 6b (1.0.0) waits (decision 35).
 Dev (local) runs `main`. Prod (live) runs **v0.30.1** at https://jappilot.tutorial.monster
 (released 27 Nov 2026, on Aditya's ARM VM beside the private JAP, decisions 31 and 32). Update this page whenever something merges, is released, or is found broken.
@@ -30,9 +31,9 @@ Every session updates this before it stops: branch, done, half done, next step, 
 
 **v0.30.1, JAP-8** (PR 32, deployed on live 30 Nov 2026): `make backup` runs the daily backup's code in the app container, because on live the host user was refused at the root-owned `data-live/backups` and a dump from the host was never encrypted. On live it now writes `.sql.gz.age` beside the nightly dumps. The clear dump from 29 Nov 2026 is still in the login user's home folder on the server, for Aditya to delete.
 
-**Phase 7 is on live.** v0.30.0 was deployed on 29 Nov 2026 (migrations `0023` to `0025`, `alembic current` is `0025_ai_rules`, the sidebar says Version 0.30.0). The backup before it had to go to the login user's home folder in the clear (JAP-8). The phase closes once Aditya has tried keys from three providers by hand on live and agrees.
+**Phase 7 is done** (closed by Aditya on 30 Nov 2026, decision 39) **and on live.** v0.30.0 was deployed on 29 Nov 2026 (migrations `0023` to `0025`, `alembic current` is `0025_ai_rules`), and v0.30.1 on 30 Nov. The backup before v0.30.0 had to go to the login user's home folder in the clear (JAP-8). No real provider key has been tried yet: Aditya has no keys from other providers, so trying keys from three providers on live moved to Phase 6b's exit test, for real users. No phase is open until Aditya opens one.
 
-**Phase 7, PR 4 of 4 is merged** (PR 31, v0.30.0): the admin allows or blocks a provider or one model, for one account or everyone, with a note (`0025_ai_rules`, `llm/rules.py`, Settings > AI providers, BILL-9, decision 38). A blocked provider is greyed out with the reason, and an account already on it has its AI stop with that sentence on Settings, Jobs and at the step. Health shows guard passes and stops per provider for 7 days (PRIV-4). Proved by tests; the new Settings card and Jobs banner were not looked at in a browser. With this every Phase 7 requirement is Proved; the phase closes once keys from three providers are tried by hand on live and Aditya agrees.
+**Phase 7, PR 4 of 4 is merged** (PR 31, v0.30.0): the admin allows or blocks a provider or one model, for one account or everyone, with a note (`0025_ai_rules`, `llm/rules.py`, Settings > AI providers, BILL-9, decision 38). A blocked provider is greyed out with the reason, and an account already on it has its AI stop with that sentence on Settings, Jobs and at the step. Health shows guard passes and stops per provider for 7 days (PRIV-4). Proved by tests; the new Settings card and Jobs banner were not looked at in a browser. With this every Phase 7 requirement is Proved.
 
 **Phase 7, PR 3 of 4 is merged** (PR 30, v0.29.0): the Anthropic adapter. A Claude key works like any other, spoken to in Anthropic's Messages format with the reply held to the schema by structured outputs, not the forced tool call the plan said, which current Claude models refuse (decision 37). On by default. Proved against a stand-in, never against Anthropic itself. 
 

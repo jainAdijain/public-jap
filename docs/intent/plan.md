@@ -78,9 +78,10 @@ Goal: strangers can sign up, and 1.0.0 is tagged. What is left of [launch-plan.m
 stages 4 to 6.
 Delivers: DATA-4, OPS-5
 Exit test: [launch-plan.md](launch-plan.md) stage 6 done, DATA-4 and OPS-5 Proved, OPS-4 run for
-real, `v1.0.0` tagged and running in prod.
+real, own keys from at least three AI providers used by real users on live (moved from Phase 7,
+decision 39), `v1.0.0` tagged and running in prod.
 
-### Phase 7: Any AI provider (open)
+### Phase 7: Any AI provider (done)
 Goal: an invited user brings an API key from any provider and picks the models that read and
 write for them, so a stronger writing model gives better answers and letters on their own
 money. Opened by Aditya on 29 Nov 2026 (decision 35). The detailed plan and its
@@ -101,5 +102,7 @@ The "no logging or training" promise is kept: a direct provider is offered only 
 terms already say it does not train on API data. PRs 2 to 4 add their requirement ids when they
 are built.
 Delivers: BILL-3 (widened), BILL-7, PRIV-4, BILL-8, BILL-9
-Exit test: every requirement it delivers Proved, a key from at least three providers tried by
-hand on live, and Aditya agrees.
+Exit test: every requirement it delivers Proved, and Aditya agrees. Closed by Aditya on 30 Nov
+2026 (decision 39): every requirement is Proved against stand-ins and v0.30.1 runs on live. The
+hand test with real keys from three providers was in this exit test, but Aditya has no keys from
+other providers, so it moved to Phase 6b, where real users bring their own.

@@ -26,8 +26,10 @@ and their terms don't let a service like JAP sign in with them (IDEA-25).
 | 3 | The Anthropic adapter: the Messages format, with the reply held to the schema by structured outputs (not a forced tool call, which current Claude models refuse); on by default | BILL-8 (widened) | Done, v0.29.0 |
 | 4 | Admin controls (allow or block providers and models per account or for everyone, with a message the account sees) and a guard panel on Health | BILL-9, PRIV-4 (widened) | Done, v0.30.0 |
 
-Phase 7 closes when every requirement it delivers is Proved, a key from at least three providers
-has been tried by hand on live, and Aditya agrees.
+Phase 7 closed on 30 Nov 2026 (decision 39): every requirement it delivers is Proved, and
+Aditya agreed. The hand test with real keys from at least three providers was part of the exit
+test; Aditya has no keys from other providers, so it moved to Phase 6b, where real users bring
+their own. Until then BILL-3, BILL-7 and BILL-8 have never run against a real provider.
 
 ## What the user sees
 
