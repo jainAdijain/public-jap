@@ -236,7 +236,7 @@ Fix: `backup.sh` now runs `python -m pipeline.backup` in the app container, the 
 `run_backup` the daily backup and **Back up now** use. The dump lands in the folder the
 container owns, with the same name, encryption and 14-day pruning, and Health lists it.
 Proved by `test_hardening.py::test_make_backup_writes_the_daily_backups_file_from_inside_the_app_container`.
-Not run on live yet: it reaches live with the next release.
+On live since v0.30.1 (30 Nov 2026): the first run wrote `jap-20261130-112138.sql.gz.age` into `data-live/backups`.
 
 The clear dump from 29 Nov 2026 (`~/public-jap-live-backups/` on the server) is worth deleting
 once a v0.30.1 backup exists.
