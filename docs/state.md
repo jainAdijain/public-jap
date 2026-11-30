@@ -4,7 +4,7 @@
 Aditya on 30 Nov 2026 with 6b and 5b on hold (decision 40). Phase 7 (any AI provider) closed on
 30 Nov 2026 (decision 39). Phase 6
 was split on 29 Nov 2026: 6a (live, invite-only) is done, 6b (1.0.0) waits (decision 35).
-Dev (local) runs `main`. Prod (live) runs **v0.31.0** at https://jappilot.tutorial.monster
+Dev (local) runs `main`. Prod (live) runs **v0.32.0** at https://jappilot.tutorial.monster
 (released 27 Nov 2026, on Aditya's ARM VM beside the private JAP, decisions 31 and 32). Update this page whenever something merges, is released, or is found broken.
 
 v0.24.0 (PR 6, `launch`) brought encrypted backups (IDEA-11: `JAP_BACKUP_AGE_RECIPIENT` pipes
@@ -30,8 +30,8 @@ v0.25.1 (PR 21) fixed JAP-2: a spent OpenRouter key stops the work instead of be
 
 Every session updates this before it stops: branch, done, half done, next step, blockers.
 
-**Phase 8, v0.32.0, UI-2: first-time setup walkthrough** (PR 38, merged 30 Nov 2026; the
-version bump in its own PR, to be tagged v0.32.0 and deployed with `0027_setup`). Added to Phase 8 by Aditya on
+**Phase 8, v0.32.0, UI-2: first-time setup walkthrough** (PR 38, version in PR 39; deployed on
+live 30 Nov 2026 after an encrypted backup, `alembic current` is `0027_setup`). Added to Phase 8 by Aditya on
 30 Nov 2026 (decision 41). A **Set up your job search** card on Jobs for new accounts: resume,
 skills, job titles and locations, a company, the first search, each ticked from the account's
 own data (`GET /api/setup`, `pipeline/setup.py`), each opening its screen with the section lit
@@ -39,7 +39,8 @@ up and a Back to setup bar; done or skipped is stored on `app_user` (`0027_setup
 accounts that already had a resume or a company are marked `before`. "First company" is held
 while the card shows and replaced by "Was setting up clear?" when it is finished. Proved by
 `test_setup.py`; the card and bar looked at in a browser on a host stack at desktop and phone
-width, not on live. Next: tag v0.32.0, back up live, deploy, check the card on live.
+width. On live, health, the migration and the served version were checked, not the card itself.
+Next: walk through the card on live with a new test account.
 
 **Phase 8, v0.31.0: tester feedback** (PR 36, merged; deployed on live 30 Nov 2026 after an
 encrypted backup, `alembic current` is `0026_feedback`). Built in one PR: the Send feedback button in the sidebar (FB-1), one
@@ -74,9 +75,9 @@ with a paper-plane icon, each signed-in screen names itself in the tab with the 
 jobs that need you, and a shared link previews with a picture. The sidebar
 still shows the old `JAP` mark: bringing it in line is a small follow-up if Aditya wants it.
 
-**Live is released.** v0.31.0 runs at https://jappilot.tutorial.monster (decision 32) on the ARM VM
+**Live is released.** v0.32.0 runs at https://jappilot.tutorial.monster (decision 32) on the ARM VM
 beside the private JAP, as Docker project `public-jap-live`, first deployed 27 Nov 2026 (v0.25.3)
-updated to v0.26.0 and v0.30.0 on 29 Nov 2026, and v0.30.1 and v0.31.0 on 30 Nov 2026. Every service
+updated to v0.26.0 and v0.30.0 on 29 Nov 2026, and v0.30.1, v0.31.0 and v0.32.0 on 30 Nov 2026. Every service
 is healthy, the tunnel is connected, Caddy sends the CSP and HSTS headers, the admin account
 exists and sign-up is paused (checked from outside). The first deploy and the rehearsal before
 it are in [operations.md](structure/operations.md).
