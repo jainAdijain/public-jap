@@ -22,6 +22,7 @@ commit that fixes them.
 | [JAP-5](#jap-5--bug--a-job-title-wider-than-its-column-showed-as-nothing-but) | Bug | Fixed (v0.17.1) | A job title wider than its column showed as nothing but `...` |
 | [JAP-6](#jap-6--bug--settings-you-type-saved-only-when-the-field-lost-focus) | Bug | Fixed (v0.18.1) | Settings you type saved only when the field lost focus |
 | [JAP-7](#jap-7--issue--the-phase-4-screens-have-not-been-looked-at) | Issue | Open | The Phase 4 screens have not been looked at |
+| [JAP-8](#jap-8--bug--make-backup-envlive-was-refused-at-lives-backups-folder) | Bug | Fixed (v0.30.1) | `make backup ENV=live` was refused at live's backups folder |
 
 ---
 
@@ -218,3 +219,24 @@ then open that job. Nothing was sent; the row is only pretending to wait.
 
 Do this on the VM, not the Mac, which has not the memory to run a stack any more
 (`make vm-sync`, then `make start` there, then `make vm-tunnel`).
+
+## JAP-8 — Bug — make backup ENV=live was refused at live's backups folder
+
+**Status:** Fixed (v0.30.1). Found 29 Nov 2026, deploying v0.30.0.
+
+The backup before the v0.30.0 deploy failed with "Permission denied". `infra/scripts/backup.sh`
+ran `pg_dump` in the db container and wrote the gzip from the host, as the login user, into
+`data-live/backups`. That folder is created and written by the daily backup inside the app
+container, as root, so the host user could not write to it. Writing the dump anywhere else
+worked, but `backup.sh` never encrypted, so that copy sat on the server in the clear while
+every daily dump beside it is `.sql.gz.age` (IDEA-11). That is how the v0.30.0 backup was
+taken: a clear dump in the login user's home folder.
+
+Fix: `backup.sh` now runs `python -m pipeline.backup` in the app container, the same
+`run_backup` the daily backup and **Back up now** use. The dump lands in the folder the
+container owns, with the same name, encryption and 14-day pruning, and Health lists it.
+Proved by `test_hardening.py::test_make_backup_writes_the_daily_backups_file_from_inside_the_app_container`.
+Not run on live yet: it reaches live with the next release.
+
+The clear dump from 29 Nov 2026 (`~/public-jap-live-backups/` on the server) is worth deleting
+once a v0.30.1 backup exists.

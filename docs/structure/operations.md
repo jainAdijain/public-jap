@@ -116,6 +116,10 @@ as wanted Turnstile, Google, `JAP_INBOUND_SECRET`, Razorpay, and
 | `daily-backup` | `pg_dump`, first time each day, 14 kept | `data-live/backups/` on the server |
 | `make backup-pull SERVER=...` | the newest dump | the Mac, `data/backups-live/` |
 
+`make backup` (and `make backup ENV=live` before a deploy with a migration) makes one more
+dump at once, the same way: it runs `python -m pipeline.backup` in the app container, so the
+file lands in that folder with the daily ones, encrypted the same way (JAP-8).
+
 The third is the only copy that survives losing the hosting account. `make restore FILE=...`
 brings one back. Dumps are encrypted with `age` (`JAP_BACKUP_AGE_RECIPIENT`, public key
 on the server, `make restore KEY=...` with the private one). A backup that has never been

@@ -1,6 +1,6 @@
 # JAP: Job Application Pipeline
 
-**Version 0.30.0 (the admin's AI provider rules), 29 Nov 2026.**
+**Version 0.30.1 (make backup works on live), 29 Nov 2026.**
 
 JAP watches the public job boards of the companies you pick (Greenhouse, Lever and Ashby),
 lists the jobs that match your profile, and prepares or submits applications for you to review.
@@ -469,8 +469,9 @@ in Automatic mode. Switching back to Review makes the next run prepare without s
   card and the last run line say so. Lower the cap to $0.05 to try it, then set it back.
 - **Daily backup**: an hourly Inngest cron (`daily-backup`) writes
   `data/backups/jap-YYYYmmdd-HHMMSS.sql.gz` with `pg_dump` the first time each day the Mac is
-  awake, and keeps 14 days. **Back up now** on the Status card makes one at once;
-  `make restore FILE=...` brings one back.
+  awake, and keeps 14 days. **Back up now** on the Status card, or `make backup`, makes one
+  at once with the same code inside the app container, so it lands in the same folder,
+  encrypted the same way; `make restore FILE=...` brings one back.
 - **Weekly form test**: every Monday at 07:00 (`form-check`), JAP opens the newest open job's
   form on each ATS you watch and reads it, submitting nothing. The Status card shows the
   result per ATS; a failure sends an alert. **Test forms now** or `make form-check` runs it
@@ -908,6 +909,7 @@ AGENTS.md           the rules for coding agents; CLAUDE.md, .devin/, .claude/, .
 
 | Version | Date | Changes |
 | --- | --- | --- |
+| 0.30.1 | 29 Nov 2026 | Fix (JAP-8): `make backup` now makes its dump inside the app container with the daily backup's own code, so on live it writes to `data-live/backups` (which the container owns) and is encrypted like the daily ones. Before, it ran `pg_dump` from the host, was refused at that root-owned folder, and would have written a clear dump anywhere else |
 | 0.30.0 | 29 Nov 2026 | Phase 7, fourth PR (BILL-9, PRIV-4). **The admin's AI provider rules**: Settings > AI providers allows or blocks a provider, or one of its models, for one account or for everyone, with a note (`0025_ai_rules`, decision 38). A blocked provider shows greyed out in that person's picker with the reason, and someone already on it has their AI stop with the same sentence on Settings and Jobs instead of failing quietly. One account's rule wins over everyone's, and an allow can offer a provider `JAP_AI_PROVIDERS` leaves off. **Health** gains the personal-data guard: per provider, the calls that passed it and the ones it stopped in the last 7 days |
 | 0.29.0 | 29 Nov 2026 | Phase 7, third PR (BILL-8). **Your own Anthropic key**: Settings > Your plan now offers Anthropic (Claude), on by default because its API terms do not train on API data. The key is checked with Anthropic before it is saved, the models come from that key's own list, and JAP speaks Anthropic's own Messages format with the answer held to JAP's schema (decision 37) |
 | 0.28.0 | 29 Nov 2026 | Phase 7, second PR (BILL-8). **Your own key from more providers**: Settings > Your plan now asks which AI provider the key is for. OpenRouter, OpenAI, Google Gemini and xAI are offered by default, because their API terms say they do not train on API data. DeepSeek, Mistral, Groq, Together and Other (any OpenAI-compatible address) are built and appear once the admin lists them in `JAP_AI_PROVIDERS` (decision 36). Each key is checked on its own provider before it is saved, the models come from that provider's list, and **Test** checks that your writing model answers as JAP needs. One key at a time. Only OpenRouter reports cost, so other providers' calls are logged without one (`0024_any_provider`). The privacy notice says own-key work goes to the provider you chose |
