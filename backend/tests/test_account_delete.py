@@ -93,6 +93,10 @@ async def _belongings(
         " billed_to) VALUES ('answer', 'm', 'v1', repeat('a', 64), 0.02, %s, 'user')",
         (other_id,),
     )
+    sql.execute(
+        "INSERT INTO feedback (user_id, kind, message) VALUES (%s, 'button', 'Love it')",
+        (other_id,),
+    )
     return {"listing": listing, "resume": resume[0], "shot": shot, "board": board[0]}
 
 
@@ -270,6 +274,7 @@ async def test_export_holds_everything_of_mine_and_nothing_of_yours(
     assert files["applications.json"][0]["job"]["company"] == "Acme"
     assert files["companies-followed.json"][0]["company"] == "Acme"
     assert files["ai-spend.json"][0]["cost_usd"] == 0.02
+    assert [f["message"] for f in files["feedback.json"]] == ["Love it"]
     # The cost is there; what was sent to the model never is.
     assert "input_sha256" not in files["ai-spend.json"][0]
     # Nothing of the owner's, in any file.

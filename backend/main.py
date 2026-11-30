@@ -21,6 +21,7 @@ from api import (
     boards,
     duplicates,
     errors,
+    feedback,
     health,
     inbound,
     insights,
@@ -47,7 +48,7 @@ RUNS_FUNCTIONS = ("all", "worker")
 
 def create_app() -> FastAPI:
     settings = get_settings()
-    app = FastAPI(title="JAP", version="0.30.1")
+    app = FastAPI(title="JAP", version="0.31.0")
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins,
@@ -72,7 +73,7 @@ def create_app() -> FastAPI:
     # and works on that user's own data (PRD S6, S7, S14).
     for module in (
         profile, own_ai, resumes, boards, answers, runs, postings, listings, applications,
-        insights, billing,
+        insights, billing, feedback,
     ):  # fmt: skip
         app.include_router(module.router, prefix="/api", dependencies=[Depends(agreed_user)])
     # Getting your data back and deleting your account are the exception: a signed-in session
@@ -84,6 +85,7 @@ def create_app() -> FastAPI:
     for module in (ops, duplicates, admin):
         app.include_router(module.router, prefix="/api", dependencies=[Depends(admin_user)])
     app.include_router(account.admin_router, prefix="/api", dependencies=[Depends(admin_user)])
+    app.include_router(feedback.admin_router, prefix="/api", dependencies=[Depends(admin_user)])
     if settings.jap_role in RUNS_FUNCTIONS:
         inngest.fast_api.serve(app, inngest_client, ALL_FUNCTIONS, serve_path="/api/inngest")
     return app

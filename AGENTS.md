@@ -305,8 +305,12 @@ still passes locally.
   unsigned is 404, and it is 404 too while no provider is configured. The open set is listed
   in `tests/test_auth.py`, and adding to it is a decision, not a convenience.
 - **Logs are scrubbed** (`backend/observability/scrub.py`): emails, phone numbers, keys, tokens
-  and security codes are replaced, and answers, resume text and cover letters are never written
-  at all. Keep it that way when adding log lines.
+  and security codes are replaced, and answers, resume text, cover letters and what a tester
+  writes as feedback are never written at all. Keep it that way when adding log lines.
+- **A feedback trace holds no content** (FB-4): `frontend/src/trace.ts` records screens, button
+  labels and API routes with ids replaced, never typed text or a query string, and
+  `pipeline/feedback.py` scrubs it again. Anything new the trace could pick up that is a
+  person's data (a button labelled with it) goes inside a `data-no-trace` element.
 - **Secrets:** `.env` and `.env.live` are gitignored and hold the OpenRouter key and the mailbox
   password. Never commit one, never echo its values into output, never add a real key to
   `.env.example`. Concretely, and without exception:

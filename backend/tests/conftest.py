@@ -38,7 +38,7 @@ TABLES = (
     # subscription would go with app_user through CASCADE; billing_event has no foreign key
     # to anything, so it is only ever emptied because it is named here.
     "subscription, billing_event, "
-    "answer_bank, "
+    "answer_bank, feedback, "
     "application, run, posting, listing, watched_board, company, resume_version, profile"
 )
 

@@ -118,3 +118,12 @@ live in `backend/tests/`.
 | Requirement | Code | Tests | State |
 | --- | --- | --- | --- |
 | UI-1 Tab title, icon and link preview | `frontend/index.html`, `frontend/public/`, `frontend/src/App.tsx` | `test_brand.py::test_the_tab_says_jap_and_shows_its_icon`, `test_brand.py::test_a_shared_link_shows_the_name_a_line_and_a_picture`, `test_brand.py::test_each_screen_puts_its_name_and_the_waiting_count_in_the_tab` | Proved; the tab and a link preview not yet looked at on live |
+
+## What testers tell the admin
+
+| Requirement | Code | Tests | State |
+| --- | --- | --- | --- |
+| FB-1 Feedback button | `frontend/src/components/Feedback.tsx`, `backend/api/feedback.py` | `test_feedback.py::test_the_button_keeps_what_i_wrote_with_the_screen_version_and_trace`, `test_feedback.py::test_an_empty_or_unknown_entry_is_refused` | Proved; the button and its box looked at in a browser on a dev stack, not on live |
+| FB-2 Pop-ups at good moments | `backend/pipeline/feedback.py` (due), `frontend/src/components/Feedback.tsx` (calm) | `test_feedback.py::test_a_moment_is_asked_once_after_a_fresh_first_step_and_not_again`, `test_feedback.py::test_moments_come_in_order_at_most_one_a_day`, `test_feedback.py::test_an_old_first_step_is_not_asked_about`, `test_feedback.py::test_the_admin_is_never_asked` | Proved for when a question is due; waiting for a calm screen is browser code with no UI test runner, seen working by hand on a dev stack |
+| FB-3 Check-in | `backend/pipeline/feedback.py` | `test_feedback.py::test_the_check_in_comes_at_a_week_then_weekly_then_monthly` | Proved |
+| FB-4 Admin Feedback page, trace kept safe | `backend/api/feedback.py`, `backend/pipeline/feedback.py`, `frontend/src/trace.ts`, `frontend/src/pages/FeedbackPage.tsx`, `0026_feedback` | `test_feedback.py::test_the_admin_reads_every_entry_with_its_context_and_marks_it_done`, `test_feedback.py::test_only_the_admin_reads_feedback_and_each_account_writes_only_its_own`, `test_feedback.py::test_what_a_tester_writes_is_never_logged`, `test_privacy_claims.py::test_feedback_is_what_the_admin_reads_and_nothing_else_comes_with_it`, `test_account_delete.py::test_export_holds_everything_of_mine_and_nothing_of_yours`, `test_tenancy.py::test_every_private_table_has_a_user_and_a_policy` | Proved |

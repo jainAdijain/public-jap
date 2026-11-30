@@ -640,3 +640,29 @@ class AiRule(Timestamps, Base):
     model: Mapped[str | None] = mapped_column(Text)
     effect: Mapped[str] = mapped_column(Text)
     note: Mapped[str] = mapped_column(Text, server_default="")
+
+
+class Feedback(Timestamps, Base):
+    """What one account told the admin from inside JAP (Phase 8: FB-1 to FB-4, 0026_feedback).
+
+    kind is button (the sidebar), moment (a pop-up after a first step, prompt names it) or
+    checkin (the recommend question). A pop-up closed without an answer is a row with skipped
+    true, so it is never asked again on any device. trace and errors are context for the
+    admin, recorded with no typed text and no ids (pipeline/feedback.py)."""
+
+    __tablename__ = "feedback"
+
+    id: Mapped[uuid.UUID] = _id()
+    user_id: Mapped[uuid.UUID] = _owner()
+    kind: Mapped[str] = mapped_column(Text)
+    prompt: Mapped[str] = mapped_column(Text, server_default="")
+    skipped: Mapped[bool] = mapped_column(Boolean, server_default="false")
+    tag: Mapped[str | None] = mapped_column(Text)  # button: bug, idea or praise
+    thumbs: Mapped[str | None] = mapped_column(Text)  # moment: up or down
+    score: Mapped[int | None] = mapped_column(Integer)  # checkin: 0 to 10
+    message: Mapped[str] = mapped_column(Text, server_default="")
+    page: Mapped[str] = mapped_column(Text, server_default="")
+    app_version: Mapped[str] = mapped_column(Text, server_default="")
+    trace: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, server_default="[]")
+    errors: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, server_default="[]")
+    status: Mapped[str] = mapped_column(Text, server_default="new")  # new, read or done

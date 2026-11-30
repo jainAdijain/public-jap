@@ -106,3 +106,14 @@ Exit test: every requirement it delivers Proved, and Aditya agrees. Closed by Ad
 2026 (decision 39): every requirement is Proved against stand-ins and v0.30.1 runs on live. The
 hand test with real keys from three providers was in this exit test, but Aditya has no keys from
 other providers, so it moved to Phase 6b, where real users bring their own.
+
+### Phase 8: Tester feedback (open)
+Goal: the first testers, friends and family invited by link, can tell Aditya what works and what
+does not from inside JAP, at good moments and never in the middle of a task, and he reads it
+all in one place with enough context to act on it. Opened by Aditya on 30 Nov 2026 with 6b and
+5b on hold (decision 40). The detail is in [phase-8-feedback.md](phase-8-feedback.md). One PR
+(v0.31.0): the sidebar button, the pop-ups after a first step, the check-in, and the admin's
+Feedback page. No email alerts, by Aditya's choice.
+Delivers: FB-1, FB-2, FB-3, FB-4
+Exit test: every requirement it delivers Proved, v0.31.0 deployed on live, a tester's entry from
+the button and from a pop-up read on the live Feedback page with its trace, and Aditya agrees.

@@ -81,6 +81,12 @@ CLAIMS = {
     "payment_sees_no_card": "JAP never sees your card or bank details",
     "razorpay_gets_an_id": "JAP sends Razorpay nothing about you but an account id",
     "complain": "you can complain to a data protection authority",
+    "feedback_is_yours_to_send": (
+        "Feedback you choose to send: what you wrote or picked, with the screen you were on"
+    ),
+    "admin_reads_only_feedback": (
+        "The one thing of yours the administrator reads is feedback you choose to send them"
+    ),
     "invite_only_address": (
         "your email address alone, on the invite list, until your account is made"
     ),
@@ -213,6 +219,24 @@ async def test_the_admin_cannot_read_another_persons_content(
     assert "Confidential" not in body and "Secret?" not in body
     # And the admin's own answer list is the admin's own, not everyone's.
     assert [a["answer"] for a in (await api.get("/api/answers")).json()] == []
+
+
+async def test_feedback_is_what_the_admin_reads_and_nothing_else_comes_with_it(
+    api: httpx.AsyncClient, other: httpx.AsyncClient
+) -> None:
+    """CLAIMS[feedback_is_yours_to_send], CLAIMS[admin_reads_only_feedback]: the Feedback page
+    shows what the person sent, the screen and the trace, and none of their other content."""
+    await other.post("/api/answers", json={"question": "Secret?", "answer": "Confidential"})
+    sent = await other.post(
+        "/api/feedback",
+        json={"kind": "button", "message": "Works well", "page": "jobs",
+              "trace": [{"kind": "click", "what": "Save"}]},
+    )  # fmt: skip
+    assert sent.status_code == 201, sent.text
+    page = await api.get("/api/admin/feedback")
+    assert page.status_code == 200
+    assert "Works well" in page.text and '"what":"Save"' in page.text
+    assert "Confidential" not in page.text and "Secret?" not in page.text
 
 
 async def test_an_invite_holds_only_the_address_and_is_gone_once_used(

@@ -1,3 +1,5 @@
+import { traceApi, type TraceStep } from '../trace'
+
 // Same origin by default (H2): Caddy in test and prod, Vite's proxy in dev, pass /api to the app.
 const API_URL = import.meta.env.VITE_API_URL ?? ''
 
@@ -19,6 +21,7 @@ export const NEEDS_TERMS_EVENT = 'jap:needs-terms'
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   // The session cookie rides along (PRD S5); it is HttpOnly, so scripts never see it.
   const resp = await fetch(`${API_URL}${path}`, { credentials: 'include', ...init })
+  traceApi(init?.method ?? 'GET', path, resp.status, resp.headers.get('X-Request-ID')) // FB-4
   if (resp.status === 204) return undefined as T
   const body = await resp.json().catch(() => null)
   if (!resp.ok) {
@@ -710,3 +713,52 @@ export const api = {
 }
 
 export const getHealth = api.health
+
+// Tester feedback (Phase 8: FB-1 to FB-4). What is sent never includes what was typed
+// anywhere else: the trace is screens, button labels and API routes only (src/trace.ts).
+export type FeedbackKind = 'button' | 'moment' | 'checkin'
+export type FeedbackIn = {
+  kind: FeedbackKind
+  prompt?: string
+  skipped?: boolean
+  tag?: 'bug' | 'idea' | 'praise' | null
+  thumbs?: 'up' | 'down' | null
+  score?: number | null
+  message?: string
+  page?: string
+  trace?: TraceStep[]
+}
+/** The one pop-up due now (a moment or the check-in), or kind null. */
+export type NextPrompt = { kind: 'moment' | 'checkin' | null; prompt: string; question: string }
+export type FeedbackStatus = 'new' | 'read' | 'done'
+export type FeedbackEntry = {
+  id: string
+  created_at: string
+  user_id: string
+  email: string
+  kind: FeedbackKind
+  prompt: string
+  skipped: boolean
+  tag: string | null
+  thumbs: string | null
+  score: number | null
+  message: string
+  page: string
+  app_version: string
+  trace: TraceStep[]
+  errors: { at: string; level: string; event: string; rid: string }[]
+  status: FeedbackStatus
+}
+export type WeekScore = { week: string; answers: number; average: number; nps: number }
+export type FeedbackList = { entries: FeedbackEntry[]; new: number; weeks: WeekScore[] }
+export type FeedbackFilter = { kind?: string; status?: string; user_id?: string; skipped?: boolean }
+
+export const feedback = {
+  send: (body: FeedbackIn) => request<{ ok: boolean }>('/api/feedback', json('POST', body)),
+  next: () => request<NextPrompt>('/api/feedback/next'),
+  all: (filter: FeedbackFilter, signal?: AbortSignal) => {
+    const q = new URLSearchParams(Object.entries(filter).filter(([, v]) => v !== undefined && v !== '').map(([k, v]) => [k, String(v)]))
+    return request<FeedbackList>(`/api/admin/feedback?${q}`, { signal })
+  },
+  setStatus: (id: string, status: FeedbackStatus) => request<FeedbackEntry>(`/api/admin/feedback/${id}`, json('PUT', { status })),
+}

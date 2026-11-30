@@ -16,7 +16,8 @@ Rules for this page:
 
 Areas: `AUTH` accounts and sign-in, `TEN` one user's data kept from another's, `CONSENT`
 agreements, `DATA` a person's data back or gone, `PRIV` models and logs, `JOBS` fetching, dedup,
-matching and searches, `APPLY` applying, `BILL` limits, AI budgets and paying, `OPS` running it.
+matching and searches, `APPLY` applying, `BILL` limits, AI budgets and paying, `OPS` running it,
+`UI` the site in a browser, `FB` what testers tell the admin.
 
 ## Accounts and sign-in
 
@@ -128,3 +129,12 @@ matching and searches, `APPLY` applying, `BILL` limits, AI budgets and paying, `
 | Id | Requirement | Source | Phase | Kind |
 | --- | --- | --- | --- | --- |
 | UI-1 | The browser tab and a shared link name the site JAP, with its own icon and preview picture; a signed-in tab names the screen and the jobs that need you | Aditya, 29 Nov 2026 | 6 | feature |
+
+## What testers tell the admin
+
+| Id | Requirement | Source | Phase | Kind |
+| --- | --- | --- | --- | --- |
+| FB-1 | A Feedback button is in the sidebar on every signed-in screen; it takes a few words and an optional tag (something broke, an idea, I like this) | Aditya, 30 Nov 2026 | 8 | feature |
+| FB-2 | After a first step done in the last week (first company followed, first AI draft, first application sent) one short question is asked, once per account on any device, at most one pop-up a day, and only once nothing is open, no field has the cursor, no search runs and the person has paused; closing it counts as answered; the admin is never asked | Aditya, 30 Nov 2026 | 8 | feature |
+| FB-3 | Once an account is a week old it is asked how likely it is to recommend JAP (0 to 10, with an optional reason): weekly for its first five weeks, every 30 days after; skipping counts as answered | Aditya, 30 Nov 2026 | 8 | feature |
+| FB-4 | The admin's Feedback page lists every answered entry, newest first, filtered by kind, state and account, each with the account, screen, version, the trace of screens, presses and changing API calls just before (no typed text, no query strings, no ids, scrubbed again on the server) and the request ids of that account's own errors in the 15 minutes before; entries are marked new, read or done; the check-in's weekly average and recommend score are shown. Only the admin reaches it, an account's entries are private to it otherwise, exported and deleted with it, never logged and never sent to a model, and no email is sent | Aditya, 30 Nov 2026 | 8 | feature |

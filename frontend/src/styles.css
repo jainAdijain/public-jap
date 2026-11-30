@@ -374,3 +374,26 @@ details > summary { cursor: pointer; }
 .timeline li { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 8px; padding-left: 10px; font-size: 13px; overflow-wrap: anywhere; }
 .timeline li.bad span:last-child { color: var(--fail-fg); }
 .timeline li.status span:last-child { font-weight: 600; }
+
+/* Tester feedback (Phase 8): the sidebar button, its box, and the question at a calm moment */
+.side nav .nav-btn { display: flex; align-items: center; gap: 10px; width: 100%; color: var(--side-text); padding: 8px 10px; border-radius: 6px; font-weight: 500; min-height: 36px; border: none; background: none; margin-top: 8px; }
+.side nav .nav-btn:hover:not(:disabled) { background: var(--side-hi); color: var(--side-strong); }
+.fb-body { display: grid; gap: 12px; }
+.fb-tags { display: flex; gap: 6px; flex-wrap: wrap; }
+.fb-tags button[aria-pressed='true'], .nudge button[aria-pressed='true'] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.nudge { position: fixed; left: max(20px, env(safe-area-inset-left, 0px)); bottom: calc(20px + env(safe-area-inset-bottom, 0px)); width: min(360px, calc(100vw - 32px)); background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; display: grid; gap: 10px; z-index: 35; box-shadow: 0 6px 24px rgb(0 0 0 / 0.18); }
+.nudge p { margin: 0; padding-right: 20px; }
+.nudge-x { position: absolute; top: 6px; right: 6px; min-height: 0; padding: 2px 8px; font-size: 18px; line-height: 1; }
+.nudge-scores { display: grid; grid-template-columns: repeat(11, minmax(0, 1fr)); gap: 3px; }
+.nudge-scores button { min-height: 30px; padding: 0; justify-content: center; font-size: 12px; }
+.nudge-ends { display: flex; justify-content: space-between; font-size: 11px; }
+.fb-list { display: grid; gap: 10px; }
+.fb-entry { border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; display: grid; gap: 6px; background: var(--surface); }
+.fb-entry.new { border-left: 3px solid var(--accent); }
+.fb-entry .fb-msg { white-space: pre-wrap; overflow-wrap: anywhere; }
+.fb-entry ol { margin: 4px 0 0; padding-left: 20px; font-size: 12px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; display: grid; gap: 2px; overflow-wrap: anywhere; }
+@media (max-width: 760px) {
+  .side nav .nav-btn { white-space: nowrap; padding: 6px 10px; margin-top: 0; width: auto; }
+  .side nav .nav-btn svg { display: none; }
+  .nudge { left: 16px; right: 16px; width: auto; }
+}

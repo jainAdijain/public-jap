@@ -6,7 +6,10 @@ wrong.
 | Word | Means |
 | --- | --- |
 | Account, user | One person's private workspace. Everything about them carries their `user_id` |
-| Admin | The first account (or the one `JAP_ADMIN_EMAIL` names). Sees counts and health, never content |
+| Admin | The first account (or the one `JAP_ADMIN_EMAIL` names). Sees counts and health, never content, except the feedback people choose to send (FB-4) |
+| Feedback trace | The last 20 screens, button presses and changing API calls in one browser tab, sent with a feedback entry (FB-4, `frontend/src/trace.ts`). Not the Playwright trace of an application |
+| Moment | A pop-up question after a first step (first company, first AI draft, first application sent), asked once (FB-2) |
+| Check-in | The "how likely are you to recommend JAP?" question, from an account's first week (FB-3) |
 | Tenant | Whose data a database session may see: one user (`app.user_id` set) or the system |
 | System tenant | Work on shared data with no user in scope: fetching, dedup, webhooks, migrations |
 | Private table | A table in `PRIVATE_TABLES` (`backend/database/tenant.py`): `user_id` plus row-level security |
