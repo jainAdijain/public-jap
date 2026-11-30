@@ -65,7 +65,7 @@ still shows the old `JAP` mark: bringing it in line is a small follow-up if Adit
 
 **Live is released.** v0.31.0 runs at https://jappilot.tutorial.monster (decision 32) on the ARM VM
 beside the private JAP, as Docker project `public-jap-live`, first deployed 27 Nov 2026 (v0.25.3)
-updated to v0.26.0 and v0.30.0 on 29 Nov 2026 v0.30.1 and v0.31.0 on 30 Nov 2026. Every service
+updated to v0.26.0 and v0.30.0 on 29 Nov 2026, and v0.30.1 and v0.31.0 on 30 Nov 2026. Every service
 is healthy, the tunnel is connected, Caddy sends the CSP and HSTS headers, the admin account
 exists and sign-up is paused (checked from outside). The first deploy and the rehearsal before
 it are in [operations.md](structure/operations.md).
