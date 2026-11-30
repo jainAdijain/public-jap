@@ -762,3 +762,13 @@ export const feedback = {
   },
   setStatus: (id: string, status: FeedbackStatus) => request<FeedbackEntry>(`/api/admin/feedback/${id}`, json('PUT', { status })),
 }
+
+/** The first-time setup card on Jobs (UI-2). Each step is read from the account's own
+ *  data; show is false once setup is done or skipped, on every device. */
+export type SetupStep = 'resume' | 'skills' | 'roles' | 'company' | 'search'
+export type SetupState = { show: boolean; outcome: 'done' | 'skipped' | 'before' | null; steps: Record<SetupStep, boolean> }
+
+export const setup = {
+  get: (signal?: AbortSignal) => request<SetupState>('/api/setup', { signal }),
+  end: (outcome: 'done' | 'skipped') => request<SetupState>('/api/setup', json('POST', { outcome })),
+}

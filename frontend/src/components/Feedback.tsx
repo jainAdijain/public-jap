@@ -8,8 +8,9 @@
  * FeedbackNudge (FB-2, FB-3): the one short question the server says is due (a first step
  * done this week, or the check-in). It never interrupts: it waits until nothing is open (no
  * drawer, no dialog), no field has the cursor, no search is running, the tab is in view and the
- * person has not clicked or typed for a few seconds. Closing it is an answer too, so the same
- * question does not come back on this device or any other.
+ * person has not clicked or typed for a few seconds, and no first-time setup step is open
+ * (UI-2). Closing it is an answer too, so the same question does not come back on this
+ * device or any other.
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -107,7 +108,8 @@ const CALM_EVERY_MS = 3000
 function calm(lastActive: number, busy: boolean): boolean {
   if (busy || document.visibilityState !== 'visible') return false
   if (Date.now() - lastActive < QUIET_MS) return false
-  if (document.querySelector('.drawer-bg, .modal-bg')) return false
+  // A setup step in progress (UI-2) is a task too.
+  if (document.querySelector('.drawer-bg, .modal-bg, .setup-bar')) return false
   const tag = (document.activeElement?.tagName ?? '').toUpperCase()
   return !['INPUT', 'SELECT', 'TEXTAREA'].includes(tag)
 }

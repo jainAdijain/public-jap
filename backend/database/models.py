@@ -461,6 +461,10 @@ class AppUser(Timestamps, Base):
     # Whether the admin lets this account use Automatic mode (launch decision D2). The
     # admin's own account needs no switch (pipeline/limits.py: automatic_allowed).
     may_automatic: Mapped[bool] = mapped_column(Boolean, server_default="false")
+    # UI-2: when the first-time setup card went away, and why (done, skipped, or before:
+    # the account had started on its own when the walkthrough shipped). Null: it still shows.
+    setup_ended_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    setup_outcome: Mapped[str | None] = mapped_column(Text)
 
 
 class UserIdentity(Timestamps, Base):

@@ -5,7 +5,9 @@ Three ways in, all one table (feedback, 0026_feedback):
 - **The button** (FB-1): always in the sidebar. Free text, an optional tag.
 - **Moments** (FB-2): one short question after a first step, asked once per account. A moment
   is due only when the step happened in the last week, so an account that did it long ago is
-  not asked about something it has forgotten. The browser decides *when* to show it (never
+  not asked about something it has forgotten. While the first-time setup card still shows,
+  "first company" waits, and an account that finishes setup is asked about that instead
+  (UI-2, pipeline/setup.py). The browser decides *when* to show it (never
   while a drawer, a dialog, a field or a search is busy: frontend/src/components/Feedback.tsx);
   this file decides *whether* one is due.
 - **The check-in** (FB-3): "How likely are you to recommend JAP?" once an account is a week
@@ -33,10 +35,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from database.models import Application, AppUser, BoardFollow, Feedback, LogEvent
 from observability.scrub import UUID_RE, scrub
+from pipeline import setup
 
 # The moments, in the order they are asked, with the question each one asks.
 MOMENTS: dict[str, str] = {
     "first_company": "You followed your first company. Was that easy to do?",
+    "setup_done": "You finished setting up JAP. Was it clear what to do?",
     "first_draft": "JAP drafted your first application. How did the draft look?",
     "first_sent": "Your first application went out. How did sending it go?",
 }
@@ -163,6 +167,11 @@ async def due(session: AsyncSession, user: AppUser, now: datetime | None = None)
             Application.status == "applied",
         ),
     }
+    # UI-2: while the setup card still shows, "first company" waits; an account that
+    # finished setup is asked about setup instead, once (pipeline/setup.py).
+    if user.setup_outcome not in (setup.SKIPPED, setup.BEFORE):
+        firsts["first_company"] = None
+    firsts["setup_done"] = user.setup_ended_at if user.setup_outcome == setup.DONE else None
     for key, question in MOMENTS.items():
         at = firsts[key]
         if ("moment", key) not in asked and at is not None and at >= now - MOMENT_FRESH:

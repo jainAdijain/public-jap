@@ -51,7 +51,12 @@ puts the count of jobs that need you in front, `(3) Jobs · JAP`, so a tab in th
 background shows when something is waiting. A link to the site previews with the name and a
 picture ([the-site.md](docs/behaviour/the-site.md)).
 
-- **Jobs**: the last search line, **Find new jobs**, a status strip (All open, New, Needs you,
+- **Jobs**: for a new account, a **Set up your job search** card first: upload a resume,
+  check its skills, add job titles and locations, follow a company, then save and wait for
+  the first search. Each step opens the right screen with its section lit up and a **Back to
+  setup** bar, ticks itself off from what you have done, and the card goes away for good once
+  it is all done or you press Skip setup (× hides it until you next sign in)
+  ([the-site.md](docs/behaviour/the-site.md)). Then the last search line, **Find new jobs**, a status strip (All open, New, Needs you,
   Ready to send, Sent, Failed), a toolbar with search and filters, and the jobs table. Tick
   rows to **Apply** or **Hide** several at once; click a row to open the job panel, whose
   actions and content follow the job's status. `/` jumps to the search box (its tooltip says so).
@@ -70,7 +75,7 @@ picture ([the-site.md](docs/behaviour/the-site.md)).
 - **Send feedback**, after the screens in the sidebar, for everyone: a few words and an
   optional tag, sent with the screen, the version and the last few presses (FB-1). Short
   questions also appear in a small card at the bottom left at good moments: once after a
-  first company followed, a first AI draft and a first application sent, and the "would you
+  first company followed (or, for someone who took the setup walkthrough, once it is done), a first AI draft and a first application sent, and the "would you
   recommend JAP?" check-in from an account's first week, weekly for a month and monthly
   after. Never while something is open or being typed, at most one a day, and closing one
   counts as an answer ([feedback.md](docs/behaviour/feedback.md)).
