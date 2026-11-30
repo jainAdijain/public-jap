@@ -80,7 +80,7 @@ Delivers: DATA-4, OPS-5
 Exit test: [launch-plan.md](launch-plan.md) stage 6 done, DATA-4 and OPS-5 Proved, OPS-4 run for
 real, `v1.0.0` tagged and running in prod.
 
-### Phase 7: Any AI provider (open)
+### Phase 7: Any AI provider (done)
 Goal: an invited user brings an API key from any provider and picks the models that read and
 write for them, so a stronger writing model gives better answers and letters on their own
 money. Opened by Aditya on 29 Nov 2026 (decision 35). The detailed plan and its
@@ -102,4 +102,6 @@ terms already say it does not train on API data. PRs 2 to 4 add their requiremen
 are built.
 Delivers: BILL-3 (widened), BILL-7, PRIV-4, BILL-8, BILL-9
 Exit test: every requirement it delivers Proved, a key from at least three providers tried by
-hand on live, and Aditya agrees.
+hand on live, and Aditya agrees. Closed by Aditya on 30 Nov 2026 with every requirement Proved
+and on live (v0.30.1), but no real key tried: he holds no keys from other providers, so the
+first real check is the first invited user who brings one.

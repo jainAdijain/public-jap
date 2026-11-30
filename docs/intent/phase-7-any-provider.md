@@ -29,6 +29,12 @@ and their terms don't let a service like JAP sign in with them (IDEA-25).
 Phase 7 closes when every requirement it delivers is Proved, a key from at least three providers
 has been tried by hand on live, and Aditya agrees.
 
+**Done, 30 Nov 2026.** Aditya closed it with every requirement Proved against stand-ins and
+running on live (v0.30.1). The hand test with real keys was not done, because he has no keys
+from other providers: no own-key check or adapter has yet spoken to a real OpenRouter, OpenAI,
+Gemini, xAI or Anthropic endpoint, and the first invited user who brings one is that test. Watch Health and the log for
+a provider's first real calls.
+
 ## What the user sees
 
 The card under **Settings > Your plan** has four steps, all built since v0.28.0.
