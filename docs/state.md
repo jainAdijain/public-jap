@@ -4,7 +4,7 @@
 Aditya on 30 Nov 2026 with 6b and 5b on hold (decision 40). Phase 7 (any AI provider) closed on
 30 Nov 2026 (decision 39). Phase 6
 was split on 29 Nov 2026: 6a (live, invite-only) is done, 6b (1.0.0) waits (decision 35).
-Dev (local) runs `main`. Prod (live) runs **v0.30.1** at https://jappilot.tutorial.monster
+Dev (local) runs `main`. Prod (live) runs **v0.31.0** at https://jappilot.tutorial.monster
 (released 27 Nov 2026, on Aditya's ARM VM beside the private JAP, decisions 31 and 32). Update this page whenever something merges, is released, or is found broken.
 
 v0.24.0 (PR 6, `launch`) brought encrypted backups (IDEA-11: `JAP_BACKUP_AGE_RECIPIENT` pipes
@@ -30,16 +30,15 @@ v0.25.1 (PR 21) fixed JAP-2: a spent OpenRouter key stops the work instead of be
 
 Every session updates this before it stops: branch, done, half done, next step, blockers.
 
-**Phase 8, v0.31.0: tester feedback** (branch `claude/project-thread-oa1a49`, PR open, not
-merged, not deployed). Built in one PR: the Send feedback button in the sidebar (FB-1), one
+**Phase 8, v0.31.0: tester feedback** (PR 36, merged; deployed on live 30 Nov 2026 after an
+encrypted backup, `alembic current` is `0026_feedback`). Built in one PR: the Send feedback button in the sidebar (FB-1), one
 short question after a first step done this week (FB-2), the recommend check-in from a week
 old (FB-3), and the admin's Feedback page with each entry's account, screen, version, trace and
 recent error ids (FB-4), on a new private table `feedback` (`0026_feedback`). All four Proved by
 tests; the button, a check-in, the dialog and the admin page were looked at in a browser on a
-dev stack at desktop and phone width, never on live. The branch carries PR 35 (Phase 7 closed,
-decision 39) so the phase numbers agree: merge PR 35 first. Next: merge, deploy v0.31.0
-(migration `0026`), invite the first testers, and close the phase once Aditya has read their
-entries on live.
+dev stack at desktop and phone width; on live only the served code was checked for the
+version, not the screens. Next: invite the first testers, and close the phase once Aditya has
+read their entries on the live Feedback page.
 
 **v0.30.1, JAP-8** (PR 32, deployed on live 30 Nov 2026): `make backup` runs the daily backup's code in the app container, because on live the host user was refused at the root-owned `data-live/backups` and a dump from the host was never encrypted. On live it now writes `.sql.gz.age` beside the nightly dumps. The clear dump from 29 Nov 2026 is still in the login user's home folder on the server, for Aditya to delete.
 
@@ -64,9 +63,9 @@ with a paper-plane icon, each signed-in screen names itself in the tab with the 
 jobs that need you, and a shared link previews with a picture. The sidebar
 still shows the old `JAP` mark: bringing it in line is a small follow-up if Aditya wants it.
 
-**Live is released.** v0.30.1 runs at https://jappilot.tutorial.monster (decision 32) on the ARM VM
+**Live is released.** v0.31.0 runs at https://jappilot.tutorial.monster (decision 32) on the ARM VM
 beside the private JAP, as Docker project `public-jap-live`, first deployed 27 Nov 2026 (v0.25.3)
-updated to v0.26.0 and v0.30.0 on 29 Nov 2026 and v0.30.1 on 30 Nov 2026. Every service
+updated to v0.26.0 and v0.30.0 on 29 Nov 2026 v0.30.1 and v0.31.0 on 30 Nov 2026. Every service
 is healthy, the tunnel is connected, Caddy sends the CSP and HSTS headers, the admin account
 exists and sign-up is paused (checked from outside). The first deploy and the rehearsal before
 it are in [operations.md](structure/operations.md).
@@ -94,7 +93,7 @@ has **never** been exercised end to end, as recorded in the PRs:
 | Thing | Status |
 | --- | --- |
 | Release workflow (`.github/workflows/release.yml`) | Ran for `v0.25.2`: both images, amd64 and arm64, in GHCR |
-| `make deploy`, `infra/scripts/server-setup.sh`, the release overlay started for real | `make deploy` ran for v0.25.3 (27 Nov 2026), v0.26.0, v0.30.0 (29 Nov 2026) and v0.30.1 (30 Nov 2026) on live; `server-setup.sh` never run (the VM is shared) |
+| `make deploy`, `infra/scripts/server-setup.sh`, the release overlay started for real | `make deploy` ran for v0.25.3 (27 Nov 2026), v0.26.0, v0.30.0 (29 Nov 2026), v0.30.1 and v0.31.0 (30 Nov 2026) on live; `server-setup.sh` never run (the VM is shared) |
 | Content-Security-Policy from Caddy in a real browser | Never checked (sign-up page with Turnstile is the one to check) |
 | Google sign-in against Google | Never: no OAuth client yet, tested against a stand-in |
 | Razorpay checkout and webhook against Razorpay | Never: tested with Razorpay replaced in memory |
