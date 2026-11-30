@@ -23,6 +23,7 @@ The folder has three parts that must always agree, tied together by requirement 
 | [intent/plan.md](intent/plan.md) | The phases, what each delivers, and which one is open |
 | [intent/launch-plan.md](intent/launch-plan.md) | The steps of Phase 6, from today to open sign-up |
 | [intent/phase-7-any-provider.md](intent/phase-7-any-provider.md) | Phase 7 in detail: any AI provider, what the user sees, the design, its four PRs and their progress |
+| [intent/phase-8-feedback.md](intent/phase-8-feedback.md) | Phase 8 in detail: the Feedback button, the pop-ups, the check-in and the admin's page |
 | [intent/decisions.md](intent/decisions.md) | Decisions taken and why; the ones still open |
 | [structure/architecture.md](structure/architecture.md) | Services, diagrams, code layout, data model, how requests and jobs move |
 | [structure/operations.md](structure/operations.md) | local and live, releasing, deploying, backups, monitoring, incidents |
@@ -31,6 +32,7 @@ The folder has three parts that must always agree, tied together by requirement 
 | [behaviour/plans-and-limits.md](behaviour/plans-and-limits.md) | Free and Plus, `limits_for`, the three AI budgets, billing |
 | [behaviour/jobs-pipeline.md](behaviour/jobs-pipeline.md) | Fetching, dedup, matching, searches, applying, security codes |
 | [behaviour/privacy-and-data.md](behaviour/privacy-and-data.md) | What reaches a model and the logs; export, erasure, retention |
+| [behaviour/feedback.md](behaviour/feedback.md) | The Feedback button, the pop-ups at good moments, the check-in, the trace, the admin's page |
 | [behaviour/the-site.md](behaviour/the-site.md) | The browser tab's title and icon, and what a shared link shows |
 | [glossary.md](glossary.md) | Words that mean one thing here |
 | [ideas.md](ideas.md) | `IDEA-N`: how public-jap may evolve; not planned until moved into the plan |

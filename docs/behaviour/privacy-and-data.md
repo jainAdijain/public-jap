@@ -14,7 +14,8 @@ and models; Logs, Health and Insights).
 Name, contact details and links, address, resume versions, saved answers, job preferences,
 companies followed, what each job is to them, searches, applications (with the frozen job
 description, every answer sent, cover letter, screenshot, trace), AI spend, an optional
-OpenRouter key (sealed), and a subscription if they pay.
+OpenRouter key (sealed), a subscription if they pay, and any feedback they chose to send
+(Phase 8, [feedback.md](feedback.md)).
 
 Before someone has an account, the admin's invite list (launch decision D4) holds only their
 email address, in one `app_setting` row. It leaves the list when their account is made, or
@@ -55,6 +56,8 @@ One JSON line per event, scrubbed first: emails, phone numbers, keys, tokens,
 `password=...` and security codes replaced; answers, resume text and cover letters never
 written. Warnings, errors and apply steps go to `log_event` for 30 days; route timings to
 `route_stat`. Sentry, when set, gets errors only, without bodies, cookies, headers or locals.
+What someone writes as feedback is never logged: the `feedback.sent` line carries its kind
+and nothing else (FB-4).
 
 ## Getting it back, and deleting it (S15)
 
@@ -81,6 +84,7 @@ current notice.
 | `log_event` rows | 30 days |
 | Daily database dumps | 14 days on the server |
 | Resumes, cover letters, applications | until the user deletes them or their account |
+| Feedback, with its trace | until the account is deleted |
 
 The sweep runs hourly in `health-watch` and removes files only, because an Applied
 application is frozen.

@@ -147,6 +147,7 @@ function Privacy() {
           <li>A screenshot and a recording of each form JAP fills in, as the record of what was sent.</li>
           <li>If you pay for Plus: which plan you are on, its state, when the paid month ends, and Razorpay&apos;s reference for the subscription. Never a card or bank detail.</li>
           <li>Sign-in records: when you signed in, from what kind of browser, and the security codes an employer emailed you.</li>
+          <li>Feedback you choose to send: what you wrote or picked, with the screen you were on, the app version and the last few buttons and pages you used, never what you typed anywhere else.</li>
         </ul>
       </Para>
 
@@ -275,6 +276,7 @@ function Privacy() {
         <p>
           No other user can see anything of yours: every page and every background job works for one account, and the database refuses a query that reaches past it. The administrator can see that your account
           exists, when it was made, when you last signed in and what your AI use has cost — never your resume, your answers or your jobs.
+          The one thing of yours the administrator reads is feedback you choose to send them.
         </p>
       </Para>
 

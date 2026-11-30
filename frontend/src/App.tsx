@@ -2,8 +2,10 @@ import { useCallback, useEffect, useState } from 'react'
 
 import { auth, NEEDS_TERMS_EVENT, SIGNED_OUT_EVENT, type AuthState, type User } from './api/client'
 import { AuthCtx, useAuth } from './authContext'
+import { FeedbackButton, FeedbackNudge } from './components/Feedback'
 import { DeleteMyAccount, ExportMyData } from './components/YourData'
 import { ago, errorText, plural } from './format'
+import FeedbackPage from './pages/FeedbackPage'
 import InsightsPage from './pages/InsightsPage'
 import JobsPage from './pages/JobsPage'
 import PreferencesPage from './pages/PreferencesPage'
@@ -13,13 +15,14 @@ import SettingsPage from './pages/SettingsPage'
 import SignInPage, { TermsTick } from './pages/SignInPage'
 import { googleOutcome } from './query'
 import { needsAttention, searching, useApp } from './appContext'
-import { go, VIEWS, type View } from './nav'
+import { ADMIN_VIEWS, go, VIEWS, type View } from './nav'
+import { installTrace } from './trace'
 import { AppProvider } from './store'
 
 
-const viewOf = (hash: string): View => {
+const viewOf = (hash: string, admin: boolean): View => {
   const v = hash.replace(/^#/, '').split('?')[0] as View
-  return VIEWS.includes(v) ? v : 'jobs'
+  return VIEWS.includes(v) && (admin || !ADMIN_VIEWS.includes(v)) ? v : 'jobs'
 }
 
 const ICONS: Record<View, string> = {
@@ -27,9 +30,10 @@ const ICONS: Record<View, string> = {
   profile: 'M12 4a4 4 0 1 1 0 8 4 4 0 0 1 0-8zM4 21c1-4 4-6 8-6s7 2 8 6',
   prefs: 'M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M14 6a2 2 0 1 0 4 0 2 2 0 1 0-4 0M8 12a2 2 0 1 0 4 0 2 2 0 1 0-4 0M16 18a2 2 0 1 0 4 0 2 2 0 1 0-4 0',
   insights: 'M4 20V10M10 20V4M16 20v-7M22 20H2',
+  feedback: 'M4 4h16v12H8l-4 4zM8 9h8M8 12h5',
   settings: 'M12 9a3 3 0 1 1 0 6 3 3 0 0 1 0-6zM12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1',
 }
-const LABELS: Record<View, string> = { jobs: 'Jobs', profile: 'Profile', prefs: 'Job preferences', insights: 'Insights', settings: 'Settings' }
+const LABELS: Record<View, string> = { jobs: 'Jobs', profile: 'Profile', prefs: 'Job preferences', insights: 'Insights', settings: 'Settings', feedback: 'Feedback' }
 
 function nextSearch(at: string): string {
   const [h, m] = at.split(':').map(Number)
@@ -41,9 +45,11 @@ function nextSearch(at: string): string {
 }
 
 function Shell() {
-  const [view, setView] = useState<View>(() => viewOf(window.location.hash))
   const { profile, summary, runs, health, healthError, ops, toast } = useApp()
   const { user, signOut } = useAuth()
+  const [view, setView] = useState<View>(() => viewOf(window.location.hash, user.is_admin))
+  // What this tab does is remembered for a feedback entry: screens, presses, API routes (FB-4).
+  useEffect(installTrace, [])
   // Back from Google while already signed in: Connect, from Settings (S16). Its answer
   // rides on ?google=, so it has to be read here or a refusal would pass unmentioned.
   useEffect(() => {
@@ -53,12 +59,12 @@ function Shell() {
   }, [toast])
   useEffect(() => {
     const onHash = () => {
-      setView(viewOf(window.location.hash))
+      setView(viewOf(window.location.hash, user.is_admin))
       window.scrollTo(0, 0)
     }
     window.addEventListener('hashchange', onHash)
     return () => window.removeEventListener('hashchange', onHash)
-  }, [])
+  }, [user.is_admin])
   // "/" jumps to the Jobs search box.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -90,7 +96,7 @@ function Shell() {
         <div className="logo">
           <span className="logo-mark">JAP</span>
           <span className="logo-name">
-            Job Application Pipeline<small>Version 0.30.1</small>
+            Job Application Pipeline<small>Version 0.31.0</small>
           </span>
           {health?.env && health.env !== 'prod' && (
             <span className={`env-badge env-${health.env}`} title={`This is the ${health.env} copy of JAP, not prod`}>
@@ -99,7 +105,7 @@ function Shell() {
           )}
         </div>
         <nav aria-label="Sections">
-          {VIEWS.map((v) => (
+          {VIEWS.filter((v) => user.is_admin || !ADMIN_VIEWS.includes(v)).map((v) => (
             <a key={v} href={`#${v}`} aria-current={view === v ? 'page' : undefined}>
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path d={ICONS[v]} />
@@ -113,6 +119,8 @@ function Shell() {
               {v === 'settings' && attention && <span className="alert-dot" title="Something in System status needs attention" />}
             </a>
           ))}
+          {/* FB-1: always here, on every screen, for everyone */}
+          <FeedbackButton />
         </nav>
         <div className="side-foot">
           <span>
@@ -135,7 +143,9 @@ function Shell() {
         {view === 'prefs' && <PreferencesPage />}
         {view === 'insights' && <InsightsPage />}
         {view === 'settings' && <SettingsPage />}
+        {view === 'feedback' && user.is_admin && <FeedbackPage />}
       </div>
+      <FeedbackNudge />
     </div>
   )
 }

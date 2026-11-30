@@ -68,11 +68,12 @@ backend/
   auth/              accounts, sessions, passwords (scrypt), TOTP, OIDC, consent, guards,
                      rate limits, Turnstile, the CLI behind make set-password etc.
   database/          models.py, session.py, tenant.py (who a session is), migrations/ (Alembic,
-                     0001 to 0025 on main)
+                     0001 to 0026 on main)
   sources/           Greenhouse, Lever, Ashby readers and board detection
   pipeline/          the business logic: ingest, canonical, dedup, enrich, matching, runs,
                      apply/ (form reader, fields, answers, flow, security_code), cover_letter,
-                     limits, notify, backup, erasure, retention, unfollow, storage, workspace
+                     limits, notify, backup, erasure, retention, unfollow, storage, workspace,
+                     feedback (which pop-up is due, the trace cleaned)
   functions/         Inngest functions, one per file, wiring only; ALL_FUNCTIONS in __init__.py
   llm/               call() (redact, guard, spend cap, log, validate), client.py (chat to any
                      provider, check_key, list_models), providers.py (the registry, data only), redact.py (guarded() makes the only body
@@ -88,7 +89,10 @@ frontend/src/
   App.tsx            shell, sidebar, version under the logo
   api/client.ts      all HTTP and every payload type
   pages/             one file per screen: Jobs, Profile, Preferences, Insights, Settings,
-                     SignIn, Legal (terms and privacy notice), AccountSection
+                     SignIn, Legal (terms and privacy notice), AccountSection, Feedback (admin)
+  components/        pieces two screens share, and Feedback.tsx (the sidebar button, the
+                     question at a calm moment)
+  trace.ts           the last 20 screens, presses and changing API calls, for a feedback entry
   store.tsx + *Context.ts   state, no state library
 infra/               compose files, Dockerfiles, Caddyfile, env/live.env, postgres/init.sql,
                      scripts/ (deploy, server-setup, backup, restore, vm-sync, worktree,
@@ -104,7 +108,7 @@ everything about a person is private.**
 
 | Shared (no `user_id`) | Private (`user_id` + row-level security) |
 | --- | --- |
-| `company`, `company_alias`, `watched_board`, `posting`, `listing`, `possible_duplicate`, `dedup_override`, `skill_alias`, `form_check` | `profile`, `resume_version`, `answer_bank`, `application`, `run`, `board_follow`, `user_listing`, `llm_call`, `user_secret`, `subscription` |
+| `company`, `company_alias`, `watched_board`, `posting`, `listing`, `possible_duplicate`, `dedup_override`, `skill_alias`, `form_check` | `profile`, `resume_version`, `answer_bank`, `application`, `run`, `board_follow`, `user_listing`, `llm_call`, `user_secret`, `subscription`, `feedback` |
 
 The private list is `PRIVATE_TABLES` in `backend/database/tenant.py`; a test checks the
 database agrees, and export and erasure walk the same list, so a new private table cannot be

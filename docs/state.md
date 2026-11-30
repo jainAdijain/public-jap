@@ -1,7 +1,8 @@
 # State
 
-**As of 30 Nov 2026.** Open phase: **none**. Phase 7 (any AI provider) closed on 30 Nov 2026
-(decision 39); Aditya picks the next one, 6b (1.0.0) or 5b ([plan.md](intent/plan.md)). Phase 6
+**As of 30 Nov 2026.** Open phase: **8, tester feedback** ([plan.md](intent/plan.md)), opened by
+Aditya on 30 Nov 2026 with 6b and 5b on hold (decision 40). Phase 7 (any AI provider) closed on
+30 Nov 2026 (decision 39). Phase 6
 was split on 29 Nov 2026: 6a (live, invite-only) is done, 6b (1.0.0) waits (decision 35).
 Dev (local) runs `main`. Prod (live) runs **v0.30.1** at https://jappilot.tutorial.monster
 (released 27 Nov 2026, on Aditya's ARM VM beside the private JAP, decisions 31 and 32). Update this page whenever something merges, is released, or is found broken.
@@ -28,6 +29,17 @@ v0.25.1 (PR 21) fixed JAP-2: a spent OpenRouter key stops the work instead of be
 ## In flight
 
 Every session updates this before it stops: branch, done, half done, next step, blockers.
+
+**Phase 8, v0.31.0: tester feedback** (branch `claude/project-thread-oa1a49`, PR open, not
+merged, not deployed). Built in one PR: the Send feedback button in the sidebar (FB-1), one
+short question after a first step done this week (FB-2), the recommend check-in from a week
+old (FB-3), and the admin's Feedback page with each entry's account, screen, version, trace and
+recent error ids (FB-4), on a new private table `feedback` (`0026_feedback`). All four Proved by
+tests; the button, a check-in, the dialog and the admin page were looked at in a browser on a
+dev stack at desktop and phone width, never on live. The branch carries PR 35 (Phase 7 closed,
+decision 39) so the phase numbers agree: merge PR 35 first. Next: merge, deploy v0.31.0
+(migration `0026`), invite the first testers, and close the phase once Aditya has read their
+entries on live.
 
 **v0.30.1, JAP-8** (PR 32, deployed on live 30 Nov 2026): `make backup` runs the daily backup's code in the app container, because on live the host user was refused at the root-owned `data-live/backups` and a dump from the host was never encrypted. On live it now writes `.sql.gz.age` beside the nightly dumps. The clear dump from 29 Nov 2026 is still in the login user's home folder on the server, for Aditya to delete.
 

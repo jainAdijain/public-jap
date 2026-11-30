@@ -1,6 +1,6 @@
 # JAP: Job Application Pipeline
 
-**Version 0.30.1 (make backup works on live), 29 Nov 2026.**
+**Version 0.31.0 (tester feedback), 30 Nov 2026.**
 
 JAP watches the public job boards of the companies you pick (Greenhouse, Lever and Ashby),
 lists the jobs that match your profile, and prepares or submits applications for you to review.
@@ -45,7 +45,7 @@ to use, it is a container in the stack at `http://ollama:11434`.
 ## The screens
 
 The UI follows the [redesign mockup v0.5](https://claude.ai/artifact/5V2SRvBgWZu5stN5KY4H7L)
-(PRD 1.5, U1 to U20): a sidebar with five sections, which becomes a top bar on a phone.
+(PRD 1.5, U1 to U20): a sidebar with five sections (six for the admin) and Send feedback, which becomes a top bar on a phone.
 The browser tab says **JAP** with a paper-plane icon; signed in, it names the screen and
 puts the count of jobs that need you in front, `(3) Jobs · JAP`, so a tab in the
 background shows when something is waiting. A link to the site previews with the name and a
@@ -67,6 +67,17 @@ picture ([the-site.md](docs/behaviour/the-site.md)).
   (password, two-step sign-in, Google, the privacy notice, Download my data, Delete my
   account), System status (backup and form check) and Health (Daily search, stuck
   searches, errors, slow pages, disk, alerts sent).
+- **Send feedback**, after the screens in the sidebar, for everyone: a few words and an
+  optional tag, sent with the screen, the version and the last few presses (FB-1). Short
+  questions also appear in a small card at the bottom left at good moments: once after a
+  first company followed, a first AI draft and a first application sent, and the "would you
+  recommend JAP?" check-in from an account's first week, weekly for a month and monthly
+  after. Never while something is open or being typed, at most one a day, and closing one
+  counts as an answer ([feedback.md](docs/behaviour/feedback.md)).
+- **Feedback** (the admin only): every entry from the button and the questions, newest first,
+  with who sent it, the screen, the version, what they did just before and the request ids
+  of their recent errors (find them in Logs); mark each read or done; the check-in's weekly
+  average and recommend score. No email is sent for an entry.
 
 Older names in this README map to the screen as follows: Not applied is **New**, Needs input
 is **Needs you**, Ready for review is **Ready to send**, Approve and submit is **Send
@@ -909,6 +920,7 @@ AGENTS.md           the rules for coding agents; CLAUDE.md, .devin/, .claude/, .
 
 | Version | Date | Changes |
 | --- | --- | --- |
+| 0.31.0 | 30 Nov 2026 | Phase 8 (FB-1 to FB-4, decision 40). **Tester feedback**: a Send feedback button in the sidebar on every screen; one short question after a first company followed, a first AI draft and a first application sent, each asked once and only at a calm moment (nothing open, nothing being typed, no search running), at most one a day; the "would you recommend JAP?" check-in from an account's first week (weekly for a month, then monthly). The admin's new **Feedback** screen lists every entry with the account, screen, version, the trace of screens, presses and changing API calls just before (no typed text, no ids, scrubbed again on the server) and the request ids of that account's own recent errors, marks each read or done, and shows the check-in's weekly score. New private table `feedback` (`0026_feedback`), in the export and the deletion. The privacy notice lists feedback under what JAP stores; `TERMS_VERSION` not raised. No email alerts |
 | 0.30.1 | 29 Nov 2026 | Fix (JAP-8): `make backup` now makes its dump inside the app container with the daily backup's own code, so on live it writes to `data-live/backups` (which the container owns) and is encrypted like the daily ones. Before, it ran `pg_dump` from the host, was refused at that root-owned folder, and would have written a clear dump anywhere else |
 | 0.30.0 | 29 Nov 2026 | Phase 7, fourth PR (BILL-9, PRIV-4). **The admin's AI provider rules**: Settings > AI providers allows or blocks a provider, or one of its models, for one account or for everyone, with a note (`0025_ai_rules`, decision 38). A blocked provider shows greyed out in that person's picker with the reason, and someone already on it has their AI stop with the same sentence on Settings and Jobs instead of failing quietly. One account's rule wins over everyone's, and an allow can offer a provider `JAP_AI_PROVIDERS` leaves off. **Health** gains the personal-data guard: per provider, the calls that passed it and the ones it stopped in the last 7 days |
 | 0.29.0 | 29 Nov 2026 | Phase 7, third PR (BILL-8). **Your own Anthropic key**: Settings > Your plan now offers Anthropic (Claude), on by default because its API terms do not train on API data. The key is checked with Anthropic before it is saved, the models come from that key's own list, and JAP speaks Anthropic's own Messages format with the answer held to JAP's schema (decision 37) |
