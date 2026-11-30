@@ -1,6 +1,6 @@
 # JAP: Job Application Pipeline
 
-**Version 0.31.0 (tester feedback), 30 Nov 2026.**
+**Version 0.32.0 (first-time setup), 30 Nov 2026.**
 
 JAP watches the public job boards of the companies you pick (Greenhouse, Lever and Ashby),
 lists the jobs that match your profile, and prepares or submits applications for you to review.
@@ -925,6 +925,7 @@ AGENTS.md           the rules for coding agents; CLAUDE.md, .devin/, .claude/, .
 
 | Version | Date | Changes |
 | --- | --- | --- |
+| 0.32.0 | 30 Nov 2026 | Phase 8 (UI-2, decision 41). **First-time setup**: a new account, or an existing one with no resume and no company yet, gets a "Set up your job search" card on Jobs: upload a resume, check its skills, add job titles and locations, follow a company, then save and wait for the first search. Each step opens its screen with the section lit up and a Back to setup bar, and ticks itself off from what the account has done; done or skipped is kept on the account (`0027_setup`). The "first company" question waits while the card shows and becomes "Was setting up clear?" when it is finished |
 | 0.31.0 | 30 Nov 2026 | Phase 8 (FB-1 to FB-4, decision 40). **Tester feedback**: a Send feedback button in the sidebar on every screen; one short question after a first company followed, a first AI draft and a first application sent, each asked once and only at a calm moment (nothing open, nothing being typed, no search running), at most one a day; the "would you recommend JAP?" check-in from an account's first week (weekly for a month, then monthly). The admin's new **Feedback** screen lists every entry with the account, screen, version, the trace of screens, presses and changing API calls just before (no typed text, no ids, scrubbed again on the server) and the request ids of that account's own recent errors, marks each read or done, and shows the check-in's weekly score. New private table `feedback` (`0026_feedback`), in the export and the deletion. The privacy notice lists feedback under what JAP stores; `TERMS_VERSION` not raised. No email alerts |
 | 0.30.1 | 29 Nov 2026 | Fix (JAP-8): `make backup` now makes its dump inside the app container with the daily backup's own code, so on live it writes to `data-live/backups` (which the container owns) and is encrypted like the daily ones. Before, it ran `pg_dump` from the host, was refused at that root-owned folder, and would have written a clear dump anywhere else |
 | 0.30.0 | 29 Nov 2026 | Phase 7, fourth PR (BILL-9, PRIV-4). **The admin's AI provider rules**: Settings > AI providers allows or blocks a provider, or one of its models, for one account or for everyone, with a note (`0025_ai_rules`, decision 38). A blocked provider shows greyed out in that person's picker with the reason, and someone already on it has their AI stop with the same sentence on Settings and Jobs instead of failing quietly. One account's rule wins over everyone's, and an allow can offer a provider `JAP_AI_PROVIDERS` leaves off. **Health** gains the personal-data guard: per provider, the calls that passed it and the ones it stopped in the last 7 days |
