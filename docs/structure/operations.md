@@ -85,6 +85,11 @@ route is a published application route: `jappilot.tutorial.monster` to `http://u
 Live only accepts writes from its own origin, so the admin account is created on the
 public address, not over an SSH tunnel.
 
+**Live's mailbox** is `jap-admin@tutorial.monster` on GoDaddy (`smtpout`/`imap.secureserver.net`),
+shared with the private JAP; `make email-test` and `make code-mail-check` passed on 1 Dec 2026.
+GoDaddy bounces plus-addresses, so the per-account code addresses JAP builds from it cannot
+receive mail; security codes reach live by the job panel (typed) until an inbound route exists.
+
 **Agents on live** (decision 33). An agent runs live commands only while Aditya has a live
 window open: `make live-access MINUTES=30` on the Mac, closed early with `make
 live-access-off`, never longer than 4 hours. Outside it, `agent-guard.py` refuses anything
