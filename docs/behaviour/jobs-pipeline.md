@@ -101,7 +101,12 @@ takes whichever answers first:
 
 - each account's own address `jap+<token>@<mailbox>`: the user forwards Greenhouse codes to it
   with one mail filter, and JAP reads the mailbox over IMAP, matching on the **recipient**;
-- an inbound-email service posting to `/api/inbound/email` with `JAP_INBOUND_SECRET`;
+- an inbound-email service posting to `/api/inbound/email` with `JAP_INBOUND_SECRET`. With
+  `JAP_CODE_DOMAIN` set too (TEN-9), this is the only mail route: the address is
+  `jap+<token>@<code domain>`, Cloudflare Email Routing hands each message to the Worker in
+  `infra/cloudflare/`, and the Worker posts it as it arrived. When the message is Gmail asking
+  to confirm the forwarding address, its code and Google's link are kept for that account and
+  shown on Settings until the person presses Done; it is never taken for a job site's code;
 - the user typing it into the job panel.
 
 Only emails after Submit count, JAP waits up to 3 minutes, and the code is never logged or

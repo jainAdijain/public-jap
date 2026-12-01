@@ -662,8 +662,13 @@ async def submit(session: AsyncSession, app_id: str) -> dict[str, Any]:
     # person can type the code in, so get_code is always given.
     account = await session.get(AppUser, app.user_id)
     token = account.code_token if account else None
-    reads_mail = bool(settings.email_from and settings.email_password) and (
-        token is not None or bool(account and account.is_admin)
+    # With a code domain (TEN-9) a token's mail never reaches the mailbox: it is posted to
+    # /api/inbound/email and parked on the row, which the waiter watches anyway.
+    by_service = token is not None and security_code.code_domain() is not None
+    reads_mail = (
+        bool(settings.email_from and settings.email_password)
+        and not by_service
+        and (token is not None or bool(account and account.is_admin))
     )
     get_code = (
         security_code.waiter(site, app_id, token, reads_mail=reads_mail)

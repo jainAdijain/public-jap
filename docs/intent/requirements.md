@@ -46,6 +46,7 @@ matching and searches, `APPLY` applying, `BILL` limits, AI budgets and paying, `
 | TEN-5 | Background work runs as the user whose event started it | PRD 1.18 | 1 | security |
 | TEN-6 | Counts across users (pacing, the service-wide ceiling) are read as numbers, never as other people's rows | IDEA-17 | 4 | security |
 | TEN-7 | A security code is matched to the account by the address it was sent to, never by "newest in the mailbox" | IDEA-16 | 4 | security |
+| TEN-9 | A security code reaches JAP by itself on a mailbox that refuses plus-addresses: each account's address is on a code domain whose mail an inbound service posts to JAP, and Gmail's confirmation for that address is shown to that account only | decision 43 | 8 | feature |
 | TEN-8 | The admin sees counts, dates, addresses and health, never anything a user wrote | IDEA-12 | 3 | privacy |
 
 ## Agreements
