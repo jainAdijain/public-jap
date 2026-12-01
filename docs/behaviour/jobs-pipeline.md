@@ -105,8 +105,11 @@ per ATS like the first three.
 Greenhouse may email an 8-character code before taking an application. Three routes, the form
 takes whichever answers first:
 
-- each account's own address `jap+<token>@<mailbox>`: the user forwards Greenhouse codes to it
-  with one mail filter, and JAP reads the mailbox over IMAP, matching on the **recipient**;
+- each account's own address `<mailbox name>+<token>@<mailbox domain>` (built from
+  `SMTP_USERNAME`, so `jap-admin+<token>@tutorial.monster` on live): the user forwards Greenhouse
+  codes to it with one mail filter, and JAP reads the mailbox over IMAP, matching on the
+  **recipient**. This needs a mail provider that accepts plus-addresses; GoDaddy, live's
+  provider, bounces them, so on live this route receives nothing today;
 - an inbound-email service posting to `/api/inbound/email` with `JAP_INBOUND_SECRET`. With
   `JAP_CODE_DOMAIN` set too (TEN-9), this is the only mail route: the address is
   `jap+<token>@<code domain>`, Cloudflare Email Routing hands each message to the Worker in
