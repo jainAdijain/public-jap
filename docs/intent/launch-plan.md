@@ -94,8 +94,9 @@ failure is cheap.
 - [x] `JAP_BACKUP_AGE_RECIPIENT` set; one encrypted dump **restored** into a scratch database
       and checked on live (29 Nov 2026; the private key is off the server). Still to do:
       Settings > Status says encryption is on; `make backup-pull` works from the Mac
-- [ ] `make email-test` from live, and check SPF/DKIM so verify and reset emails do not land
-      in spam
+- [x] `make email-test` from live, and check SPF/DKIM so verify and reset emails do not land
+      in spam (1 Dec 2026: `jap-admin@tutorial.monster`, arrived; SPF and DMARC were already
+      set for GoDaddy. Plus-addresses bounce there, so code forwarding waits on its own thread)
 - [x] Only now add the public hostname in Cloudflare (`jappilot.tutorial.monster`, decision 32);
       admin created and sign-up paused straight after
 - [x] The rate-limit rule on `/api/auth/*` (Cloudflare free plan: 10 requests per 10 seconds

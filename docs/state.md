@@ -96,15 +96,16 @@ is healthy, the tunnel is connected, Caddy sends the CSP and HSTS headers, the a
 exists and sign-up is paused (checked from outside). The first deploy and the rehearsal before
 it are in [operations.md](structure/operations.md).
 
-Branch `claude/project-thread-gqxdpu`: the docs and `infra/env/live.env` brought up to the real
-hostname. The live restore drill passed on 29 Nov 2026: dumps are encrypted from then on (the three
+**Stage 3 is done** (1 Dec 2026). The live restore drill passed on 29 Nov 2026: dumps are encrypted from then on (the three
 earlier daily dumps were not, and age out after 14 days). The address moved from
-jobs.tutorial.monster to jappilot.tutorial.monster the same day (decision 32). Next, all
-Aditya's (agents stay off live): JAP's own mailbox, a new Gmail account rather than a second
-paid GoDaddy mailbox or the private JAP's `jap@` (which would share one inbox of security
-codes); without it a new account cannot get its verification email; then invite the first people (stage 4 and 5). Still to run:
-`make ollama-check` and `make llm-check` on live. Since decision 33, Aditya can open a
-time-limited live window (`make live-access`) so an agent runs such checks itself. The rehearsal stack `jap-rehearsal` still runs
+jobs.tutorial.monster to jappilot.tutorial.monster the same day (decision 32). `make llm-check` and `make ollama-check` passed on live on 29 Nov,
+run by an agent inside a live window (decision 33). **Live's mailbox** is
+`jap-admin@tutorial.monster` on GoDaddy (a new Gmail account could not get an app password),
+shared with the private JAP: `make email-test` and `make code-mail-check` passed on 1 Dec and
+the test email arrived. GoDaddy **refuses plus-addresses** (`jap-admin+test@` bounced), so the
+per-account code address in Settings cannot receive mail on this mailbox: until automatic
+codes come through a Cloudflare-routed subdomain (its own thread), a tester types a security
+code into JAP by hand. Next: invite the first people (stages 4 and 5). The rehearsal stack `jap-rehearsal` still runs
 on the VM and can be taken down.
 
 Still Aditya's: read the final terms wording so `TERMS_VERSION` can be raised once, and move
