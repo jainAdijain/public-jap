@@ -183,11 +183,23 @@ class SaveOwnModels(BaseModel):
     model_write: str | None = Field(default=None, max_length=200)
 
 
+class ForwardConfirmation(BaseModel):
+    """Gmail's confirmation for the address, as it arrived on the code domain (TEN-9)."""
+
+    code: str | None
+    link: str | None  # only ever a mail.google.com or mail-settings.google.com link
+    at: datetime
+
+
 class CodeAddress(BaseModel):
     """Where this account's mail filter should forward security-code emails (IDEA-16)."""
 
     address: str | None  # None until they ask for one
-    mailbox: bool  # whether this JAP has a mailbox to forward to at all
+    mailbox: bool  # whether this JAP has anywhere to forward to at all
+    # TEN-9: the address is on a code domain, so the mail reaches JAP by itself and Gmail's
+    # confirmation for it is shown here rather than in a mailbox.
+    code_domain: bool = False
+    confirmation: ForwardConfirmation | None = None
 
 
 class Plan(BaseModel):
