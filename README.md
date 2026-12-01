@@ -626,13 +626,15 @@ and presses Submit once more. Set it up once:
 
 **Each account's own address.** With several people applying, a code is matched by the
 address it was sent to: Settings, Get my address gives `jap+<token>@...`. GoDaddy refuses
-plus-addresses, so on live the address is on a **code domain** instead (TEN-9): set
-`JAP_CODE_DOMAIN` (for example `codes.tutorial.monster`) and `JAP_INBOUND_SECRET`, and set up
+plus-addresses, so the address can be on a **code domain** instead (TEN-9): a separate domain
+whose mail Cloudflare takes (not a subdomain of the GoDaddy domain, see operations.md). Set
+`JAP_CODE_DOMAIN` and `JAP_INBOUND_SECRET`, and set up
 Cloudflare Email Routing and the Worker in `infra/cloudflare/` as
 [operations.md](docs/structure/operations.md) says. Each person then adds their address in
 Gmail as a forwarding address; Gmail's confirmation for it appears on their own Settings with
 a Confirm in Gmail link, and after that one filter (from `greenhouse`, forward to the address)
-sends their codes to JAP with nothing to type.
+sends their codes to JAP with nothing to type. Live has no code domain yet (Aditya, 1 Dec
+2026), so there codes are typed into the job panel by hand.
 
 GoDaddy's IMAP server is the default (`IMAP_HOST=imap.secureserver.net`, 993, SSL); for Gmail
 use `IMAP_HOST=imap.gmail.com`. JAP uses only Greenhouse emails that arrive after its Submit,

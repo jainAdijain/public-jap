@@ -106,7 +106,9 @@ takes whichever answers first:
   `jap+<token>@<code domain>`, Cloudflare Email Routing hands each message to the Worker in
   `infra/cloudflare/`, and the Worker posts it as it arrived. When the message is Gmail asking
   to confirm the forwarding address, its code and Google's link are kept for that account and
-  shown on Settings until the person presses Done; it is never taken for a job site's code;
+  shown on Settings until the person presses Done; it is never taken for a job site's code.
+  The code domain is a separate domain on Cloudflare (operations.md); live has none yet, so
+  there the plus-address in Settings bounces and codes are typed in by hand;
 - the user typing it into the job panel.
 
 Only emails after Submit count, JAP waits up to 3 minutes, and the code is never logged or

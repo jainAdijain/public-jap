@@ -30,8 +30,15 @@ v0.25.1 (PR 21) fixed JAP-2: a spent OpenRouter key stops the work instead of be
 
 Every session updates this before it stops: branch, done, half done, next step, blockers.
 
-**Phase 8, v0.34.0, TEN-9: security codes through a code domain** (branch
-`claude/project-thread-2vac41`, PR open, not merged or deployed). Added to Phase 8 by Aditya on 1
+**Phase 8, v0.34.0, TEN-9: security codes through a code domain** (PR 44, merged; not
+deployed, live is on v0.33.0). **On hold by Aditya's choice (1 Dec 2026): codes are typed in by
+hand for now.** The plan was a subdomain, `codes.tutorial.monster`, but Cloudflare adds a
+subdomain to Email Routing only after the apex is onboarded, and that fails while GoDaddy's MX
+records are there; deleting them would stop `jap-admin@` mail. The way forward when picked up
+is a separate cheap domain on Cloudflare (operations.md). The `jap-code-mail` Worker was
+created in Cloudflare with its two settings; no Email Routing was turned on. Live's Settings
+(v0.33.0 and v0.34.0 without `JAP_CODE_DOMAIN`) still offers `jap-admin+<token>@` addresses,
+which bounce. Added to Phase 8 by Aditya on 1
 Dec 2026 (decision 43). Found on live: the GoDaddy mailbox bounces `jap-admin+<token>@`, so
 every account's code address from Settings was a dead end (Aditya sent a test from Gmail; it
 never arrived). Built: `JAP_CODE_DOMAIN`, so the address is `jap+<token>@<code domain>`; the
@@ -40,10 +47,10 @@ Cloudflare Email Worker in `infra/cloudflare/` that posts each message as it arr
 on `app_user` (`0029_forward_confirm`) and shown on that account's Settings with a Done button;
 the mailbox is not polled for a token on a code domain. Proved by `test_code_routes.py`; the
 Worker was run once under Node against a stand-in `fetch`, never on Cloudflare. The Settings
-card was built and type-checked but not looked at in a browser. Next: merge, set up Cloudflare
-(operations.md, Security codes through a code domain), set both settings in `.env.live`, back
-up and deploy, then a real Gmail forward and a real Greenhouse code. Unconfirmed until then:
-Cloudflare's docs do not say whether Subaddressing works on a subdomain rule.
+card was built and type-checked but not looked at in a browser. Next, when picked up: a code
+domain, Cloudflare set up for it, `JAP_CODE_DOMAIN` in `.env.live` (leave it unset until
+then: a domain with no routing makes every address a dead end), back up and deploy, then a
+real Gmail forward and a real Greenhouse code.
 
 **Phase 8, v0.33.0, JOBS-9: three more job sites** (branch `claude/project-thread-gefriu`, PR
 open, not merged or deployed). Added to Phase 8 by Aditya on 1 Dec 2026 (decision 42): Workable,
