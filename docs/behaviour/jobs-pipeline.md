@@ -94,6 +94,12 @@ a job is prepared in Review mode whatever the profile says (APPLY-8,
 **Limits** are in [plans-and-limits.md](plans-and-limits.md): daily cap, gaps per account and
 per ATS, service-wide ceiling, browsers at once, Pause sending.
 
+**Which sites.** The same form reader fills applications on all six sites; nothing in the apply
+path is per site except the Greenhouse security code (section 6). Workable, SmartRecruiters and
+Recruitee (JOBS-9) had not been applied to on live when they shipped: the weekly `form-check`
+reads one of their forms once someone follows a company there, and their submissions are counted
+per ATS like the first three.
+
 ## 6. Greenhouse security codes (A5, IDEA-16)
 
 Greenhouse may email an 8-character code before taking an application. Three routes, the form
@@ -104,7 +110,14 @@ takes whichever answers first:
   codes to it with one mail filter, and JAP reads the mailbox over IMAP, matching on the
   **recipient**. This needs a mail provider that accepts plus-addresses; GoDaddy, live's
   provider, bounces them, so on live this route receives nothing today;
-- an inbound-email service posting to `/api/inbound/email` with `JAP_INBOUND_SECRET`;
+- an inbound-email service posting to `/api/inbound/email` with `JAP_INBOUND_SECRET`. With
+  `JAP_CODE_DOMAIN` set too (TEN-9), this is the only mail route: the address is
+  `jap+<token>@<code domain>`, Cloudflare Email Routing hands each message to the Worker in
+  `infra/cloudflare/`, and the Worker posts it as it arrived. When the message is Gmail asking
+  to confirm the forwarding address, its code and Google's link are kept for that account and
+  shown on Settings until the person presses Done; it is never taken for a job site's code.
+  The code domain is a separate domain on Cloudflare (operations.md); live has none yet, so
+  there the plus-address in Settings bounces and codes are typed in by hand;
 - the user typing it into the job panel.
 
 Only emails after Submit count, JAP waits up to 3 minutes, and the code is never logged or

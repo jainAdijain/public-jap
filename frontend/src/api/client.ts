@@ -76,7 +76,14 @@ export type OwnModel = { id: string; name: string; prompt_usd_per_mtok: number |
 export type OwnModels = { models: OwnModel[]; default_extract: string; default_write: string }
 /** Where this account's mail filter should forward security-code emails (IDEA-16).
  *  `address` is null until asked for, or when the service has no mailbox at all. */
-export type CodeAddress = { address: string | null; mailbox: boolean }
+export type CodeAddress = {
+  address: string | null
+  mailbox: boolean
+  /** TEN-9: the address is on a code domain, so mail reaches JAP by itself and Gmail's
+   *  confirmation for it arrives here instead of in a mailbox. */
+  code_domain: boolean
+  confirmation: { code: string | null; link: string | null; at: string } | null
+}
 /** What this account may use (S12). boards null: no limit. custom: the admin set one of them. */
 export type Plan = { name: string; code: string; boards: number | null; applications_per_day: number; ai_usd: number; custom: boolean }
 
@@ -699,6 +706,8 @@ export const api = {
   securityCode: (appId: string, code: string) => request<Application>(`/api/applications/${appId}/security-code`, json('POST', { code })),
   codeAddress: () => request<CodeAddress>('/api/profile/code-address'),
   makeCodeAddress: () => request<CodeAddress>('/api/profile/code-address', json('POST', {})),
+  clearForwardConfirmation: () =>
+    request<CodeAddress>('/api/profile/code-address/confirmation', { method: 'DELETE' }),
   apiKey: () => request<ApiKey>('/api/profile/api-key'),
   saveApiKey: (api_key: string, provider = 'openrouter', base_url: string | null = null) =>
     request<ApiKey>('/api/profile/api-key', json('PUT', { api_key, provider, base_url })),

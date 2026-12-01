@@ -53,7 +53,7 @@ API. More workers is a replica count.
 | SMTP / IMAP mailbox | Applied emails, alerts, reset and verify links; reading Greenhouse security codes | `backend/pipeline/notify.py`, `pipeline/apply/security_code.py` |
 | Razorpay | Plus subscriptions (hosted checkout + signed webhook) | `backend/billing/` |
 | Google OIDC | Sign in with Google (optional) | `backend/auth/oidc.py` |
-| Cloudflare | tunnel, Turnstile on sign-up (optional), rate-limit rule on `/api/auth/*` | `infra/`, `backend/auth/turnstile.py` |
+| Cloudflare | tunnel, Turnstile on sign-up (optional), rate-limit rule on `/api/auth/*`; Email Routing and an Email Worker for the code domain (optional, TEN-9) | `infra/`, `backend/auth/turnstile.py`, `infra/cloudflare/code-mail-worker.js` |
 | Sentry | errors only, scrubbed (optional, `SENTRY_DSN`) | `backend/observability/sentry.py` |
 | GitHub Actions + GHCR | CI; images built for a `v*` tag | `.github/workflows/` |
 

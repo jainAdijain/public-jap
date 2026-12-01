@@ -1,6 +1,6 @@
 # JAP: Job Application Pipeline
 
-**Version 0.33.0 (more job sites), 1 Dec 2026.**
+**Version 0.34.0 (codes by themselves), 1 Dec 2026.**
 
 JAP watches the public job boards of the companies you pick (Greenhouse, Lever, Ashby, Workable, SmartRecruiters and Recruitee),
 lists the jobs that match your profile, and prepares or submits applications for you to review.
@@ -624,6 +624,18 @@ and presses Submit once more. Set it up once:
    to the JAP mailbox.
 3. `make code-mail-check` logs in over IMAP and counts the Greenhouse emails it can see.
 
+**Each account's own address.** With several people applying, a code is matched by the
+address it was sent to: Settings, Get my address gives `jap+<token>@...`. GoDaddy refuses
+plus-addresses, so the address can be on a **code domain** instead (TEN-9): a separate domain
+whose mail Cloudflare takes (not a subdomain of the GoDaddy domain, see operations.md). Set
+`JAP_CODE_DOMAIN` and `JAP_INBOUND_SECRET`, and set up
+Cloudflare Email Routing and the Worker in `infra/cloudflare/` as
+[operations.md](docs/structure/operations.md) says. Each person then adds their address in
+Gmail as a forwarding address; Gmail's confirmation for it appears on their own Settings with
+a Confirm in Gmail link, and after that one filter (from `greenhouse`, forward to the address)
+sends their codes to JAP with nothing to type. Live has no code domain yet (Aditya, 1 Dec
+2026), so there codes are typed into the job panel by hand.
+
 GoDaddy's IMAP server is the default (`IMAP_HOST=imap.secureserver.net`, 993, SSL); for Gmail
 use `IMAP_HOST=imap.gmail.com`. JAP uses only Greenhouse emails that arrive after its Submit,
 waits up to 3 minutes, and never stores the code or sends it to a model. No code in time: nothing
@@ -944,6 +956,7 @@ AGENTS.md           the rules for coding agents; CLAUDE.md, .devin/, .claude/, .
 
 | Version | Date | Changes |
 | --- | --- | --- |
+| 0.34.0 | 1 Dec 2026 | Phase 8 (TEN-9, decision 43). **Security codes arrive by themselves on live**: GoDaddy bounces `jap-admin+<token>@`, so every account's code address was a dead end. With `JAP_CODE_DOMAIN` and `JAP_INBOUND_SECRET` set, Settings gives `jap+<token>@<code domain>`; Cloudflare Email Routing hands that mail to a Worker kept in `infra/cloudflare/`, which posts it to `/api/inbound/email` as it arrived, and JAP parks the code on the application waiting for it. Gmail's confirmation for a new forwarding address shows on that account's Settings, with the code and a Confirm in Gmail link (only Google's own), until Done (`0029_forward_confirm`). Off until both settings are set |
 | 0.33.0 | 1 Dec 2026 | Phase 8 (JOBS-9, decision 42). **Three more job sites, for everyone**: Workable (`apply.workable.com/<board>`), SmartRecruiters (`jobs.smartrecruiters.com/<CompanyId>`) and Recruitee (`<board>.recruitee.com`) join Greenhouse, Lever and Ashby. Paste a company's link or type its name, as before; every account can follow companies on all six, with nothing to switch on. Each has its own reader in `backend/sources/`, the allowed list now takes `<one label>.recruitee.com` and nothing deeper, Recruitee salary is copied like Ashby's, and the `ats` type gains the three values (`0028_more_ats`). Applying uses the same form reader as the other sites; none of the three has been read or applied to live yet |
 | 0.32.0 | 30 Nov 2026 | Phase 8 (UI-2, decision 41). **First-time setup**: a new account, or an existing one with no resume and no company yet, gets a "Set up your job search" card on Jobs: upload a resume, check its skills, add job titles and locations, follow a company, then save and wait for the first search. Each step opens its screen with the section lit up and a Back to setup bar, and ticks itself off from what the account has done; done or skipped is kept on the account (`0027_setup`). The "first company" question waits while the card shows and becomes "Was setting up clear?" when it is finished |
 | 0.31.0 | 30 Nov 2026 | Phase 8 (FB-1 to FB-4, decision 40). **Tester feedback**: a Send feedback button in the sidebar on every screen; one short question after a first company followed, a first AI draft and a first application sent, each asked once and only at a calm moment (nothing open, nothing being typed, no search running), at most one a day; the "would you recommend JAP?" check-in from an account's first week (weekly for a month, then monthly). The admin's new **Feedback** screen lists every entry with the account, screen, version, the trace of screens, presses and changing API calls just before (no typed text, no ids, scrubbed again on the server) and the request ids of that account's own recent errors, marks each read or done, and shows the check-in's weekly score. New private table `feedback` (`0026_feedback`), in the export and the deletion. The privacy notice lists feedback under what JAP stores; `TERMS_VERSION` not raised. No email alerts |

@@ -116,7 +116,10 @@ all in one place with enough context to act on it. Opened by Aditya on 30 Nov 20
 Feedback page. No email alerts, by Aditya's choice. Added by Aditya on 30 Nov 2026 (decision
 41): the first-time setup walkthrough on Jobs (UI-2), so the testers who arrive get to their
 first search, in its own PR. Added by Aditya on 1 Dec 2026 (decision 42): three more job sites,
-Workable, SmartRecruiters and Recruitee, on for every account (JOBS-9, v0.33.0).
-Delivers: FB-1, FB-2, FB-3, FB-4, UI-2, JOBS-9
+Workable, SmartRecruiters and Recruitee, on for every account (JOBS-9, v0.33.0). Added by
+Aditya on 1 Dec 2026 (decision 43): security codes through a code domain, because the GoDaddy
+mailbox bounces every per-account plus-address (TEN-9, v0.34.0, built; on live it waits for a
+separate code domain, and codes are typed in by hand until then).
+Delivers: FB-1, FB-2, FB-3, FB-4, UI-2, JOBS-9, TEN-9
 Exit test: every requirement it delivers Proved, v0.31.0 deployed on live, a tester's entry from
 the button and from a pop-up read on the live Feedback page with its trace, and Aditya agrees.

@@ -4,7 +4,7 @@
 Aditya on 30 Nov 2026 with 6b and 5b on hold (decision 40). Phase 7 (any AI provider) closed on
 30 Nov 2026 (decision 39). Phase 6
 was split on 29 Nov 2026: 6a (live, invite-only) is done, 6b (1.0.0) waits (decision 35).
-Dev (local) runs `main`. Prod (live) runs **v0.32.0** at https://jappilot.tutorial.monster
+Dev (local) runs `main`. Prod (live) runs **v0.33.0** at https://jappilot.tutorial.monster
 (released 27 Nov 2026, on Aditya's ARM VM beside the private JAP, decisions 31 and 32). Update this page whenever something merges, is released, or is found broken.
 
 v0.24.0 (PR 6, `launch`) brought encrypted backups (IDEA-11: `JAP_BACKUP_AGE_RECIPIENT` pipes
@@ -30,8 +30,30 @@ v0.25.1 (PR 21) fixed JAP-2: a spent OpenRouter key stops the work instead of be
 
 Every session updates this before it stops: branch, done, half done, next step, blockers.
 
-**Phase 8, v0.33.0, JOBS-9: three more job sites** (branch `claude/project-thread-gefriu`, PR
-open, not merged or deployed). Added to Phase 8 by Aditya on 1 Dec 2026 (decision 42): Workable,
+**Phase 8, v0.34.0, TEN-9: security codes through a code domain** (PR 44, merged; not
+deployed, live is on v0.33.0). **On hold by Aditya's choice (1 Dec 2026): codes are typed in by
+hand for now.** The plan was a subdomain, `codes.tutorial.monster`, but Cloudflare adds a
+subdomain to Email Routing only after the apex is onboarded, and that fails while GoDaddy's MX
+records are there; deleting them would stop `jap-admin@` mail. The way forward when picked up
+is a separate cheap domain on Cloudflare (operations.md). The `jap-code-mail` Worker was
+created in Cloudflare with its two settings; no Email Routing was turned on. Live's Settings
+(v0.33.0 and v0.34.0 without `JAP_CODE_DOMAIN`) still offers `jap-admin+<token>@` addresses,
+which bounce. Added to Phase 8 by Aditya on 1
+Dec 2026 (decision 43). Found on live: the GoDaddy mailbox bounces `jap-admin+<token>@`, so
+every account's code address from Settings was a dead end (Aditya sent a test from Gmail; it
+never arrived). Built: `JAP_CODE_DOMAIN`, so the address is `jap+<token>@<code domain>`; the
+Cloudflare Email Worker in `infra/cloudflare/` that posts each message as it arrived to
+`/api/inbound/email`, which now takes `raw` and parses it; Gmail's forwarding confirmation kept
+on `app_user` (`0029_forward_confirm`) and shown on that account's Settings with a Done button;
+the mailbox is not polled for a token on a code domain. Proved by `test_code_routes.py`; the
+Worker was run once under Node against a stand-in `fetch`, never on Cloudflare. The Settings
+card was built and type-checked but not looked at in a browser. Next, when picked up: a code
+domain, Cloudflare set up for it, `JAP_CODE_DOMAIN` in `.env.live` (leave it unset until
+then: a domain with no routing makes every address a dead end), back up and deploy, then a
+real Gmail forward and a real Greenhouse code.
+
+**Phase 8, v0.33.0, JOBS-9: three more job sites** (PR 41, merged; deployed on live 1 Dec 2026
+after an encrypted backup, `alembic current` is `0028_more_ats`). Added to Phase 8 by Aditya on 1 Dec 2026 (decision 42): Workable,
 SmartRecruiters and Recruitee join Greenhouse, Lever and Ashby, on for every account. One reader
 each in `backend/sources/`, `<one label>.recruitee.com` on the allowed list, Recruitee salary
 copied like Ashby's, three values added to the `ats` type (`0028_more_ats`), and the screens
@@ -39,8 +61,10 @@ list all six. Proved by `test_sources.py` and `test_hosting.py` against payloads
 public documentation: the sandbox could not reach the three sites, so **no feed was read live
 and nothing was applied to on them**. The four `test_cover_letter.py` tests that need Chromium
 could not run in this sandbox (the browser download was blocked); nothing they cover changed.
-Next: on a stack with internet, `make start`, follow one real company on each of the three and
-run a search; then run the form check (Settings) on one job from each before anyone applies.
+On live, health, the migration and the served version were checked; no Workable,
+SmartRecruiters or Recruitee board has been followed there yet. Next: follow one real company on
+each of the three on live and run a search; then run the form check (Settings) on one job from
+each before anyone applies.
 The privacy notice now names the six sites as where an application goes; `TERMS_VERSION` was not
 raised, because the kind of recipient (the employer, through its job board) did not change.
 
@@ -89,9 +113,9 @@ with a paper-plane icon, each signed-in screen names itself in the tab with the 
 jobs that need you, and a shared link previews with a picture. The sidebar
 still shows the old `JAP` mark: bringing it in line is a small follow-up if Aditya wants it.
 
-**Live is released.** v0.32.0 runs at https://jappilot.tutorial.monster (decision 32) on the ARM VM
+**Live is released.** v0.33.0 runs at https://jappilot.tutorial.monster (decision 32) on the ARM VM
 beside the private JAP, as Docker project `public-jap-live`, first deployed 27 Nov 2026 (v0.25.3)
-updated to v0.26.0 and v0.30.0 on 29 Nov 2026, and v0.30.1, v0.31.0 and v0.32.0 on 30 Nov 2026. Every service
+updated to v0.26.0 and v0.30.0 on 29 Nov 2026, v0.30.1, v0.31.0 and v0.32.0 on 30 Nov 2026, and v0.33.0 on 1 Dec 2026. Every service
 is healthy, the tunnel is connected, Caddy sends the CSP and HSTS headers, the admin account
 exists and sign-up is paused (checked from outside). The first deploy and the rehearsal before
 it are in [operations.md](structure/operations.md).
@@ -104,7 +128,7 @@ run by an agent inside a live window (decision 33). **Live's mailbox** is
 shared with the private JAP: `make email-test` and `make code-mail-check` passed on 1 Dec and
 the test email arrived. GoDaddy **refuses plus-addresses** (`jap-admin+test@` bounced), so the
 per-account code address in Settings cannot receive mail on this mailbox: until automatic
-codes come through a Cloudflare-routed subdomain (its own thread), a tester types a security
+codes come through a separate code domain on Cloudflare (TEN-9; it cannot be a subdomain of the GoDaddy domain), a tester types a security
 code into JAP by hand. Next: invite the first people (stages 4 and 5). The rehearsal stack `jap-rehearsal` still runs
 on the VM and can be taken down.
 
@@ -124,7 +148,7 @@ has **never** been exercised end to end, as recorded in the PRs:
 | Content-Security-Policy from Caddy in a real browser | Never checked (sign-up page with Turnstile is the one to check) |
 | Google sign-in against Google | Never: no OAuth client yet, tested against a stand-in |
 | Razorpay checkout and webhook against Razorpay | Never: tested with Razorpay replaced in memory |
-| A real mailbox forward of a Greenhouse code; an inbound-email provider | Never |
+| A real mailbox forward of a Greenhouse code; an inbound-email provider | Never. The plus-address forward was tried on live on 1 Dec 2026 and bounced at GoDaddy, which is what TEN-9 answers; the code domain and its Worker are not yet set up |
 | `make capacity` on real applications | Only the empty case |
 | The Phase 4 screens in a browser | Not looked at (JAP-7) |
 | Restoring a backup | Drilled on the v0.25.2 rehearsal stack (31 tables identical) and on live (29 Nov 2026) |

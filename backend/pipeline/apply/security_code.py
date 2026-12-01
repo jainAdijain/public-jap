@@ -16,7 +16,9 @@ Three ways a code arrives, and the form takes whichever comes first (waiter):
 
 - the mailbox, matched by recipient (above);
 - an inbound-email service that posts the mail to JAP and names the recipient, for
-  providers whose forward drops the original To (api/inbound.py);
+  providers whose forward drops the original To, or a mailbox that refuses plus-addresses
+  (api/inbound.py). With JAP_CODE_DOMAIN set this is the only mail route (TEN-9): Cloudflare
+  Email Routing takes jap+<token>@<code domain> and its Worker posts each message to JAP;
 - the person reading the code and typing it in, which always works and is the only route
   on a stack with no mailbox (application.security_code).
 
@@ -57,7 +59,9 @@ class MailboxError(Exception):
     """The mailbox could not be reached or logged in to."""
 
 
-def _text(msg: Message) -> str:
+def text_of(msg: Message, keep_tags: bool = False) -> str:
+    """The readable text of an email, plain and HTML parts together, tags taken out unless
+    keep_tags (a link may be only in an href)."""
     parts: list[str] = []
     for part in msg.walk() if msg.is_multipart() else [msg]:
         if part.get_content_type() not in ("text/plain", "text/html"):
@@ -66,7 +70,7 @@ def _text(msg: Message) -> str:
         if not isinstance(payload, bytes):
             continue
         text = payload.decode(part.get_content_charset() or "utf-8", "replace")
-        if part.get_content_type() == "text/html":
+        if part.get_content_type() == "text/html" and not keep_tags:
             text = re.sub(r"<[^>]+>", " ", text)
         parts.append(text)
     return " ".join(" ".join(parts).split())
@@ -100,12 +104,49 @@ def new_token() -> str:
     return secrets.token_hex(8)
 
 
+def code_domain() -> str | None:
+    """The domain an inbound-email service takes code mail for (TEN-9), or None. Only
+    counted with the inbound secret too: without it the route is off and nothing posted
+    would ever arrive, so the address would be a dead end."""
+    s = get_settings()
+    domain = s.jap_code_domain.strip().lower()
+    return domain if domain and s.jap_inbound_secret else None
+
+
 def address_for(token: str) -> str | None:
     """The forwarding address an account's mail filter should send codes to, or None on a
-    stack with no mailbox. The token still stands: an inbound-email service delivers to
-    its own domain (api/inbound.py) and only the token has to match."""
+    stack with nowhere to send them. On the code domain when there is one (TEN-9), since a
+    mailbox such as GoDaddy's bounces plus-addresses; otherwise a plus-address on the
+    mailbox. The token is what is matched either way."""
+    domain = code_domain()
+    if domain:
+        return f"jap+{token}@{domain}"
     name, _, domain = get_settings().email_from.partition("@")
     return f"{name}+{token}@{domain}" if domain else None
+
+
+# Gmail will not forward to an address until that address proves it receives mail: it sends a
+# confirmation code and a link there first. On the code domain nobody can read that email,
+# so JAP picks it out and shows it to the account it was addressed to (TEN-9). Only Google's
+# own link is ever taken, so a stranger who learnt a token cannot put a link of theirs on
+# somebody's Settings.
+FORWARD_SENDER = re.compile(r"forwarding-noreply@google\.com", re.I)
+FORWARD_SUBJECT = re.compile(r"forwarding confirmation", re.I)
+FORWARD_CODE = re.compile(r"confirmation code:?\s*(\d{6,12})\b", re.I)
+FORWARD_LINK = re.compile(r"https://mail(?:-settings)?\.google\.com/mail/[^\s<>\"')\]]+")
+
+
+def forwarding_confirmation(
+    sender: str, subject: str, text: str
+) -> tuple[str | None, str | None] | None:
+    """(code, link) when this is Gmail asking to confirm a forwarding address, else None.
+    Either half may be missing; the email is still recognised, so it is never mistaken for
+    a job site's code."""
+    if not (FORWARD_SENDER.search(sender) or FORWARD_SUBJECT.search(subject)):
+        return None
+    code = FORWARD_CODE.search(text) or re.search(r"\(#(\d{6,12})\)", subject)
+    link = FORWARD_LINK.search(text)
+    return (code.group(1) if code else None, link.group(0) if link else None)
 
 
 def _for_token(msg: Message, token: str | None) -> bool:
@@ -161,7 +202,7 @@ def fetch_code(site: str, since: datetime, length: int, token: str | None = None
                 continue
             if not _for_token(msg, token):
                 continue  # somebody else's code, waiting at the same moment
-            code = code_in(_text(msg), length)
+            code = code_in(text_of(msg), length)
             if code:
                 return code
         return None
