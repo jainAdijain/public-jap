@@ -1,8 +1,8 @@
 # JAP: Job Application Pipeline
 
-**Version 0.32.0 (first-time setup), 30 Nov 2026.**
+**Version 0.33.0 (more job sites), 1 Dec 2026.**
 
-JAP watches the public job boards of the companies you pick (Greenhouse, Lever and Ashby),
+JAP watches the public job boards of the companies you pick (Greenhouse, Lever, Ashby, Workable, SmartRecruiters and Recruitee),
 lists the jobs that match your profile, and prepares or submits applications for you to review.
 Anyone can create an account, and each account has its own private workspace: profile,
 resume, companies, answers, searches and applications (see
@@ -274,8 +274,27 @@ posting uses no user's details at all: its text is redacted generically.
 
 ## Fetching jobs
 
-Add companies under **Companies to follow** in Job preferences by pasting their Greenhouse,
-Lever or Ashby board URL (or typing the name), then press **Find new jobs** on Jobs. Each board is one `fetch-board` run
+Add companies under **Companies to follow** in Job preferences by pasting their board URL (or
+typing the name), then press **Find new jobs** on Jobs. Every account can follow a company on any
+of the six job sites JAP reads; there is nothing to switch on per site:
+
+| Site | Paste a link like | Read from |
+| --- | --- | --- |
+| Greenhouse | `boards.greenhouse.io/<board>` or `job-boards.greenhouse.io/<board>` | `boards-api.greenhouse.io` |
+| Lever | `jobs.lever.co/<board>` | `api.lever.co` |
+| Ashby | `jobs.ashbyhq.com/<board>` | `api.ashbyhq.com` (with salary) |
+| Workable | `apply.workable.com/<board>` | the public jobs widget at `apply.workable.com` |
+| SmartRecruiters | `jobs.smartrecruiters.com/<CompanyId>` | the public Posting API at `api.smartrecruiters.com` |
+| Recruitee | `<board>.recruitee.com` | `<board>.recruitee.com/api/offers/` (with salary when shown) |
+
+A typed name is tried on each site in turn. SmartRecruiters company ids keep their capitals
+(`BoschGroup`), so paste the link for those. SmartRecruiters answers an unknown company with an
+empty list rather than "not found", so a SmartRecruiters company with nothing open cannot be
+added until it posts a job; JAP reads its first 500 postings, one extra request each for the
+description. A Recruitee company that shows its jobs on its own domain is added by its
+`recruitee.com` address. Workable, SmartRecruiters and Recruitee were added in 0.33.0 from their
+public documentation and had not been read live when it shipped; the weekly form check (Settings)
+covers them once someone follows one. Each board is one `fetch-board` run
 in Inngest, throttled to one request a second per ATS. Job descriptions are read by the
 extract model once per description: a re-run with unchanged postings costs nothing. The
 first run on a big board (some list 700+ jobs) makes one model call per job, so start with a
@@ -925,6 +944,7 @@ AGENTS.md           the rules for coding agents; CLAUDE.md, .devin/, .claude/, .
 
 | Version | Date | Changes |
 | --- | --- | --- |
+| 0.33.0 | 1 Dec 2026 | Phase 8 (JOBS-9, decision 42). **Three more job sites, for everyone**: Workable (`apply.workable.com/<board>`), SmartRecruiters (`jobs.smartrecruiters.com/<CompanyId>`) and Recruitee (`<board>.recruitee.com`) join Greenhouse, Lever and Ashby. Paste a company's link or type its name, as before; every account can follow companies on all six, with nothing to switch on. Each has its own reader in `backend/sources/`, the allowed list now takes `<one label>.recruitee.com` and nothing deeper, Recruitee salary is copied like Ashby's, and the `ats` type gains the three values (`0028_more_ats`). Applying uses the same form reader as the other sites; none of the three has been read or applied to live yet |
 | 0.32.0 | 30 Nov 2026 | Phase 8 (UI-2, decision 41). **First-time setup**: a new account, or an existing one with no resume and no company yet, gets a "Set up your job search" card on Jobs: upload a resume, check its skills, add job titles and locations, follow a company, then save and wait for the first search. Each step opens its screen with the section lit up and a Back to setup bar, and ticks itself off from what the account has done; done or skipped is kept on the account (`0027_setup`). The "first company" question waits while the card shows and becomes "Was setting up clear?" when it is finished |
 | 0.31.0 | 30 Nov 2026 | Phase 8 (FB-1 to FB-4, decision 40). **Tester feedback**: a Send feedback button in the sidebar on every screen; one short question after a first company followed, a first AI draft and a first application sent, each asked once and only at a calm moment (nothing open, nothing being typed, no search running), at most one a day; the "would you recommend JAP?" check-in from an account's first week (weekly for a month, then monthly). The admin's new **Feedback** screen lists every entry with the account, screen, version, the trace of screens, presses and changing API calls just before (no typed text, no ids, scrubbed again on the server) and the request ids of that account's own recent errors, marks each read or done, and shows the check-in's weekly score. New private table `feedback` (`0026_feedback`), in the export and the deletion. The privacy notice lists feedback under what JAP stores; `TERMS_VERSION` not raised. No email alerts |
 | 0.30.1 | 29 Nov 2026 | Fix (JAP-8): `make backup` now makes its dump inside the app container with the daily backup's own code, so on live it writes to `data-live/backups` (which the container owns) and is encrypted like the daily ones. Before, it ran `pg_dump` from the host, was refused at that root-owned folder, and would have written a clear dump anywhere else |

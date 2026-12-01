@@ -4,13 +4,16 @@ Adding a source means adding one module and one entry in ADAPTERS.
 """
 
 from schemas.job import ATS
-from sources import ashby, greenhouse, lever
+from sources import ashby, greenhouse, lever, recruitee, smartrecruiters, workable
 from sources.base import Adapter, BoardInfo, BoardNotFound, SourceChanged, SourceUnavailable
 
 ADAPTERS: dict[ATS, Adapter] = {
     ATS.greenhouse: greenhouse.ADAPTER,
     ATS.lever: lever.ADAPTER,
     ATS.ashby: ashby.ADAPTER,
+    ATS.workable: workable.ADAPTER,
+    ATS.smartrecruiters: smartrecruiters.ADAPTER,
+    ATS.recruitee: recruitee.ADAPTER,
 }
 
 __all__ = [

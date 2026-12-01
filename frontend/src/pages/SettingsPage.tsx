@@ -1,7 +1,7 @@
 import { useEffect, useState, type InputHTMLAttributes, type ReactNode } from 'react'
 
 import { admin, api, billing, type Account, type Accounts, type AiRuleIn, type AiRules, type ApiKey, type Billing, type AiProvider, type KeyTest, type OwnModel, type OwnModels, type Capacity, type CodeAddress, type Run, type Status, type Switches } from '../api/client'
-import { atsLabel, errorText, money, planWords, STARTED_BY, when } from '../format'
+import { ATS_LIST, atsLabel, errorText, money, planWords, STARTED_BY, when } from '../format'
 import { useApp } from '../appContext'
 import { useAuth } from '../authContext'
 import AccountSection from './AccountSection'
@@ -219,7 +219,7 @@ function SystemStatus() {
           <span className="hd muted">
             {!checks || checks.size === 0
               ? 'Weekly, Mondays 07:00. Not run yet.'
-              : (['greenhouse', 'lever', 'ashby'] as const)
+              : ATS_LIST.map((a) => a.key)
                   .map((a) => {
                     const c = checks.get(a)
                     return c ? `${atsLabel(a)} ${c.ok ? `OK (${c.fields} fields)` : `failed: ${c.error ?? 'unknown'}`}` : `${atsLabel(a)} not checked`

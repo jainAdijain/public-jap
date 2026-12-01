@@ -75,6 +75,7 @@ live in `backend/tests/`.
 | JOBS-6 Daily search in each account's zone | `backend/functions/triggers.py` | `test_triggers.py::test_the_daily_search_goes_by_each_accounts_own_zone` | Proved |
 | JOBS-7 One search per account, side by side | `backend/functions/run_pipeline.py` | `test_triggers.py::test_a_queued_run_waits_for_that_users_own`, `test_triggers.py::test_another_users_search_does_not_hold_mine_up` | Proved |
 | JOBS-8 A fresh board is reused | `backend/pipeline/ingest.py` | `test_ingest.py::test_a_board_someone_just_fetched_is_not_fetched_again`, `test_ingest.py::test_a_first_fetch_and_a_failed_one_are_never_fresh` | Proved |
+| JOBS-9 Workable, SmartRecruiters and Recruitee for everyone | `backend/sources/workable.py`, `backend/sources/smartrecruiters.py`, `backend/sources/recruitee.py`, `backend/sources/detect.py`, `0028_more_ats` | `test_sources.py::test_workable_maps_direct_fields`, `test_sources.py::test_smartrecruiters_reads_each_posting_for_its_description`, `test_sources.py::test_smartrecruiters_empty_answer_is_no_board`, `test_sources.py::test_recruitee_maps_direct_fields_and_salary`, `test_sources.py::test_detect_name_finds_the_new_job_sites`, `test_hosting.py::test_a_board_cannot_send_jap_anywhere_else` | Proved |
 
 ## Applying
 

@@ -9,8 +9,13 @@ This page is the behaviour in one place, with where it lives.
 
 ## 1. Following companies and fetching boards
 
-- A user adds a company by pasting its Greenhouse, Lever or Ashby board URL or typing its name
-  (`backend/sources/detect.py`). Following is a `board_follow` row; the board itself
+- A user adds a company by pasting its Greenhouse, Lever, Ashby, Workable, SmartRecruiters or Recruitee board URL or typing
+  its name (`backend/sources/detect.py`). Every account can use all six; there is no per-site
+  switch. Each site is one module in `backend/sources/` (JOBS-9): Workable reads the public jobs
+  widget, SmartRecruiters the public Posting API (paged, one more request per posting for its
+  description, the first 500 postings, and an empty answer counts as no board because that API
+  never says 404), Recruitee `<board>.recruitee.com/api/offers/`. The allowed list in
+  `sources/base.py` takes a Recruitee board as exactly one label in front of `recruitee.com`. Following is a `board_follow` row; the board itself
   (`watched_board`) is shared. The plan caps how many a user follows.
 - `fetch-board` reads a whole board, throttled to one request a second per ATS, refusing any
   address that is not an ATS on every redirect hop. A board fetched within

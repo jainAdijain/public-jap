@@ -4,7 +4,14 @@ export const ATS_LIST: { key: Ats; label: string; example: string }[] = [
   { key: 'greenhouse', label: 'Greenhouse', example: 'boards.greenhouse.io/<board>' },
   { key: 'lever', label: 'Lever', example: 'jobs.lever.co/<board>' },
   { key: 'ashby', label: 'Ashby', example: 'jobs.ashbyhq.com/<board>' },
+  { key: 'workable', label: 'Workable', example: 'apply.workable.com/<board>' },
+  { key: 'smartrecruiters', label: 'SmartRecruiters', example: 'jobs.smartrecruiters.com/<board>' },
+  { key: 'recruitee', label: 'Recruitee', example: '<board>.recruitee.com' },
 ]
+
+/** "Greenhouse, Lever, ... and Recruitee": every job site JAP reads, for the screens that list them. */
+export const atsNames = (last = 'and') =>
+  `${ATS_LIST.slice(0, -1).map((a) => a.label).join(', ')} ${last} ${ATS_LIST[ATS_LIST.length - 1].label}`
 
 export const atsLabel = (ats: Ats | string) => ATS_LIST.find((a) => a.key === ats)?.label ?? ats
 

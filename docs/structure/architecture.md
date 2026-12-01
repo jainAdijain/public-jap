@@ -13,7 +13,7 @@ flowchart LR
   worker --> db
   worker --> ollama[Ollama embeddings]
   worker -- "llm/client.py only" --> openrouter[OpenRouter]
-  worker --> boards[Greenhouse, Lever, Ashby]
+  worker --> boards[Greenhouse, Lever, Ashby, Workable, SmartRecruiters, Recruitee]
   worker --> mail[SMTP / IMAP mailbox]
   app -- "redirect" --> razorpay[Razorpay checkout]
   razorpay -- "signed webhook" --> app
@@ -49,7 +49,7 @@ API. More workers is a replica count.
 | --- | --- | --- |
 | OpenRouter | every model call on JAP's key (extract model `JAP_MODEL_EXTRACT`, writer model `JAP_MODEL_WRITE`), and an account's own OpenRouter key | `backend/llm/client.py` only |
 | Other AI providers | an account's own key for OpenAI, Anthropic, Gemini, xAI, or what the admin adds (`JAP_AI_PROVIDERS`) | `backend/llm/client.py` only; addresses in `backend/llm/providers.py` |
-| Greenhouse, Lever, Ashby public boards | reading jobs, filling and submitting forms | `backend/sources/`, `backend/pipeline/apply/` |
+| Greenhouse, Lever, Ashby, Workable, SmartRecruiters, Recruitee public boards | reading jobs, filling and submitting forms | `backend/sources/`, `backend/pipeline/apply/` |
 | SMTP / IMAP mailbox | Applied emails, alerts, reset and verify links; reading Greenhouse security codes | `backend/pipeline/notify.py`, `pipeline/apply/security_code.py` |
 | Razorpay | Plus subscriptions (hosted checkout + signed webhook) | `backend/billing/` |
 | Google OIDC | Sign in with Google (optional) | `backend/auth/oidc.py` |
@@ -69,7 +69,7 @@ backend/
                      rate limits, Turnstile, the CLI behind make set-password etc.
   database/          models.py, session.py, tenant.py (who a session is), migrations/ (Alembic,
                      0001 to 0027 on main)
-  sources/           Greenhouse, Lever, Ashby readers and board detection
+  sources/           one reader per job site (six) and board detection
   pipeline/          the business logic: ingest, canonical, dedup, enrich, matching, runs,
                      apply/ (form reader, fields, answers, flow, security_code), cover_letter,
                      limits, notify, backup, erasure, retention, unfollow, storage, workspace,

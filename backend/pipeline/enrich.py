@@ -1,8 +1,8 @@
 """Filling what the ATS did not give (I3, I4): model extraction and the dedup embedding.
 
-Fields the ATS states directly (Ashby salary, Lever and Ashby workplace type) are copied
-and never sent for extraction. The rest is extracted once per description: a posting whose
-extracted_hash equals its description_hash is skipped, so an unchanged posting costs
+Fields the ATS states directly (Ashby and Recruitee salary, Lever and Ashby workplace type)
+are copied and never sent for extraction. The rest is extracted once per description: a
+posting whose extracted_hash equals its description_hash is skipped, so an unchanged posting costs
 nothing on the next run. The embedding is cached the same way and costs nothing anyway
 (Ollama on the Mac).
 
@@ -28,19 +28,20 @@ from llm.redact import Sensitive
 from pipeline.resume import normalize_skills, skill_aliases
 from pipeline.runs import in_scope, role_matcher
 from schemas.extract import FIELDS, Extracted, from_output, output_model
-from sources import ashby
+from sources import ashby, recruitee
 
 MAX_JD_CHARS = 12_000  # about 3,000 tokens; longer descriptions are cut, which caps cost
 EMBED_CHARS = 6_000  # nomic-embed-text reads 2,048 tokens by default in Ollama
+SALARY = {"ashby": ashby.salary, "recruitee": recruitee.salary}  # the ATS that state pay
 WORKPLACE = {"remote": "remote", "hybrid": "hybrid", "onsite": "onsite", "on-site": "onsite"}
 
 
 def direct_fields(source: str, raw: dict[str, Any]) -> dict[str, Any]:
     out: dict[str, Any] = {}
-    if source == "ashby":
-        salary = ashby.salary(raw)
-        if salary is not None:
-            out["salary"] = salary.model_dump()
+    read_salary = SALARY.get(source)
+    salary = read_salary(raw) if read_salary else None
+    if salary is not None:
+        out["salary"] = salary.model_dump()
     if source in ("ashby", "lever"):
         mode = WORKPLACE.get(str(raw.get("workplaceType") or "").lower())
         if mode:

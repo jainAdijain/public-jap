@@ -3,7 +3,7 @@
 ## What public-jap is
 
 JAP (Job Application Pipeline) watches the public job boards of companies a person follows
-(Greenhouse, Lever and Ashby), lists the jobs that fit their profile, and prepares or submits
+(Greenhouse, Lever, Ashby, Workable, SmartRecruiters and Recruitee), lists the jobs that fit their profile, and prepares or submits
 applications for them to review.
 
 JAP began as a personal, single-user tool on one Mac. **public-jap is the fork that turns it
@@ -57,5 +57,6 @@ The full list, with the reasons, is in `AGENTS.md` (Rules that must not be broke
 
 - Submitting from the user's own browser (IDEA-22), an outbound address per user (IDEA-18,
   seam only), invites (IDEA-9). Each waits on evidence that it is needed.
-- Job sites other than Greenhouse, Lever and Ashby.
+- Job sites other than Greenhouse, Lever, Ashby, Workable, SmartRecruiters and Recruitee (JOBS-9 added the last three, decision 42). Workday is not
+  among them: it has no public jobs feed and every company asks for an account to apply.
 - Selling outside India: no merchant of record chosen yet (IDEA-21).

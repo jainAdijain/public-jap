@@ -77,6 +77,87 @@ ASHBY_JOB: dict[str, Any] = {
 }  # fmt: skip
 
 
+# Workable, SmartRecruiters and Recruitee (JOBS-9) are shaped from their public documentation
+# and were not checked against the live sites: the build sandbox could not reach them.
+WORKABLE_JOB: dict[str, Any] = {
+    "title": "Senior Backend Engineer",
+    "shortcode": "A1B2C3D4E5",
+    "code": "ENG-42",
+    "employment_type": "Full-time",
+    "telecommuting": True,
+    "department": "Engineering",
+    "url": "https://apply.workable.com/acme/j/A1B2C3D4E5/",
+    "shortlink": "https://apply.workable.com/j/A1B2C3D4E5",
+    "application_url": "https://apply.workable.com/acme/j/A1B2C3D4E5/apply/",
+    "published_on": "2026-11-20",
+    "created_at": "2026-11-19",
+    "country": "India",
+    "city": "Bengaluru",
+    "state": "Karnataka",
+    "locations": [{"country": "India", "countryCode": "IN", "city": "Bengaluru",
+                   "region": "Karnataka", "hidden": False}],
+    "description": "<p>Build the payments API in Python and Postgres.</p>",
+    "requirements": "<ul><li>5 years of Python</li></ul>",
+    "benefits": "<p>Health cover.</p>",
+}  # fmt: skip
+SMARTRECRUITERS_JOB: dict[str, Any] = {
+    "id": "744000012345678",
+    "name": "Data Engineer ",
+    "uuid": "5f0c3f9e-0000-4000-8000-000000000001",
+    "refNumber": "REF-981",
+    "company": {"identifier": "BoschGroup", "name": "Bosch Group"},
+    "releasedDate": "2026-11-18T09:30:00.000Z",
+    "location": {"city": "Pune", "region": "MH", "country": "in", "remote": False,
+                 "fullLocation": "Pune, MH, India"},
+    "department": {"id": "123", "label": "Data"},
+    "typeOfEmployment": {"id": "permanent", "label": "Full-time"},
+}  # fmt: skip
+SMARTRECRUITERS_DETAIL: dict[str, Any] = {
+    "postingUrl": "https://jobs.smartrecruiters.com/BoschGroup/744000012345678-data-engineer",
+    "applyUrl": "https://jobs.smartrecruiters.com/oneclick-ui/company/BoschGroup/publication/x",
+    "jobAd": {
+        "sections": {
+            "companyDescription": {"title": "Company Description", "text": "<p>Bosch.</p>"},
+            "jobDescription": {"title": "Job Description", "text": "<p>Spark pipelines.</p>"},
+            "qualifications": {"title": "Qualifications", "text": "<p>Scala or Python.</p>"},
+            "additionalInformation": {"title": "Additional Information", "text": ""},
+        }
+    },
+}
+RECRUITEE_JOB: dict[str, Any] = {
+    "id": 1980123,
+    "slug": "frontend-engineer",
+    "title": "Frontend Engineer",
+    "company_name": "Acme BV",
+    "department": "Product",
+    "employment_type_code": "fulltime_permanent",
+    "location": "Amsterdam, Netherlands",
+    "city": "Amsterdam",
+    "country": "Netherlands",
+    "remote": True,
+    "published_at": "2026-11-21 08:00:00 UTC",
+    "created_at": "2026-11-20 16:12:44 UTC",
+    "careers_url": "https://acme.recruitee.com/o/frontend-engineer",
+    "careers_apply_url": "https://acme.recruitee.com/o/frontend-engineer/c/new",
+    "description": "<p>React and TypeScript.</p>",
+    "requirements": "<p>3 years of React.</p>",
+    "salary": {"min": "60000", "max": "75000", "currency": "EUR", "period": "year"},
+}
+
+
+def workable(*jobs: dict[str, Any], name: str = "Acme") -> dict[str, Any]:
+    return {"name": name, "description": "<p>About Acme</p>", "jobs": list(jobs)}
+
+
+def smartrecruiters(*jobs: dict[str, Any], total: int | None = None) -> dict[str, Any]:
+    count = len(jobs) if total is None else total
+    return {"offset": 0, "limit": 100, "totalFound": count, "content": list(jobs)}
+
+
+def recruitee(*jobs: dict[str, Any]) -> dict[str, Any]:
+    return {"offers": list(jobs)}
+
+
 def greenhouse(*jobs: dict[str, Any]) -> dict[str, Any]:
     return {"jobs": list(jobs), "meta": {"total": len(jobs)}}
 

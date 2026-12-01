@@ -26,6 +26,7 @@ import {
   OPERATOR,
   PLACEHOLDER,
 } from '../legal'
+import { atsNames } from '../format'
 
 function Para({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -203,7 +204,7 @@ function Privacy() {
           </thead>
           <tbody>
             <tr>
-              <td>The employer you apply to, through their job board (Greenhouse, Lever or Ashby)</td>
+              <td>The employer you apply to, through their job board ({atsNames('or')})</td>
               <td>Your application: name, contact details, resume, answers and cover letter</td>
             </tr>
             <tr>
