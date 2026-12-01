@@ -94,6 +94,12 @@ a job is prepared in Review mode whatever the profile says (APPLY-8,
 **Limits** are in [plans-and-limits.md](plans-and-limits.md): daily cap, gaps per account and
 per ATS, service-wide ceiling, browsers at once, Pause sending.
 
+**Which sites.** The same form reader fills applications on all six sites; nothing in the apply
+path is per site except the Greenhouse security code (section 6). Workable, SmartRecruiters and
+Recruitee (JOBS-9) had not been applied to on live when they shipped: the weekly `form-check`
+reads one of their forms once someone follows a company there, and their submissions are counted
+per ATS like the first three.
+
 ## 6. Greenhouse security codes (A5, IDEA-16)
 
 Greenhouse may email an 8-character code before taking an application. Three routes, the form

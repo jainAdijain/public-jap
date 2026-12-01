@@ -55,7 +55,7 @@ A version tag is the release.
 5. **Rollback** is the same command with the previous tag; restore a dump too if a migration
    changed data.
 
-**No tag has been pushed yet**, so steps 2 and 4 have never run ([state.md](../state.md)).
+Every release since v0.25.3 has gone out this way; [state.md](../state.md) says which tag live runs.
 
 ### First-time server setup
 

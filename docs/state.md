@@ -4,7 +4,7 @@
 Aditya on 30 Nov 2026 with 6b and 5b on hold (decision 40). Phase 7 (any AI provider) closed on
 30 Nov 2026 (decision 39). Phase 6
 was split on 29 Nov 2026: 6a (live, invite-only) is done, 6b (1.0.0) waits (decision 35).
-Dev (local) runs `main`. Prod (live) runs **v0.32.0** at https://jappilot.tutorial.monster
+Dev (local) runs `main`. Prod (live) runs **v0.33.0** at https://jappilot.tutorial.monster
 (released 27 Nov 2026, on Aditya's ARM VM beside the private JAP, decisions 31 and 32). Update this page whenever something merges, is released, or is found broken.
 
 v0.24.0 (PR 6, `launch`) brought encrypted backups (IDEA-11: `JAP_BACKUP_AGE_RECIPIENT` pipes
@@ -52,8 +52,8 @@ domain, Cloudflare set up for it, `JAP_CODE_DOMAIN` in `.env.live` (leave it uns
 then: a domain with no routing makes every address a dead end), back up and deploy, then a
 real Gmail forward and a real Greenhouse code.
 
-**Phase 8, v0.33.0, JOBS-9: three more job sites** (branch `claude/project-thread-gefriu`, PR
-open, not merged or deployed). Added to Phase 8 by Aditya on 1 Dec 2026 (decision 42): Workable,
+**Phase 8, v0.33.0, JOBS-9: three more job sites** (PR 41, merged; deployed on live 1 Dec 2026
+after an encrypted backup, `alembic current` is `0028_more_ats`). Added to Phase 8 by Aditya on 1 Dec 2026 (decision 42): Workable,
 SmartRecruiters and Recruitee join Greenhouse, Lever and Ashby, on for every account. One reader
 each in `backend/sources/`, `<one label>.recruitee.com` on the allowed list, Recruitee salary
 copied like Ashby's, three values added to the `ats` type (`0028_more_ats`), and the screens
@@ -61,8 +61,10 @@ list all six. Proved by `test_sources.py` and `test_hosting.py` against payloads
 public documentation: the sandbox could not reach the three sites, so **no feed was read live
 and nothing was applied to on them**. The four `test_cover_letter.py` tests that need Chromium
 could not run in this sandbox (the browser download was blocked); nothing they cover changed.
-Next: on a stack with internet, `make start`, follow one real company on each of the three and
-run a search; then run the form check (Settings) on one job from each before anyone applies.
+On live, health, the migration and the served version were checked; no Workable,
+SmartRecruiters or Recruitee board has been followed there yet. Next: follow one real company on
+each of the three on live and run a search; then run the form check (Settings) on one job from
+each before anyone applies.
 The privacy notice now names the six sites as where an application goes; `TERMS_VERSION` was not
 raised, because the kind of recipient (the employer, through its job board) did not change.
 
@@ -111,9 +113,9 @@ with a paper-plane icon, each signed-in screen names itself in the tab with the 
 jobs that need you, and a shared link previews with a picture. The sidebar
 still shows the old `JAP` mark: bringing it in line is a small follow-up if Aditya wants it.
 
-**Live is released.** v0.32.0 runs at https://jappilot.tutorial.monster (decision 32) on the ARM VM
+**Live is released.** v0.33.0 runs at https://jappilot.tutorial.monster (decision 32) on the ARM VM
 beside the private JAP, as Docker project `public-jap-live`, first deployed 27 Nov 2026 (v0.25.3)
-updated to v0.26.0 and v0.30.0 on 29 Nov 2026, and v0.30.1, v0.31.0 and v0.32.0 on 30 Nov 2026. Every service
+updated to v0.26.0 and v0.30.0 on 29 Nov 2026, v0.30.1, v0.31.0 and v0.32.0 on 30 Nov 2026, and v0.33.0 on 1 Dec 2026. Every service
 is healthy, the tunnel is connected, Caddy sends the CSP and HSTS headers, the admin account
 exists and sign-up is paused (checked from outside). The first deploy and the rehearsal before
 it are in [operations.md](structure/operations.md).
