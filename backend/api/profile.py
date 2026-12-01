@@ -25,6 +25,7 @@ from pipeline.workspace import load_profile
 from schemas.profile import (
     AiSource,
     CodeAddress,
+    ForwardConfirmation,
     MatchPreview,
     Plan,
     ProfileIn,
@@ -112,9 +113,21 @@ async def _code_address(session: AsyncSession, make: bool) -> CodeAddress:
     if make and not user.code_token:
         user.code_token = security_code.new_token()
         await session.commit()
+    on_domain = security_code.code_domain() is not None
+    confirmation = (
+        ForwardConfirmation(
+            code=user.forward_confirm_code,
+            link=user.forward_confirm_link,
+            at=user.forward_confirm_at,
+        )
+        if user.forward_confirm_at is not None
+        else None
+    )
     return CodeAddress(
         address=security_code.address_for(user.code_token) if user.code_token else None,
-        mailbox=bool(get_settings().email_from),
+        mailbox=on_domain or bool(get_settings().email_from),
+        code_domain=on_domain,
+        confirmation=confirmation,
     )
 
 
@@ -128,6 +141,18 @@ async def make_code_address(session: Session) -> CodeAddress:
     """Give this account its own forwarding address, so a code emailed to it is matched
     to them and never to somebody else applying at the same moment."""
     return await _code_address(session, make=True)
+
+
+@router.delete("/code-address/confirmation", response_model=CodeAddress)
+async def clear_forward_confirmation(session: Session) -> CodeAddress:
+    """The person has confirmed the address in Gmail (TEN-9), so the code and link go."""
+    user = await session.get(AppUser, tenant.user_id(session))
+    if user is None:
+        raise ApiError(404, "not_found", "No such account")
+    user.forward_confirm_code = user.forward_confirm_link = None
+    user.forward_confirm_at = None
+    await session.commit()
+    return await _code_address(session, make=False)
 
 
 async def normalized(session: AsyncSession, body: ProfileIn) -> dict[str, object]:

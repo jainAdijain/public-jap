@@ -108,6 +108,28 @@ else can become the first account), `JAP_SECRET_KEY`, the mailbox (`SMTP_*`, `IM
 as wanted Turnstile, Google, `JAP_INBOUND_SECRET`, Razorpay, and
 `JAP_BACKUP_AGE_RECIPIENT`.
 
+### Security codes through a code domain (TEN-9)
+
+For a mailbox that bounces `name+token@` (GoDaddy does), codes arrive on a subdomain Cloudflare
+takes mail for, and the apex domain's mail stays where it is. Once, in Cloudflare:
+
+1. **The Worker.** Workers & Pages, Create, start from Hello World, name it `jap-code-mail`,
+   deploy, then Edit code: replace it with `infra/cloudflare/code-mail-worker.js` and deploy.
+   In its Settings, Variables and Secrets: `JAP_URL` (text, the site's https address) and
+   `JAP_INBOUND_SECRET` (secret, the same value as in `.env.live`).
+2. **The subdomain.** Compute, Email Service, Email Routing, the zone, Settings: add the
+   subdomain under Subdomains (Cloudflare adds its MX and SPF records), and turn on
+   Subaddressing.
+3. **The rule.** Routing Rules, Create routing rule: `jap@<subdomain>`, action Send to a
+   Worker, `jap-code-mail`. A catch-all rule works on the apex only, which is why it is one
+   rule plus Subaddressing.
+
+Then on the server set `JAP_CODE_DOMAIN=<subdomain>` and `JAP_INBOUND_SECRET` in `.env.live`
+and deploy. Each account's Settings shows `jap+<token>@<subdomain>`; adding it in Gmail as a
+forwarding address makes Gmail send a confirmation there, which shows up on that account's
+Settings with Google's link. The Worker's logs (its Observability tab) show only the status JAP
+answered with: 200 taken or kept, 404 an address no account has, 401 a wrong secret.
+
 ## Backups
 
 | Copy | What | Where |

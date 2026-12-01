@@ -87,6 +87,12 @@ class Settings(BaseSettings):
     # The shared secret an inbound-email service sends with a posted message (IDEA-16,
     # api/inbound.py), in the X-JAP-Inbound header. Empty: that route answers 404.
     jap_inbound_secret: str = ""
+    # The domain an inbound-email service takes delivery for (IDEA-16, TEN-9): with it and
+    # the secret above, each account's code address is jap+<token>@<this domain> and its mail
+    # reaches JAP only through /api/inbound/email, never the shared mailbox. A subdomain is
+    # enough, e.g. codes.example.com with Cloudflare Email Routing and the Worker in
+    # infra/cloudflare/. Empty: addresses are plus-addresses on the mailbox, as before.
+    jap_code_domain: str = ""
     # The same mailbox read over IMAP for a security code a job site emails (A5).
     imap_host: str = "imap.secureserver.net"
     imap_port: int = 993

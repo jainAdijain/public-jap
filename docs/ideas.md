@@ -228,6 +228,10 @@ not choosing: every header a forward might keep is read. Worth knowing for later
 this, a non-admin account could not finish a Greenhouse form that asked for a code at all,
 which was a gap in applying and not only a risk of crossing codes.
 
+On live the plus-address route never worked: the GoDaddy mailbox bounces
+`jap-admin+<token>@`. v0.34.0 (TEN-9, decision 43) moves the addresses to a code domain whose
+mail Cloudflare hands to a Worker that posts it to `/api/inbound/email`.
+
 ## IDEA-17 — Pacing for submissions across all users
 
 **Status:** Built (v0.22.0). Recorded 17 Nov 2026, from the public-jap plan (Phase 4).

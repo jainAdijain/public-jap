@@ -447,6 +447,11 @@ class AppUser(Timestamps, Base):
     # IDEA-16: this account's own forwarding address for the codes a job site emails,
     # jap+<code_token>@... None until they ask for one.
     code_token: Mapped[str | None] = mapped_column(Text)
+    # TEN-9: Gmail's confirmation for that address, posted to the code domain where nobody
+    # can read it, shown on Settings until the person is done with it.
+    forward_confirm_code: Mapped[str | None] = mapped_column(Text)
+    forward_confirm_link: Mapped[str | None] = mapped_column(Text)
+    forward_confirm_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     password_changed_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )

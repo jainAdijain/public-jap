@@ -35,6 +35,7 @@ live in `backend/tests/`.
 | TEN-5 Background work as the event's user | `backend/observability/inngest_mw.py` | `test_tenancy.py::test_background_work_is_the_events_user` | Proved |
 | TEN-6 Cross-user counts, never rows | SQL functions `jap_last_submit`, `jap_applied_today` | `test_pacing.py::test_the_service_wide_counts_do_not_leak_other_peoples_rows` | Proved |
 | TEN-7 Security codes by recipient address | `backend/pipeline/apply/security_code.py` | `test_code_routes.py::test_each_account_gets_its_own_address`, `test_code_routes.py::test_inbound_mail_gives_the_code_to_the_right_account`, `test_code_routes.py::test_inbound_mail_for_a_stranger_is_refused` | Proved |
+| TEN-9 Security codes through a code domain | `backend/api/inbound.py`, `backend/pipeline/apply/security_code.py`, `infra/cloudflare/code-mail-worker.js`, migration `0029_forward_confirm` | `test_code_routes.py::test_on_a_code_domain_every_address_is_on_it`, `test_code_routes.py::test_a_code_domain_without_the_secret_is_not_offered`, `test_code_routes.py::test_a_raw_message_from_the_worker_gives_the_code_to_the_right_account`, `test_code_routes.py::test_gmails_forwarding_confirmation_is_shown_to_that_account_only`, `test_code_routes.py::test_only_googles_own_link_is_ever_taken_from_a_confirmation` | Proved |
 | TEN-8 The admin never sees user content | `backend/api/admin.py` | none | Gap: no test checks that the admin screens leave out what users wrote |
 
 ## Agreements

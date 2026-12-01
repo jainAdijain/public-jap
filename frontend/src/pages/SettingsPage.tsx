@@ -720,14 +720,30 @@ function OwnModelsPicker({ apiKey, onSaved }: { apiKey: ApiKey; onSaved: (k: Api
  * (IDEA-16). Greenhouse emails a code and holds the application until it is typed in;
  * with an address of their own, a code is matched to the person it was sent to and never
  * to whoever happened to submit last. Typing it in always works, so this is an
- * improvement rather than a requirement. */
+ * improvement rather than a requirement.
+ *
+ * On a code domain (TEN-9) nobody has a mailbox to read Gmail's "confirm this forwarding
+ * address" email in, so JAP keeps it and shows it here. While the address is waiting for
+ * one, the card looks again every 15 seconds for 10 minutes. */
 function CodeAddressCard() {
   const { toast } = useApp()
   const [data, setData] = useState<CodeAddress | null>(null)
   useEffect(() => {
     api.codeAddress().then(setData, () => setData(null))
   }, [])
+  const waiting = Boolean(data?.code_domain && data.address && !data.confirmation)
+  useEffect(() => {
+    if (!waiting) return
+    let tries = 0
+    const timer = window.setInterval(() => {
+      tries += 1
+      if (tries > 40) window.clearInterval(timer)
+      api.codeAddress().then(setData, () => undefined)
+    }, 15000)
+    return () => window.clearInterval(timer)
+  }, [waiting])
   if (!data?.mailbox) return null
+  const confirmation = data.confirmation
   return (
     <>
       {data.address ? (
@@ -735,9 +751,43 @@ function CodeAddressCard() {
           <span>
             Forward security-code emails to <span className="mono">{data.address}</span>.
           </span>
-          <span className="muted small">
-            Make one filter in your email: from the job site, forward to that address. JAP then knows a code is yours. Until you do, you can type each code in on the job instead.
-          </span>
+          {data.code_domain ? (
+            <span className="muted small">
+              In Gmail: Settings, See all settings, Forwarding and POP/IMAP, Add a forwarding address, and paste this address. Gmail then sends a confirmation to it, which appears here within a minute. Leave forwarding itself off, and make one filter instead: from <span className="mono">greenhouse</span>, forward to this address. Until then, you can type each code in on the job.
+            </span>
+          ) : (
+            <span className="muted small">
+              Make one filter in your email: from the job site, forward to that address. JAP then knows a code is yours. Until you do, you can type each code in on the job instead.
+            </span>
+          )}
+          {confirmation && (
+            <div className="inline spread" data-no-trace>
+              <span>
+                Gmail asked to confirm this address
+                {confirmation.code && (
+                  <>
+                    {' '}with code <span className="mono">{confirmation.code}</span>
+                  </>
+                )}
+                .{' '}
+                {confirmation.link && (
+                  <a href={confirmation.link} target="_blank" rel="noopener noreferrer">
+                    Confirm in Gmail
+                  </a>
+                )}
+              </span>
+              <button
+                type="button"
+                onClick={() =>
+                  void api.clearForwardConfirmation().then(setData, (err) =>
+                    toast({ text: errorText(err), bad: true }),
+                  )
+                }
+              >
+                Done
+              </button>
+            </div>
+          )}
         </>
       ) : (
         <div className="inline spread">
@@ -748,7 +798,7 @@ function CodeAddressCard() {
               void api.makeCodeAddress().then(
                 (d) => {
                   setData(d)
-                  toast('Address created. Add the filter in your email.')
+                  toast(d.code_domain ? 'Address created. Add it in Gmail as a forwarding address.' : 'Address created. Add the filter in your email.')
                 },
                 (err) => toast({ text: errorText(err), bad: true }),
               )

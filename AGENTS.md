@@ -1,8 +1,8 @@
 # AGENTS.md
 
 JAP (Job Application Pipeline) watches the public job boards of companies you follow
-(Greenhouse, Lever, Ashby), lists the jobs that match your profile, and prepares or submits
-applications for you to review.
+(Greenhouse, Lever, Ashby, Workable, SmartRecruiters, Recruitee), lists the jobs that match your
+profile, and prepares or submits applications for you to review.
 
 **Start with [`docs/`](docs/README.md).** It is the tracked, public description of the
 project that every harness reads, in three parts that must always agree: **intent** (goal,

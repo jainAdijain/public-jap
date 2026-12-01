@@ -30,6 +30,21 @@ v0.25.1 (PR 21) fixed JAP-2: a spent OpenRouter key stops the work instead of be
 
 Every session updates this before it stops: branch, done, half done, next step, blockers.
 
+**Phase 8, v0.34.0, TEN-9: security codes through a code domain** (branch
+`claude/project-thread-2vac41`, PR open, not merged or deployed). Added to Phase 8 by Aditya on 1
+Dec 2026 (decision 43). Found on live: the GoDaddy mailbox bounces `jap-admin+<token>@`, so
+every account's code address from Settings was a dead end (Aditya sent a test from Gmail; it
+never arrived). Built: `JAP_CODE_DOMAIN`, so the address is `jap+<token>@<code domain>`; the
+Cloudflare Email Worker in `infra/cloudflare/` that posts each message as it arrived to
+`/api/inbound/email`, which now takes `raw` and parses it; Gmail's forwarding confirmation kept
+on `app_user` (`0029_forward_confirm`) and shown on that account's Settings with a Done button;
+the mailbox is not polled for a token on a code domain. Proved by `test_code_routes.py`; the
+Worker was run once under Node against a stand-in `fetch`, never on Cloudflare. The Settings
+card was built and type-checked but not looked at in a browser. Next: merge, set up Cloudflare
+(operations.md, Security codes through a code domain), set both settings in `.env.live`, back
+up and deploy, then a real Gmail forward and a real Greenhouse code. Unconfirmed until then:
+Cloudflare's docs do not say whether Subaddressing works on a subdomain rule.
+
 **Phase 8, v0.33.0, JOBS-9: three more job sites** (PR 41, merged; deployed on live 1 Dec 2026
 after an encrypted backup, `alembic current` is `0028_more_ats`). Added to Phase 8 by Aditya on 1 Dec 2026 (decision 42): Workable,
 SmartRecruiters and Recruitee join Greenhouse, Lever and Ashby, on for every account. One reader
@@ -125,7 +140,7 @@ has **never** been exercised end to end, as recorded in the PRs:
 | Content-Security-Policy from Caddy in a real browser | Never checked (sign-up page with Turnstile is the one to check) |
 | Google sign-in against Google | Never: no OAuth client yet, tested against a stand-in |
 | Razorpay checkout and webhook against Razorpay | Never: tested with Razorpay replaced in memory |
-| A real mailbox forward of a Greenhouse code; an inbound-email provider | Never |
+| A real mailbox forward of a Greenhouse code; an inbound-email provider | Never. The plus-address forward was tried on live on 1 Dec 2026 and bounced at GoDaddy, which is what TEN-9 answers; the code domain and its Worker are not yet set up |
 | `make capacity` on real applications | Only the empty case |
 | The Phase 4 screens in a browser | Not looked at (JAP-7) |
 | Restoring a backup | Drilled on the v0.25.2 rehearsal stack (31 tables identical) and on live (29 Nov 2026) |
