@@ -140,7 +140,7 @@ export type Resume = {
   links_found: string[]
 }
 
-export type Ats = 'greenhouse' | 'lever' | 'ashby'
+export type Ats = 'greenhouse' | 'lever' | 'ashby' | 'workable' | 'smartrecruiters' | 'recruitee'
 export type Board = {
   id: string
   ats: Ats

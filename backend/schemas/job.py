@@ -11,6 +11,26 @@ class ATS(StrEnum):
     greenhouse = "greenhouse"
     lever = "lever"
     ashby = "ashby"
+    workable = "workable"
+    smartrecruiters = "smartrecruiters"
+    recruitee = "recruitee"
+
+
+# How each ATS is named to a person: in an Applied email, an error, the Settings form tests.
+LABELS: dict[str, str] = {
+    "greenhouse": "Greenhouse",
+    "lever": "Lever",
+    "ashby": "Ashby",
+    "workable": "Workable",
+    "smartrecruiters": "SmartRecruiters",
+    "recruitee": "Recruitee",
+}
+
+
+def supported() -> str:
+    """'Greenhouse, Lever, ... or Recruitee', for the messages that list every ATS."""
+    names = list(LABELS.values())
+    return f"{', '.join(names[:-1])} or {names[-1]}"
 
 
 class Salary(BaseModel):

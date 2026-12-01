@@ -37,6 +37,7 @@ from llm import PersonalDataBlocked, Sensitive, SpendCapReached, call
 from llm.client import ModelCallError
 from pipeline.canonical import canonical_role, clean_company, seniority_of
 from pipeline.workspace import sync_status
+from schemas.job import ATS
 
 log = logging.getLogger(__name__)
 
@@ -44,8 +45,8 @@ NEAR_TITLE, NEAR_COSINE = 0.9, 0.92  # PRD Near match
 MAYBE_TITLE, MAYBE_COSINE = 0.75, 0.85  # just below: the model decides (settle_duplicates)
 MAX_JD_CHARS = 6_000  # per side; enough to tell two jobs apart, and it caps the cost
 WORK_MODES = {"remote", "hybrid", "onsite"}
-# D1: a supported ATS first (all three in v1), then careers pages, then anything else.
-SOURCE_PRIORITY = {"greenhouse": 0, "lever": 0, "ashby": 0}
+# D1: a supported ATS first (every one of them alike), then careers pages, then anything else.
+SOURCE_PRIORITY = {ats.value: 0 for ats in ATS}
 
 
 class DedupConflict(Exception):

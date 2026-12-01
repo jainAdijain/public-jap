@@ -14,7 +14,7 @@ wrong.
 | System tenant | Work on shared data with no user in scope: fetching, dedup, webhooks, migrations |
 | Private table | A table in `PRIVATE_TABLES` (`backend/database/tenant.py`): `user_id` plus row-level security |
 | Shared table | Facts about jobs, no `user_id`: `company`, `watched_board`, `posting`, `listing` and others |
-| Board | One company's job board on Greenhouse, Lever or Ashby (`watched_board`, shared) |
+| Board | One company's job board on Greenhouse, Lever, Ashby, Workable, SmartRecruiters or Recruitee (`watched_board`, shared) |
 | Follow | A user's link to a board (`board_follow`, private) |
 | Posting | One job as one board lists it, under that board's id. Never deleted, only closed with a reason |
 | Listing | One job after dedup: the postings of the same company and role grouped together |

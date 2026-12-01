@@ -28,8 +28,9 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from database.base import Base
 from database.tenant import USER_ID_SQL
+from schemas.job import ATS as AtsName
 
-ATS = ENUM("greenhouse", "lever", "ashby", name="ats", create_type=False)
+ATS = ENUM(*(a.value for a in AtsName), name="ats", create_type=False)
 WORK_MODE = ENUM("remote", "hybrid", "onsite", name="work_mode", create_type=False)
 APPLY_MODE = ENUM("review", "automatic", name="apply_mode", create_type=False)
 POSTING_STATE = ENUM("open", "closed", name="posting_state", create_type=False)

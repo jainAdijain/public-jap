@@ -19,7 +19,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { setup, type SetupState, type SetupStep } from '../api/client'
 import { searching, useApp } from '../appContext'
 import { useAuth } from '../authContext'
-import { plural } from '../format'
+import { atsNames, plural } from '../format'
 import type { View } from '../nav'
 
 type Step = { key: SetupStep; title: string; view: View }
@@ -123,7 +123,7 @@ export function SetupCard() {
     roles: 'The job titles you want, like Platform Engineer, and the cities you would work in, or remote. A job shows when its title and location fit.',
     company: oneCompany
       ? 'Your plan follows 1 company, so pick the one you want most. Paste its careers page link or type its name.'
-      : 'Paste a careers page link or type a company name. Greenhouse, Lever and Ashby are supported.',
+      : `Paste a careers page link or type a company name. ${atsNames()} are supported.`,
     search: busy
       ? 'Searching for jobs now. This usually takes a minute or two.'
       : 'Optional: hide companies or words in a title you never want. Then press Save changes, or Find new jobs on this screen, and wait for the first search to finish.',

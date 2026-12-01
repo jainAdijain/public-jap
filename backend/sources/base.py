@@ -10,6 +10,7 @@ inngest:8288 is the rest of the stack. So the check is on every hop, not just th
 """
 
 import ipaddress
+import re
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from typing import Any
@@ -22,9 +23,9 @@ from schemas.job import Job
 TIMEOUT = httpx.Timeout(30.0, connect=10.0)
 USER_AGENT = "JAP/0.3 (personal job search; one request per board per run)"
 
-# The only hosts JAP ever fetches from: the three ATS APIs the adapters call, and the board
-# pages a user may paste, which sources/detect.py parses. tests/test_sources.py checks this
-# covers every host in detect.HOSTS, so adding an ATS to one and not the other fails there.
+# The only hosts JAP ever fetches from: the ATS APIs the adapters call, and the board pages a
+# user may paste, which sources/detect.py parses. tests/test_hosting.py checks this covers
+# every host in detect.HOSTS, so adding an ATS to one and not the other fails there.
 ALLOWED_HOSTS = frozenset(
     {
         "boards-api.greenhouse.io",
@@ -35,8 +36,28 @@ ALLOWED_HOSTS = frozenset(
         "jobs.lever.co",
         "api.ashbyhq.com",
         "jobs.ashbyhq.com",
+        "apply.workable.com",
+        "api.smartrecruiters.com",
+        "jobs.smartrecruiters.com",
+        "careers.smartrecruiters.com",
     }
 )
+# ATS whose board is a subdomain, {token}.recruitee.com: any one label in front of these,
+# never two (a.b.recruitee.com) and never the bare domain. sources/detect.py reads the same.
+SUBDOMAIN_HOSTS = frozenset({"recruitee.com"})
+LABEL = re.compile(r"^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$")
+
+
+def board_subdomain(host: str) -> tuple[str, str] | None:
+    """(domain, token) when host is {token}.<one of SUBDOMAIN_HOSTS>, else None."""
+    label, _, domain = host.partition(".")
+    if domain in SUBDOMAIN_HOSTS and LABEL.match(label) and label != "www":
+        return domain, label
+    return None
+
+
+def allowed(host: str) -> bool:
+    return host in ALLOWED_HOSTS or board_subdomain(host) is not None
 
 
 class NotAllowed(httpx.HTTPError):
@@ -48,7 +69,7 @@ def _check(request: httpx.Request) -> None:
     host = (url.host or "").lower().removeprefix("www.")
     if url.scheme != "https":
         raise NotAllowed(f"{url.scheme}:// is not https")
-    if host not in ALLOWED_HOSTS:
+    if not allowed(host):
         raise NotAllowed(f"{host} is not a job board JAP reads")
     # A name that resolves to the machine itself or the private network would get past the
     # list only by DNS, but the check is cheap and says what it refuses.

@@ -24,8 +24,9 @@ from database import tenant
 from database.models import Application, Company, Listing
 from pipeline.cover_letter import upload_name
 from pipeline.workspace import contact_email, profile_of
+from schemas.job import LABELS
 
-PLATFORMS = {"greenhouse": "Greenhouse", "lever": "Lever", "ashby": "Ashby"}
+PLATFORMS = LABELS
 
 
 class EmailNotSent(Exception):

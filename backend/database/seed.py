@@ -22,10 +22,11 @@ from database import tenant
 from database.models import BoardFollow, SkillAlias, WatchedBoard
 from database.session import get_sessionmaker
 from pipeline.workspace import admin_id
+from schemas.job import ATS
 
 # In the app container seed/ is mounted at /seed; elsewhere it sits at the repo root.
 SEED_DIR = Path(os.environ.get("JAP_SEED_DIR", Path(__file__).resolve().parents[2] / "seed"))
-ATS_KEYS = {"greenhouse", "lever", "ashby"}
+ATS_KEYS = {a.value for a in ATS}
 
 
 def load(name: str) -> Any:

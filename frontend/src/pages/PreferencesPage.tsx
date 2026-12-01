@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react
 
 import { api, type Board, type Condition, type MatchPreview, type UnfollowEffect, type WorkMode } from '../api/client'
 import TagInput from '../components/TagInput'
-import { atsLabel, errorText, plural } from '../format'
+import { atsLabel, atsNames, errorText, plural } from '../format'
 import { useApp } from '../appContext'
 import { useProfileForm } from './profileForm'
 
@@ -77,7 +77,7 @@ function Companies() {
     <div className="sec" data-setup="company">
       <div className="sec-l">
         <h2>Companies to follow</h2>
-        <p>JAP searches these companies’ career pages. Greenhouse, Lever and Ashby are supported. Changes here save straight away.</p>
+        <p>JAP searches these companies’ career pages. {atsNames()} are supported. Changes here save straight away.</p>
         {profile?.plan.boards != null && (
           <p className="muted small">
             Your plan follows {profile.plan.boards} {profile.plan.boards === 1 ? 'company' : 'companies'}.

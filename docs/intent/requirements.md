@@ -86,6 +86,7 @@ matching and searches, `APPLY` applying, `BILL` limits, AI budgets and paying, `
 | JOBS-6 | Each account's daily search runs in its own time zone | T6, IDEA-4 | 2 | feature |
 | JOBS-7 | One search at a time per account; another account's search never holds it up | IDEA-2 | 2 | performance |
 | JOBS-8 | A board fetched recently for anyone is reused instead of fetched again | IDEA-3 | 2 | cost |
+| JOBS-9 | Every account can follow companies on Workable, SmartRecruiters and Recruitee as well as Greenhouse, Lever and Ashby, with nothing to switch on, and JAP still fetches nothing but those job sites | v0.33.0, decision 42 | 8 | feature |
 
 ## Applying
 

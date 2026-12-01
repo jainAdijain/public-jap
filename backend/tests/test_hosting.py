@@ -71,6 +71,9 @@ def test_every_host_a_pasted_url_may_name_is_one_JAP_may_fetch() -> None:
         "https://db:5432/",  # the rest of the stack
         "https://evil.example/boards",
         "http://boards-api.greenhouse.io/v1/boards/x",  # right host, no TLS
+        "https://a.b.recruitee.com/api/offers/",  # a board is one label deep, never two
+        "https://recruitee.com/api/offers/",  # the bare domain is no board
+        "https://acme.recruitee.com.evil.example/api/offers/",
     ],
 )
 async def test_a_board_cannot_send_jap_anywhere_else(url: str) -> None:
@@ -98,4 +101,6 @@ async def test_the_ats_itself_is_still_reachable() -> None:
     async with base.client() as http:
         http._transport = httpx.MockTransport(lambda _r: httpx.Response(200, json={"ok": True}))
         resp = await http.get("https://boards-api.greenhouse.io/v1/boards/acme")
+        assert resp.json() == {"ok": True}
+        resp = await http.get("https://acme.recruitee.com/api/offers/")  # JOBS-9
     assert resp.json() == {"ok": True}

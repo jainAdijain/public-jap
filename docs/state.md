@@ -1,6 +1,6 @@
 # State
 
-**As of 30 Nov 2026.** Open phase: **8, tester feedback** ([plan.md](intent/plan.md)), opened by
+**As of 1 Dec 2026.** Open phase: **8, tester feedback** ([plan.md](intent/plan.md)), opened by
 Aditya on 30 Nov 2026 with 6b and 5b on hold (decision 40). Phase 7 (any AI provider) closed on
 30 Nov 2026 (decision 39). Phase 6
 was split on 29 Nov 2026: 6a (live, invite-only) is done, 6b (1.0.0) waits (decision 35).
@@ -29,6 +29,20 @@ v0.25.1 (PR 21) fixed JAP-2: a spent OpenRouter key stops the work instead of be
 ## In flight
 
 Every session updates this before it stops: branch, done, half done, next step, blockers.
+
+**Phase 8, v0.33.0, JOBS-9: three more job sites** (branch `claude/project-thread-gefriu`, PR
+open, not merged or deployed). Added to Phase 8 by Aditya on 1 Dec 2026 (decision 42): Workable,
+SmartRecruiters and Recruitee join Greenhouse, Lever and Ashby, on for every account. One reader
+each in `backend/sources/`, `<one label>.recruitee.com` on the allowed list, Recruitee salary
+copied like Ashby's, three values added to the `ats` type (`0028_more_ats`), and the screens
+list all six. Proved by `test_sources.py` and `test_hosting.py` against payloads shaped from the
+public documentation: the sandbox could not reach the three sites, so **no feed was read live
+and nothing was applied to on them**. The four `test_cover_letter.py` tests that need Chromium
+could not run in this sandbox (the browser download was blocked); nothing they cover changed.
+Next: on a stack with internet, `make start`, follow one real company on each of the three and
+run a search; then run the form check (Settings) on one job from each before anyone applies.
+The privacy notice now names the six sites as where an application goes; `TERMS_VERSION` was not
+raised, because the kind of recipient (the employer, through its job board) did not change.
 
 **Phase 8, v0.32.0, UI-2: first-time setup walkthrough** (PR 38, version in PR 39; deployed on
 live 30 Nov 2026 after an encrypted backup, `alembic current` is `0027_setup`). Added to Phase 8 by Aditya on

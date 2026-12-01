@@ -1,8 +1,12 @@
 """Adding a company (I9): a board URL or a company name in, (ATS, board token) out.
 
 A URL names its ATS: boards.greenhouse.io/<token>, job-boards.greenhouse.io/<token>,
-jobs.lever.co/<token> or jobs.ashbyhq.com/<token>. A plain name is tried as a token on
-each ATS in turn. Either way the board must answer before it can be saved.
+jobs.lever.co/<token>, jobs.ashbyhq.com/<token>, apply.workable.com/<token>,
+jobs.smartrecruiters.com/<token> or <token>.recruitee.com (JOBS-9). A plain name is tried as a
+token on each ATS in turn. Either way the board must answer before it can be saved.
+
+Tokens are lower-cased, except SmartRecruiters company ids, which keep their capitals
+(BoschGroup) because its API is the one that tells them apart.
 """
 
 import re
@@ -11,9 +15,9 @@ from urllib.parse import parse_qs, urlparse
 
 import httpx
 
-from schemas.job import ATS
+from schemas.job import ATS, LABELS, supported
 from sources import ADAPTERS
-from sources.base import BoardNotFound, SourceChanged, SourceUnavailable
+from sources.base import BoardNotFound, SourceChanged, SourceUnavailable, board_subdomain
 
 TOKEN = re.compile(r"^[A-Za-z0-9._-]{1,100}$")
 HOSTS: dict[str, ATS] = {
@@ -25,9 +29,17 @@ HOSTS: dict[str, ATS] = {
     "api.lever.co": ATS.lever,
     "jobs.ashbyhq.com": ATS.ashby,
     "api.ashbyhq.com": ATS.ashby,
+    "apply.workable.com": ATS.workable,
+    "jobs.smartrecruiters.com": ATS.smartrecruiters,
+    "careers.smartrecruiters.com": ATS.smartrecruiters,
+    "api.smartrecruiters.com": ATS.smartrecruiters,
 }
+# Boards that live on a subdomain of the ATS, {token}.recruitee.com (sources/base.py).
+SUBDOMAINS: dict[str, ATS] = {"recruitee.com": ATS.recruitee}
+KEEPS_CASE = {ATS.smartrecruiters}
 # Path segments that come before the token in API-style URLs.
-SKIP = {"v1", "v0", "boards", "postings", "posting-api", "job-board", "embed"}
+SKIP = {"v1", "v0", "boards", "postings", "posting-api", "job-board", "embed", "api",
+        "widget", "accounts", "companies"}  # fmt: skip
 
 
 class NotABoard(ValueError):
@@ -45,18 +57,21 @@ class Detected:
 def parse_url(text: str) -> tuple[ATS, str]:
     url = urlparse(text if "://" in text else f"https://{text}")
     host = (url.hostname or "").lower().removeprefix("www.")
+    on_subdomain = board_subdomain(host)
+    if on_subdomain is not None:
+        return SUBDOMAINS[on_subdomain[0]], on_subdomain[1]
     ats = HOSTS.get(host)
     if ats is None:
         raise NotABoard(
-            f"{host or text} is not a Greenhouse, Lever or Ashby board. In v1 JAP reads "
-            "only boards.greenhouse.io, jobs.lever.co and jobs.ashbyhq.com"
+            f"{host or text} is not a {supported()} board. Paste the link to the company's "
+            "jobs page on one of those sites"
         )
     for_param = parse_qs(url.query).get("for")  # boards.greenhouse.io/embed/job_board?for=x
     parts = [p for p in url.path.split("/") if p and p not in SKIP]
     token = for_param[0] if for_param else (parts[0] if parts else "")
     if not TOKEN.match(token):
         raise NotABoard(f"No board name found in {text}")
-    return ats, token.lower()
+    return ats, token if ats in KEEPS_CASE else token.lower()
 
 
 def looks_like_url(text: str) -> bool:
@@ -90,7 +105,7 @@ async def detect(http: httpx.AsyncClient, text: str) -> Detected:
         except BoardNotFound:
             continue
         except (SourceUnavailable, SourceChanged) as exc:
-            raise NotABoard(f"{ats.value.capitalize()} did not answer for {token}: {exc}") from exc
+            raise NotABoard(f"{LABELS[ats]} did not answer for {token}: {exc}") from exc
         return Detected(
             ats=ats,
             board_token=token,
@@ -99,7 +114,5 @@ async def detect(http: httpx.AsyncClient, text: str) -> Detected:
         )
     if given_name is None:
         ats, token = candidates[0]
-        raise NotABoard(f"{ats.value.capitalize()} has no board called {token}")
-    raise NotABoard(
-        f"No Greenhouse, Lever or Ashby board found for {text}. Paste the board URL instead"
-    )
+        raise NotABoard(f"{LABELS[ats]} has no board called {token}")
+    raise NotABoard(f"No {supported()} board found for {text}. Paste the board URL instead")
