@@ -90,7 +90,8 @@ frontend/src/
   App.tsx            shell, sidebar, version under the logo
   api/client.ts      all HTTP and every payload type
   pages/             one file per screen: Jobs, Profile, Preferences, Insights, Settings,
-                     SignIn, Legal (terms and privacy notice), AccountSection, Feedback (admin)
+                     SignIn, Legal (terms and privacy notice), AccountSection,
+                     Admin (the admin's Users page: accounts and invites), Feedback (admin)
   components/        pieces two screens share, Feedback.tsx (the sidebar button, the
                      question at a calm moment) and Setup.tsx (the first-time setup card
                      on Jobs and the bar on a step's screen)

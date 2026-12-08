@@ -424,3 +424,23 @@ details > summary { cursor: pointer; }
   /* Job preferences' Save bar is the next thing to press: the setup bar steps aside for it. */
   .work:has(.savebar) .setup-bar { display: none; }
 }
+
+/* The admin's Users page (AUTH-12): tabs, and the accounts and invites tables. */
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); }
+.tabs .tab { padding: 8px 14px; color: var(--muted); text-decoration: none; font-weight: 600; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.tabs .tab:hover { color: var(--text); }
+.tabs .tab.on { color: var(--text); border-bottom-color: var(--accent); }
+.admin-table { border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+table.users { width: 100%; border-collapse: collapse; min-width: 900px; }
+table.users thead th { text-align: left; font-size: 12px; font-weight: 600; color: var(--muted); padding: 0; border-bottom: 1px solid var(--line); white-space: nowrap; }
+table.users thead th button, table.users thead th .th { border: none; background: none; text-align: left; color: inherit; font-size: 12px; font-weight: 600; padding: 10px 12px; min-height: 0; border-radius: 0; display: flex; gap: 4px; align-items: center; }
+table.users thead th button:hover:not(:disabled) { color: var(--text); background: none; }
+table.users thead th .arrow { opacity: 0.35; font-size: 10px; }
+table.users thead th[aria-sort] .arrow { opacity: 1; color: var(--accent); }
+table.users td { padding: 10px 10px; border-bottom: 1px solid var(--line); vertical-align: middle; white-space: nowrap; font-size: 13px; }
+table.users td:first-child { max-width: 200px; overflow: hidden; text-overflow: ellipsis; }
+table.users .row-actions { display: grid; grid-template-columns: auto auto; gap: 2px 12px; justify-content: start; white-space: nowrap; }
+table.users td.wrap { white-space: normal; min-width: 90px; }
+table.users tr.row-open .limits, table.users tr.row-open .inline { flex-wrap: wrap; }
+table.users tr.row-open td { background: var(--accent-soft); white-space: normal; }
+table.users tbody tr:last-child td { border-bottom: none; }

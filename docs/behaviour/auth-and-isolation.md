@@ -16,7 +16,7 @@ migrations `0007_auth`, `0011_tenancy`, `0012_email_verify`, `0013_rls`, `0015_c
   address. Every later account confirms its address by an emailed single-use link (24 hours).
   The answer is the same whether or not the address already exists.
 - **Paused, by invitation** (launch decision D4). While the admin has sign-up paused, only an
-  address on the admin's invite list (Settings > Accounts, Invite) can create an account, by
+  address on the admin's invite list (Users > Invites) can create an account, by
   password or by Google; Google must say the address is verified before an invite counts. The
   invite leaves the list once its account exists. The sign-in screen says "New accounts are by
   invitation for now" and keeps the form while the list is not empty. Nothing is emailed: the
@@ -96,8 +96,17 @@ Other parts of the same rule:
 
 ## The admin
 
-The admin (Settings > Accounts) sees each account's address, when it joined and last signed
-in, its state and its AI spend this month: **never anything a user wrote**. The admin can turn
+The admin's **Users** page (AUTH-12, a screen of its own in the sidebar, not a card in
+Settings) sees each account's address, when it joined and last signed in, its state and its AI
+spend this month: **never anything a user wrote**. Its **Users** tab is a table, one row per
+account (status, joined, last sign-in, plan, companies, applications a day, whose money its AI
+runs on, Review only or may use Automatic), with a search by address, filters (active, email
+not confirmed, turned off, not signed in for 7 days, never signed in, no AI yet, may use
+Automatic), sorting by any column, count tiles and a CSV of the rows shown. Its **Invites** tab
+holds the sign-up switch and the invite list, with the date each address was added and a
+**Copy sign-up link** (`/?invite=<address>`, which opens the create form with that address
+filled in; it admits nobody by itself). The page and every call behind it are Not Found to
+anyone but the admin. The admin can turn
 an account off (signed out everywhere, work stops, data kept) or on, set one account's own
 limits (including AI credit on JAP's key, launch decision D1), allow or stop Automatic mode
 for it (D2), pause sign-up and keep the invite list (D4), and delete an account on request.

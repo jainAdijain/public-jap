@@ -517,7 +517,9 @@ export type Account = {
 }
 /** The admin's numbers for one account; null puts that one back on the plan's. */
 export type AccountLimits = { ai_usd: number | null; boards: number | null; applications_per_day: number | null }
-export type Accounts = { accounts: Account[]; sign_up_paused: boolean; invites: string[]; spend_total: Spend; spend_shared: Spend }
+/** One address on the invite list (D4); added_at null: added before the date was kept. */
+export type Invite = { email: string; added_at: string | null }
+export type Accounts = { accounts: Account[]; sign_up_paused: boolean; invites: string[]; invite_list: Invite[]; spend_total: Spend; spend_shared: Spend }
 
 export const admin = {
   accounts: (signal?: AbortSignal) => request<Accounts>('/api/admin/accounts', { signal }),
@@ -528,6 +530,8 @@ export const admin = {
   setAutomatic: (id: string, allowed: boolean) => request<Accounts>(`/api/admin/accounts/${id}/automatic`, json('PUT', { allowed })),
   invite: (email: string) => request<Accounts>('/api/admin/invites', json('POST', { email })),
   uninvite: (email: string) => request<Accounts>('/api/admin/invites/remove', json('POST', { email })),
+  /** Delete an account and everything private about it, for good (S15). The admin's own can't be. */
+  deleteAccount: (id: string) => request<{ deleted: boolean }>(`/api/admin/accounts/${id}`, { method: 'DELETE' }),
   aiRules: (signal?: AbortSignal) => request<AiRules>('/api/admin/ai-rules', { signal }),
   setAiRule: (rule: AiRuleIn) => request<AiRules>('/api/admin/ai-rules', json('PUT', rule)),
   removeAiRule: (id: string) => request<AiRules>(`/api/admin/ai-rules/${id}`, { method: 'DELETE' }),

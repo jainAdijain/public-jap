@@ -1,6 +1,6 @@
 # JAP: Job Application Pipeline
 
-**Version 0.34.0 (codes by themselves), 1 Dec 2026.**
+**Version 0.35.0 (a Users page), 8 Dec 2026.**
 
 JAP watches the public job boards of the companies you pick (Greenhouse, Lever, Ashby, Workable, SmartRecruiters and Recruitee),
 lists the jobs that match your profile, and prepares or submits applications for you to review.
@@ -137,8 +137,14 @@ screens) runs as the service (`backend/database/tenant.py`, migration `0013_rls`
   `JAP_CLIENT_IP_HEADER=CF-Connecting-IP`, or every visitor shares the tunnel's address. Set
   `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` to add Cloudflare's "prove you're human"
   check to sign-up and forgot password.
-- **The admin** (Settings > Accounts) sees each account's address, when it joined and last
-  signed in, its state and its AI spend this month, never anything a user wrote. The admin can
+- **The admin** (the **Users** page in the sidebar, only for the admin) sees each account's
+  address, when it joined and last signed in, its state and its AI spend this month, never
+  anything a user wrote. The **Users** tab is a table with search, filters (for example "Not
+  signed in for 7 days" or "No AI yet"), sorting by any column, count tiles and **Download
+  CSV**; each row has **Limits** (companies, applications a day, AI credit), **Allow
+  auto** or **Stop auto** (Automatic mode), **Turn off** or **Turn on**, and **Delete**. The
+  **Invites** tab has the sign-up switch, the invite list with the date each address was added,
+  **Copy sign-up link** and **Revoke**. The admin can
   turn an account off (it is signed out everywhere and its searches and applications stop;
   its data is kept) or on again, pause sign-up, invite named addresses while it is paused
   (**Invite**: only those can create an account, and each invite is used up once it is),
@@ -462,7 +468,7 @@ reposts it (a repost joins the same listing). **Skip** cancels a prepared or wai
 ## Automatic mode
 
 The **Review | Automatic** switch on the Runs card sets the Apply mode (A4). Automatic is
-the admin's to allow, account by account (Settings > Accounts, **Allow Automatic**): until
+the admin's to allow, account by account (Users, **Allow auto**): until
 then the option is greyed out, and a job is always prepared in Review mode. Turning it on
 asks for its own agreement, because sending without showing you first is a different thing
 to agree to ([What you agree to](#what-you-agree-to)). In Automatic mode
@@ -721,7 +727,7 @@ not even the UI port needs publishing (H2).
 
 4. `make deploy ENV=live TAG=vX.Y.Z` (below), and wait for `/api/health` to come back green
    on all four checks. Then, over an SSH tunnel to the UI port, create the first account
-   (it can only be `JAP_ADMIN_EMAIL`) and **pause sign-up** in Settings > Accounts. Sign-up
+   (it can only be `JAP_ADMIN_EMAIL`) and **pause sign-up** on Users > Invites. Sign-up
    is open on a fresh database until you do; that is harmless only while there is no
    public hostname yet. A `route_stat does not exist` line in the log on this very first
    start is the request counter flushing before the migrations ran, and does not repeat.
@@ -868,7 +874,7 @@ server's CPU, which `make ollama-check` and a real run answer.
 
 ### Letting people in slowly
 
-Sign-up can be paused from Settings > Accounts, which is the brake between each step:
+Sign-up can be paused from Users > Invites, which is the brake between each step:
 the trusted reviewer first, then about ten people who will tell you when something is
 wrong, then open. Stop at each step if applications are failing, if the AI spend is
 tracking above what the cap allows, if a job site starts refusing submissions
@@ -956,6 +962,7 @@ AGENTS.md           the rules for coding agents; CLAUDE.md, .devin/, .claude/, .
 
 | Version | Date | Changes |
 | --- | --- | --- |
+| 0.35.0 | 8 Dec 2026 | Phase 8 (AUTH-12, decision 44). **A Users page for the admin**, in the sidebar, in place of the Accounts card at the bottom of Settings: a Users tab with one row per account (status, joined, last sign-in, plan, companies, applications a day, AI source and credit, mode), search, filters, sorting, count tiles and a CSV; each row's Limits, Allow auto or Stop auto, Turn off or on, and Delete. An Invites tab with the sign-up switch, the date each invite was added (kept in the invite list from now on; older invites show without one), Copy sign-up link (`/?invite=`, which opens the create form with the address filled in) and Revoke. |
 | 0.34.0 | 1 Dec 2026 | Phase 8 (TEN-9, decision 43). **Security codes arrive by themselves on live**: GoDaddy bounces `jap-admin+<token>@`, so every account's code address was a dead end. With `JAP_CODE_DOMAIN` and `JAP_INBOUND_SECRET` set, Settings gives `jap+<token>@<code domain>`; Cloudflare Email Routing hands that mail to a Worker kept in `infra/cloudflare/`, which posts it to `/api/inbound/email` as it arrived, and JAP parks the code on the application waiting for it. Gmail's confirmation for a new forwarding address shows on that account's Settings, with the code and a Confirm in Gmail link (only Google's own), until Done (`0029_forward_confirm`). Off until both settings are set |
 | 0.33.0 | 1 Dec 2026 | Phase 8 (JOBS-9, decision 42). **Three more job sites, for everyone**: Workable (`apply.workable.com/<board>`), SmartRecruiters (`jobs.smartrecruiters.com/<CompanyId>`) and Recruitee (`<board>.recruitee.com`) join Greenhouse, Lever and Ashby. Paste a company's link or type its name, as before; every account can follow companies on all six, with nothing to switch on. Each has its own reader in `backend/sources/`, the allowed list now takes `<one label>.recruitee.com` and nothing deeper, Recruitee salary is copied like Ashby's, and the `ats` type gains the three values (`0028_more_ats`). Applying uses the same form reader as the other sites; none of the three has been read or applied to live yet |
 | 0.32.0 | 30 Nov 2026 | Phase 8 (UI-2, decision 41). **First-time setup**: a new account, or an existing one with no resume and no company yet, gets a "Set up your job search" card on Jobs: upload a resume, check its skills, add job titles and locations, follow a company, then save and wait for the first search. Each step opens its screen with the section lit up and a Back to setup bar, and ticks itself off from what the account has done; done or skipped is kept on the account (`0027_setup`). The "first company" question waits while the card shows and becomes "Was setting up clear?" when it is finished |

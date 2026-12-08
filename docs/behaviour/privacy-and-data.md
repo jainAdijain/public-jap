@@ -18,8 +18,8 @@ OpenRouter key (sealed), a subscription if they pay, and any feedback they chose
 (Phase 8, [feedback.md](feedback.md)).
 
 Before someone has an account, the admin's invite list (launch decision D4) holds only their
-email address, in one `app_setting` row. It leaves the list when their account is made, or
-when the admin removes it.
+email address, with the date the admin added it, in one `app_setting` row. It leaves the list
+when their account is made, or when the admin removes it.
 
 ## What reaches a model
 

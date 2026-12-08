@@ -6,6 +6,7 @@ import { FeedbackButton, FeedbackNudge } from './components/Feedback'
 import { SetupBar } from './components/Setup'
 import { DeleteMyAccount, ExportMyData } from './components/YourData'
 import { ago, errorText, plural } from './format'
+import AdminPage from './pages/AdminPage'
 import FeedbackPage from './pages/FeedbackPage'
 import InsightsPage from './pages/InsightsPage'
 import JobsPage from './pages/JobsPage'
@@ -32,9 +33,10 @@ const ICONS: Record<View, string> = {
   prefs: 'M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M14 6a2 2 0 1 0 4 0 2 2 0 1 0-4 0M8 12a2 2 0 1 0 4 0 2 2 0 1 0-4 0M16 18a2 2 0 1 0 4 0 2 2 0 1 0-4 0',
   insights: 'M4 20V10M10 20V4M16 20v-7M22 20H2',
   feedback: 'M4 4h16v12H8l-4 4zM8 9h8M8 12h5',
+  users: 'M9 4a3.5 3.5 0 1 1 0 7 3.5 3.5 0 0 1 0-7zM2 20c.8-3.5 3.4-5.5 7-5.5s6.2 2 7 5.5M16 4.5a3 3 0 0 1 0 6M18 14.5c2 .6 3.4 2.6 4 5.5',
   settings: 'M12 9a3 3 0 1 1 0 6 3 3 0 0 1 0-6zM12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1',
 }
-const LABELS: Record<View, string> = { jobs: 'Jobs', profile: 'Profile', prefs: 'Job preferences', insights: 'Insights', settings: 'Settings', feedback: 'Feedback' }
+const LABELS: Record<View, string> = { jobs: 'Jobs', profile: 'Profile', prefs: 'Job preferences', insights: 'Insights', settings: 'Settings', users: 'Users', feedback: 'Feedback' }
 
 function nextSearch(at: string): string {
   const [h, m] = at.split(':').map(Number)
@@ -97,7 +99,7 @@ function Shell() {
         <div className="logo">
           <span className="logo-mark">JAP</span>
           <span className="logo-name">
-            Job Application Pipeline<small>Version 0.34.0</small>
+            Job Application Pipeline<small>Version 0.35.0</small>
           </span>
           {health?.env && health.env !== 'prod' && (
             <span className={`env-badge env-${health.env}`} title={`This is the ${health.env} copy of JAP, not prod`}>
@@ -146,6 +148,7 @@ function Shell() {
         {view === 'prefs' && <PreferencesPage />}
         {view === 'insights' && <InsightsPage />}
         {view === 'settings' && <SettingsPage />}
+        {view === 'users' && user.is_admin && <AdminPage />}
         {view === 'feedback' && user.is_admin && <FeedbackPage />}
       </div>
       <FeedbackNudge />

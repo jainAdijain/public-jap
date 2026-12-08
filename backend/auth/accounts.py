@@ -4,7 +4,9 @@ the switch that pauses sign-up, and the invite list that lets named people past 
 The invite list (launch decision D4) is how a soft launch admits a fixed group: sign-up stays
 paused, and only an address the admin added may create an account, by password or Google.
 An address leaves the list the moment its account is made, so the list only ever holds
-people who have not signed up yet. It is one app_setting row of lower-cased addresses.
+people who have not signed up yet. It is one app_setting row of lower-cased addresses, each
+with the date the admin added it (the admin's Users page, Invites tab, shows how long it has
+waited).
 
 The first account is the admin and needs no email check. A database that had data before it
 had any account carries a placeholder owner (migration 0011_tenancy), which the first
@@ -14,7 +16,8 @@ an empty workspace and their own empty profile.
 """
 
 import secrets
-from datetime import timedelta
+from dataclasses import dataclass
+from datetime import datetime, timedelta
 
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
@@ -90,29 +93,61 @@ async def set_sign_up_paused(session: AsyncSession, paused: bool) -> None:
     )
 
 
-async def invites(session: AsyncSession) -> list[str]:
+@dataclass(frozen=True)
+class Invite:
+    """One address the admin let in, and when (the admin's Users page shows how long it has
+    waited). added_at is None for an invite made before the date was kept."""
+
+    email: str
+    added_at: datetime | None
+
+
+def _invite(entry: object) -> Invite | None:
+    # The list began as bare addresses; an entry is now {"email", "added_at"}. Both are read.
+    if isinstance(entry, str):
+        return Invite(entry, None)
+    if isinstance(entry, dict) and isinstance(entry.get("email"), str):
+        added = entry.get("added_at")
+        return Invite(entry["email"], datetime.fromisoformat(added) if added else None)
+    return None
+
+
+async def invite_list(session: AsyncSession) -> list[Invite]:
     # A column read, not session.get(): the row may have been changed in this transaction.
     value = await session.scalar(select(AppSetting.value).where(AppSetting.key == SIGN_UP_INVITES))
-    return sorted(str(e) for e in value) if isinstance(value, list) else []
+    found = [i for e in value if (i := _invite(e))] if isinstance(value, list) else []
+    return sorted(found, key=lambda i: i.email)
 
 
-async def _save_invites(session: AsyncSession, emails: list[str]) -> None:
-    stmt = insert(AppSetting).values(key=SIGN_UP_INVITES, value=emails)
+async def invites(session: AsyncSession) -> list[str]:
+    return [i.email for i in await invite_list(session)]
+
+
+async def _save_invites(session: AsyncSession, found: list[Invite]) -> None:
+    value = [
+        {"email": i.email, "added_at": i.added_at.isoformat() if i.added_at else None}
+        for i in sorted(found, key=lambda i: i.email)
+    ]
+    stmt = insert(AppSetting).values(key=SIGN_UP_INVITES, value=value)
     await session.execute(
         stmt.on_conflict_do_update(
-            index_elements=["key"], set_={"value": emails, "updated_at": sessions.now()}
+            index_elements=["key"], set_={"value": value, "updated_at": sessions.now()}
         )
     )
 
 
 async def invite(session: AsyncSession, email: str) -> None:
-    emails = set(await invites(session)) | {email.strip().lower()}
-    await _save_invites(session, sorted(emails))
+    """Add an address. Adding one already listed keeps the date it was first added."""
+    address = email.strip().lower()
+    found = await invite_list(session)
+    if all(i.email != address for i in found):
+        found.append(Invite(address, sessions.now()))
+    await _save_invites(session, found)
 
 
 async def uninvite(session: AsyncSession, email: str) -> None:
-    emails = set(await invites(session)) - {email.strip().lower()}
-    await _save_invites(session, sorted(emails))
+    address = email.strip().lower()
+    await _save_invites(session, [i for i in await invite_list(session) if i.email != address])
 
 
 async def may_sign_up(session: AsyncSession, email: str) -> bool:

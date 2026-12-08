@@ -1,6 +1,6 @@
 # State
 
-**As of 1 Dec 2026.** Open phase: **8, tester feedback** ([plan.md](intent/plan.md)), opened by
+**As of 8 Dec 2026.** Open phase: **8, tester feedback** ([plan.md](intent/plan.md)), opened by
 Aditya on 30 Nov 2026 with 6b and 5b on hold (decision 40). Phase 7 (any AI provider) closed on
 30 Nov 2026 (decision 39). Phase 6
 was split on 29 Nov 2026: 6a (live, invite-only) is done, 6b (1.0.0) waits (decision 35).
@@ -29,6 +29,21 @@ v0.25.1 (PR 21) fixed JAP-2: a spent OpenRouter key stops the work instead of be
 ## In flight
 
 Every session updates this before it stops: branch, done, half done, next step, blockers.
+
+**Phase 8, v0.35.0, AUTH-12: the admin's Users page** (branch `claude/project-thread-lblc2d`, PR
+open; not merged, not deployed). Added to Phase 8 by Aditya on 8 Dec 2026 (decision 44). The
+Accounts card left Settings for a sidebar screen only the admin has, **Users**
+(`frontend/src/pages/AdminPage.tsx`): a Users tab with one row per account, search, filters,
+sorting, count tiles, a CSV, and each row's Limits, Allow auto or Stop auto, Turn off or on and
+Delete (the existing `DELETE /api/admin/accounts/{id}`); an Invites tab with the sign-up switch,
+the date each invite was added (now kept in the `sign_up_invites` row; older bare addresses
+still read) and Copy sign-up link (`/?invite=`, which opens the create form with the address
+filled in). No migration and no new route. Proved by `test_admin_users.py`; the page, both
+tabs, a row's Limits and the invite link were looked at in a browser on a host stack at desktop
+width (not at phone width). Left out on purpose: invite emails,
+invite expiry, and an "accepted" history (an invite still leaves the list once used, so the
+privacy claim on invites holds). Next: Aditya looks at the page on a dev stack, then merge and
+deploy (no migration).
 
 **Phase 8, v0.34.0, TEN-9: security codes through a code domain** (PR 44, merged; not
 deployed, live is on v0.33.0). **On hold by Aditya's choice (1 Dec 2026): codes are typed in by

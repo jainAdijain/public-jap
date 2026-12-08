@@ -27,7 +27,7 @@ No plan includes AI on JAP's key. An account's AI comes from one of two places, 
 screens say which (`ai_source`: `own_key`, `jap` or `none`):
 
 1. **Its own AI key** (below): OpenRouter or another provider. Used first whenever one is saved.
-2. **Credit the admin grants it**: the "AI credit a month" box in Settings > Accounts, which
+2. **Credit the admin grants it**: the "AI credit a month" box under Limits on the admin's Users page, which
    is the account's `limit_ai_usd`. It is the admin's money on the admin's key.
 
 With neither, `llm.call()` refuses before any model is asked (`NoAiCredit`, a
@@ -117,7 +117,7 @@ privacy and refund pages exist and the seller's tax position is settled. See
 ## Automatic mode (launch decision D2)
 
 Automatic mode is the admin's to allow, account by account: `app_user.may_automatic`, off by
-default, switched with "Allow Automatic" in Settings > Accounts
+default, switched with "Allow auto" on the admin's Users page
 (`PUT /api/admin/accounts/{id}/automatic`). `automatic_allowed()` in `pipeline/limits.py` is
 the one place that answers it; the admin's own account always may.
 

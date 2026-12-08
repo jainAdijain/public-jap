@@ -5,6 +5,10 @@ paused (D4). Phase 7, PR 4 (BILL-9) adds the AI provider rules: allow or block a
 one of its models, for one account or for everyone, with a note the account is shown
 (llm/rules.py applies them).
 
+The screen for accounts and invites is its own admin page, Users (frontend/src/pages/
+AdminPage.tsx, ADMIN-1), not a card in Settings: a table of every account with search,
+filters and sorting, and the invite list with the date each address was added.
+
 Only the admin reaches these (AdminUser, auth/deps.py); to anyone else they are Not Found.
 The list shows what is needed to run the service and nothing a user wrote: an address,
 dates, a state and this month's AI spend. Turning an account off signs it out everywhere
@@ -37,6 +41,7 @@ from schemas.admin import (
     AiRules,
     AutomaticSwitch,
     InviteIn,
+    InviteOut,
     LimitsIn,
     SignUpSwitch,
 )
@@ -77,6 +82,10 @@ async def _overview(session: AsyncSession) -> Accounts:
         accounts=rows,
         sign_up_paused=await accounts.sign_up_paused(session),
         invites=await accounts.invites(session),
+        invite_list=[
+            InviteOut(email=i.email, added_at=i.added_at)
+            for i in await accounts.invite_list(session)
+        ],
         spend_total=await total_spend(session),
         spend_shared=await system_spend(session),
     )
