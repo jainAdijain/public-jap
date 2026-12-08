@@ -30,8 +30,8 @@ v0.25.1 (PR 21) fixed JAP-2: a spent OpenRouter key stops the work instead of be
 
 Every session updates this before it stops: branch, done, half done, next step, blockers.
 
-**Phase 8, v0.35.0, AUTH-12: the admin's Users page** (branch `claude/project-thread-lblc2d`, PR
-open; not merged, not deployed). Added to Phase 8 by Aditya on 8 Dec 2026 (decision 44). The
+**Phase 8, v0.35.0, AUTH-12: the admin's Users page** (PR 49, merged 8 Dec
+2026; tagged `v0.35.0` for release, deploy on live under way). Added to Phase 8 by Aditya on 8 Dec 2026 (decision 44). The
 Accounts card left Settings for a sidebar screen only the admin has, **Users**
 (`frontend/src/pages/AdminPage.tsx`): a Users tab with one row per account, search, filters,
 sorting, count tiles, a CSV, and each row's Limits, Allow auto or Stop auto, Turn off or on and
