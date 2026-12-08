@@ -32,11 +32,19 @@ class LimitsIn(BaseModel):
     applications_per_day: int | None = Field(default=None, ge=0, le=100)
 
 
+class InviteOut(BaseModel):
+    """One address on the invite list (D4), for the admin's Invites tab."""
+
+    email: str
+    added_at: datetime | None  # None: added before the date was kept
+
+
 class Accounts(BaseModel):
     accounts: list[AccountOut]
     sign_up_paused: bool
     # Addresses that may sign up while sign-up is paused (D4); each leaves once it is used.
     invites: list[str] = []
+    invite_list: list[InviteOut] = []  # the same addresses, with the date each was added
     spend_total: Spend  # every account and the shared job postings together
     spend_shared: Spend  # reading shared job postings, against the service's budget
 

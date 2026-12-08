@@ -183,6 +183,6 @@ async def limits_for(session: AsyncSession, user_id: uuid.UUID) -> Limits:
 
 async def automatic_allowed(session: AsyncSession, user_id: uuid.UUID) -> bool:
     """Whether this account may use Automatic mode (launch decision D2): the admin always,
-    anyone else only once the admin has switched it on for them in Settings > Accounts."""
+    anyone else only once the admin has switched it on for them on the admin's Users page."""
     account = await session.get(AppUser, user_id)
     return account is not None and (account.is_admin or account.may_automatic)

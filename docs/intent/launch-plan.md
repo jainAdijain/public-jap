@@ -6,7 +6,7 @@ you find was missing. **Owner** marks what only
 Aditya can do (a decision, a legal statement, a credential, a payment account); everything
 else an agent can do or prepare.
 
-The gate between stages is the **Pause sign-up** switch in Settings > Accounts.
+The gate between stages is the **Pause sign-up** switch on the admin's Users page.
 
 ## Stage 0: one source of truth
 
@@ -48,12 +48,12 @@ Decided by Aditya on 26 Nov 2026 and built in v0.25.0 ([decisions.md](decisions.
 
 - [x] **D1: the AI money.** No free AI. `JAP_MONTHLY_COST_CAP_USD` is 0, and neither plan
       includes AI on JAP's key. An account brings its own OpenRouter key, or the admin grants
-      that one account credit (Settings > Accounts, "AI credit a month"). With neither, the model
+      that one account credit (the admin's Users page, "AI credit a month"). With neither, the model
       is never called and the person is told to add a key or ask. The worst-case bill is the
       $5 service budget plus the grants. Using a person's own Claude or ChatGPT subscription is
       IDEA-25, not built.
 - [x] **D2: Automatic mode.** Review mode for everyone. The admin allows Automatic account by
-      account (Settings > Accounts, "Allow Automatic"), and decides about the public from the
+      account (the admin's Users page, "Allow auto"), and decides about the public from the
       per-site refusal rates.
 - [x] **D3: selling Plus.** Not for the soft launch, and not before real users have tried JAP:
       `JAP_BILLING_ENABLED=false` stays. When it comes back, Plus sells companies and
@@ -61,7 +61,7 @@ Decided by Aditya on 26 Nov 2026 and built in v0.25.0 ([decisions.md](decisions.
       address in the terms, a refund and cancellation page, the tax position (GST, a CA's
       question), a Razorpay live account, and one real test-mode checkout and webhook end to end.
       Meanwhile the admin raises one account's limits by hand when a tester needs more.
-- [x] **D4: how the soft launch admits people.** An invite list (Settings > Accounts). Sign-up
+- [x] **D4: how the soft launch admits people.** An invite list (the admin's Users page). Sign-up
       stays paused, and only an address on the list can create an account, by password or by
       Google; the invite is used up when it is. Nothing is emailed: Aditya tells the person.
 - [x] **The first week's limits.** Keep 1 company and 1 application a day per account, raised

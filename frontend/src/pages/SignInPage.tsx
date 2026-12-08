@@ -148,15 +148,19 @@ function Turnstile({ siteKey, onToken }: { siteKey: string; onToken: (token: str
 export default function SignInPage({ state, onSignedIn }: { state: AuthState; onSignedIn: (u: User) => void }) {
   const [resetToken] = useState(() => takeToken('reset'))
   const [verifyToken] = useState(() => takeToken('verify'))
+  // The sign-up link the admin copies from Users > Invites (AUTH-12): the create form, with
+  // the invited address filled in. It admits nobody by itself; the invite list does that.
+  const [invited] = useState(() => takeToken('invite'))
+  const canCreate = state.sign_up_open || state.sign_up_by_invite
   const first = !state.has_accounts // the first account is the admin and needs no email check
   const [mode, setMode] = useState<Mode>(() =>
-    resetToken ? 'reset' : verifyToken ? 'verifying' : state.two_step_pending ? 'code' : first ? 'create' : 'sign-in',
+    resetToken ? 'reset' : verifyToken ? 'verifying' : state.two_step_pending ? 'code' : first || (invited && canCreate) ? 'create' : 'sign-in',
   )
   const [human, setHuman] = useState<string | null>(null)
   const [agreed, setAgreed] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
   const needsHuman = Boolean(state.turnstile_site_key)
-  const [email, setEmail] = useState('')
+  const [email, setEmail] = useState(invited ?? '')
   const [password, setPassword] = useState('')
   const [again, setAgain] = useState('')
   const [code, setCode] = useState('')
