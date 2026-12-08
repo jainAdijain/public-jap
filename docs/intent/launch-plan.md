@@ -93,7 +93,7 @@ failure is cheap.
       2026). Still to run: `make ollama-check` and `make llm-check`
 - [x] `JAP_BACKUP_AGE_RECIPIENT` set; one encrypted dump **restored** into a scratch database
       and checked on live (29 Nov 2026; the private key is off the server). Still to do:
-      Settings > Status says encryption is on; `make backup-pull` works from the Mac
+      System > Status says encryption is on; `make backup-pull` works from the Mac
 - [x] `make email-test` from live, and check SPF/DKIM so verify and reset emails do not land
       in spam (1 Dec 2026: `jap-admin@tutorial.monster`, arrived; SPF and DMARC were already
       set for GoDaddy. Plus-addresses bounce there, so code forwarding waits on its own thread)
@@ -123,7 +123,7 @@ failure is cheap.
 
 - [ ] One trusted second pair of eyes: security and wording review
 - [ ] About ten people who will tell you when something is wrong
-- [ ] Watch daily: `make errors`, Settings > Health, AI spend against the caps, per-site
+- [ ] Watch daily: `make errors`, System > Health, AI spend against the caps, per-site
       refused / asked-for-a-code rates, failed applications
 - [ ] **Stop and pause sign-up** if applications fail repeatedly, spend tracks above the cap,
       a job site starts refusing, or the same error repeats

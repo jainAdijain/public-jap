@@ -110,7 +110,21 @@ anyone but the admin. The admin can turn
 an account off (signed out everywhere, work stops, data kept) or on, set one account's own
 limits (including AI credit on JAP's key, launch decision D1), allow or stop Automatic mode
 for it (D2), pause sign-up and keep the invite list (D4), and delete an account on request.
-Each account's row says whose money its AI runs on: its own key, credit, or none yet. System status, Health, backups, form
+Each account's row says whose money its AI runs on: its own key, credit, or none yet. Each of
+the two tabs opens with a line saying what it tells and what it is for.
+
+The admin's **System** page (AUTH-13, a second screen of its own in the sidebar, beside Users,
+not cards in Settings) is how JAP is running for everyone, in four tabs, each opening with a
+line saying what it tells and what it is for: **Status** (app server, database, job search,
+local AI, the last backup with Back up now, and the weekly form check with Check now),
+**Health** (the Daily search, stuck searches, errors in the last 24 hours grouped, the slowest
+pages, disk, the personal-data guard and the alerts sent, with Check now), **AI providers**
+(the BILL-9 allow and block rules) and **Capacity** (how long each apply step takes and what
+each job site did with what was sent). A tab is opened by `#system?tab=status|health|ai|capacity`.
+It adds no route: it reads `/api/ops`, `/api/ops/status`, `/api/ops/capacity` and
+`/api/admin/ai-rules`, which are Not Found to anyone but the admin, as they were from Settings.
+The red dot that says something needs the admin is on System in the sidebar. Settings now holds
+only an account's own settings, the admin's included. Backups, form
 tests, capacity and duplicates are admin-only. The admin's own account cannot be deleted. On
 live there is no Adminer; looking at the database means SSH to the server.
 

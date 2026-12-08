@@ -149,7 +149,7 @@ through `age` on its way to disk, so the first thing that reaches the disk is ci
 the file is `jap-….sql.gz.age`. One setting covers all three copies at once — the daily dump,
 the provider's disk snapshot that contains it, and whatever `backup-pull` leaves on the Mac.
 The server is given the public key only, so it cannot read its own backups; `make restore`
-takes `KEY=` for the private one. Settings > Status says whether encryption is really on,
+takes `KEY=` for the private one. System > Status says whether encryption is really on,
 because a recipient set with no `age` in the image would otherwise surface only as a failed
 backup. Full-disk encryption was considered and **dropped**, with the reason written down in
 README (Backups): the key must live on a machine that boots unattended, so it defends against

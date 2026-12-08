@@ -44,6 +44,11 @@ const FILTERS: Record<Filter, string> = {
   automatic: 'May use Automatic',
 }
 
+/** What each tab tells and what it is for, shown at the top of it (Aditya, 8 Dec 2026). */
+const TAB_INTROS: Record<Tab, string> = {
+  users: 'Every account on this JAP: its state, plan and limits, and whose money its AI runs on. Use it to set limits, allow Automatic mode, or turn an account off.',
+  invites: 'Who may sign up while sign-up is paused. Use it to let a named person in, and copy the sign-up link to send them.',
+}
 const tabOf = (hash: string): Tab => (new URLSearchParams(hash.split('?')[1] ?? '').get('tab') === 'invites' ? 'invites' : 'users')
 const daysAgo = (iso: string | null) => (iso ? Math.floor((Date.now() - new Date(iso).getTime()) / DAY) : null)
 const date = (iso: string) =>
@@ -536,6 +541,9 @@ export default function AdminPage() {
               </a>
             ))}
           </div>
+          <p className="tab-intro" role="note">
+            {TAB_INTROS[tab]}
+          </p>
           {tab === 'users' ? <UsersTab data={data} act={act} reload={() => setRound((r) => r + 1)} /> : <InvitesTab data={data} act={act} />}
         </>
       )}

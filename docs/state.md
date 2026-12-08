@@ -30,6 +30,21 @@ v0.25.1 (PR 21) fixed JAP-2: a spent OpenRouter key stops the work instead of be
 
 Every session updates this before it stops: branch, done, half done, next step, blockers.
 
+**Phase 8, v0.36.0, AUTH-13: the admin's System page** (branch `claude/project-thread-htz59e`,
+PR open, not merged). Added to Phase 8 by Aditya on 8 Dec 2026 (decision 45). The four admin
+cards at the bottom of Settings (System status, Health, AI providers, How long applying takes)
+moved to a sidebar screen only the admin has, **System** (`frontend/src/pages/SystemPage.tsx`),
+beside Users and separate from it, as four tabs (Status, Health, AI providers, Capacity), each
+opening with a line on what it tells and what it is for. The Users page's two tabs gained the
+same line. Settings now holds only an account's own settings. The red dot for "needs the admin"
+moved from Settings to System in the sidebar. No route and no migration: the tabs read the
+calls the cards read. Proved by `test_admin_system.py`; the four tabs and Settings without the cards were looked at in
+a browser on a host stack at desktop width, with no data (not at phone width). Left out on purpose, as no data or route exists for them: an
+admin action log, retrying or cancelling queued work, and a maintenance switch. The apply
+tests that need Chromium could not run in this sandbox (the browser download was blocked);
+nothing they cover changed. Next: Aditya looks at the page on a dev stack, then merge, tag and
+deploy (no migration).
+
 **Phase 8, v0.35.0, AUTH-12: the admin's Users page** (PR 49, merged 8 Dec
 2026; tagged `v0.35.0` for release, deploy on live under way). Added to Phase 8 by Aditya on 8 Dec 2026 (decision 44). The
 Accounts card left Settings for a sidebar screen only the admin has, **Users**
