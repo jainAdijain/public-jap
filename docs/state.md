@@ -30,6 +30,11 @@ v0.25.1 (PR 21) fixed JAP-2: a spent OpenRouter key stops the work instead of be
 
 Every session updates this before it stops: branch, done, half done, next step, blockers.
 
+**Docs only, 8 Dec 2026** (branch `claude/project-thread-a1o0k8`): drawing the system maps
+against v0.36.0 found two drifts in [architecture.md](structure/architecture.md), now fixed:
+migrations run to `0029`, not `0027`, and the pages list now names the admin's System page.
+No code change. Next step: none.
+
 **Phase 8, v0.36.0, AUTH-13: the admin's System page** (branch `claude/project-thread-htz59e`,
 PR open, not merged). Added to Phase 8 by Aditya on 8 Dec 2026 (decision 45). The four admin
 cards at the bottom of Settings (System status, Health, AI providers, How long applying takes)

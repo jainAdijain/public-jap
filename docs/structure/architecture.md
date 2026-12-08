@@ -68,7 +68,7 @@ backend/
   auth/              accounts, sessions, passwords (scrypt), TOTP, OIDC, consent, guards,
                      rate limits, Turnstile, the CLI behind make set-password etc.
   database/          models.py, session.py, tenant.py (who a session is), migrations/ (Alembic,
-                     0001 to 0027 on main)
+                     0001 to 0029 on main)
   sources/           one reader per job site (six) and board detection
   pipeline/          the business logic: ingest, canonical, dedup, enrich, matching, runs,
                      apply/ (form reader, fields, answers, flow, security_code), cover_letter,
@@ -91,7 +91,8 @@ frontend/src/
   api/client.ts      all HTTP and every payload type
   pages/             one file per screen: Jobs, Profile, Preferences, Insights, Settings,
                      SignIn, Legal (terms and privacy notice), AccountSection,
-                     Admin (the admin's Users page: accounts and invites), Feedback (admin)
+                     Admin (the admin's Users page: accounts and invites), System (the
+                     admin's Status, Health, AI providers and Capacity tabs), Feedback (admin)
   components/        pieces two screens share, Feedback.tsx (the sidebar button, the
                      question at a calm moment) and Setup.tsx (the first-time setup card
                      on Jobs and the bar on a step's screen)
