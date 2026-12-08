@@ -4,7 +4,7 @@
 Aditya on 30 Nov 2026 with 6b and 5b on hold (decision 40). Phase 7 (any AI provider) closed on
 30 Nov 2026 (decision 39). Phase 6
 was split on 29 Nov 2026: 6a (live, invite-only) is done, 6b (1.0.0) waits (decision 35).
-Dev (local) runs `main`. Prod (live) runs **v0.35.0** at https://jappilot.tutorial.monster
+Dev (local) runs `main`. Prod (live) runs **v0.36.0** at https://jappilot.tutorial.monster
 (released 27 Nov 2026, on Aditya's ARM VM beside the private JAP, decisions 31 and 32). Update this page whenever something merges, is released, or is found broken.
 
 v0.24.0 (PR 6, `launch`) brought encrypted backups (IDEA-11: `JAP_BACKUP_AGE_RECIPIENT` pipes
@@ -30,8 +30,9 @@ v0.25.1 (PR 21) fixed JAP-2: a spent OpenRouter key stops the work instead of be
 
 Every session updates this before it stops: branch, done, half done, next step, blockers.
 
-**Phase 8, v0.36.0, AUTH-13: the admin's System page** (branch `claude/project-thread-htz59e`,
-PR open, not merged). Added to Phase 8 by Aditya on 8 Dec 2026 (decision 45). The four admin
+**Phase 8, v0.36.0, AUTH-13: the admin's System page** (PR 52, merged 8 Dec
+2026; tagged `v0.36.0` and deployed on live the same day, no migration, live at
+`0029_forward_confirm`, health OK and the API serving 0.36.0; no backup was needed). Added to Phase 8 by Aditya on 8 Dec 2026 (decision 45). The four admin
 cards at the bottom of Settings (System status, Health, AI providers, How long applying takes)
 moved to a sidebar screen only the admin has, **System** (`frontend/src/pages/SystemPage.tsx`),
 beside Users and separate from it, as four tabs (Status, Health, AI providers, Capacity), each
@@ -42,8 +43,7 @@ calls the cards read. Proved by `test_admin_system.py`; the four tabs and Settin
 a browser on a host stack at desktop width, with no data (not at phone width). Left out on purpose, as no data or route exists for them: an
 admin action log, retrying or cancelling queued work, and a maintenance switch. The apply
 tests that need Chromium could not run in this sandbox (the browser download was blocked);
-nothing they cover changed. Next: Aditya looks at the page on a dev stack, then merge, tag and
-deploy (no migration).
+nothing they cover changed. Next: Aditya looks at the System page on live; it was not opened in a browser there.
 
 **Phase 8, v0.35.0, AUTH-12: the admin's Users page** (PR 49, merged 8 Dec
 2026; deployed on live 8 Dec 2026, no migration, so no backup; `alembic current` is still
