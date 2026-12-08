@@ -4,7 +4,7 @@
 Aditya on 30 Nov 2026 with 6b and 5b on hold (decision 40). Phase 7 (any AI provider) closed on
 30 Nov 2026 (decision 39). Phase 6
 was split on 29 Nov 2026: 6a (live, invite-only) is done, 6b (1.0.0) waits (decision 35).
-Dev (local) runs `main`. Prod (live) runs **v0.33.0** at https://jappilot.tutorial.monster
+Dev (local) runs `main`. Prod (live) runs **v0.35.0** at https://jappilot.tutorial.monster
 (released 27 Nov 2026, on Aditya's ARM VM beside the private JAP, decisions 31 and 32). Update this page whenever something merges, is released, or is found broken.
 
 v0.24.0 (PR 6, `launch`) brought encrypted backups (IDEA-11: `JAP_BACKUP_AGE_RECIPIENT` pipes
@@ -31,7 +31,9 @@ v0.25.1 (PR 21) fixed JAP-2: a spent OpenRouter key stops the work instead of be
 Every session updates this before it stops: branch, done, half done, next step, blockers.
 
 **Phase 8, v0.35.0, AUTH-12: the admin's Users page** (PR 49, merged 8 Dec
-2026; tagged `v0.35.0` for release, deploy on live under way). Added to Phase 8 by Aditya on 8 Dec 2026 (decision 44). The
+2026; deployed on live 8 Dec 2026, no migration, so no backup; `alembic current` is still
+`0029_forward_confirm`). v0.35.0 also carries v0.34.0 (TEN-9) to live, with `JAP_CODE_DOMAIN`
+still unset there. Added to Phase 8 by Aditya on 8 Dec 2026 (decision 44). The
 Accounts card left Settings for a sidebar screen only the admin has, **Users**
 (`frontend/src/pages/AdminPage.tsx`): a Users tab with one row per account, search, filters,
 sorting, count tiles, a CSV, and each row's Limits, Allow auto or Stop auto, Turn off or on and
@@ -42,11 +44,11 @@ filled in). No migration and no new route. Proved by `test_admin_users.py`; the 
 tabs, a row's Limits and the invite link were looked at in a browser on a host stack at desktop
 width (not at phone width). Left out on purpose: invite emails,
 invite expiry, and an "accepted" history (an invite still leaves the list once used, so the
-privacy claim on invites holds). Next: Aditya looks at the page on a dev stack, then merge and
-deploy (no migration).
+privacy claim on invites holds). On live, health, the served version and the migration were
+checked, not the page itself. Next: Aditya opens Users on live and invites the first testers.
 
-**Phase 8, v0.34.0, TEN-9: security codes through a code domain** (PR 44, merged; not
-deployed, live is on v0.33.0). **On hold by Aditya's choice (1 Dec 2026): codes are typed in by
+**Phase 8, v0.34.0, TEN-9: security codes through a code domain** (PR 44, merged; its
+code reached live with v0.35.0 on 8 Dec 2026, `JAP_CODE_DOMAIN` unset there). **On hold by Aditya's choice (1 Dec 2026): codes are typed in by
 hand for now.** The plan was a subdomain, `codes.tutorial.monster`, but Cloudflare adds a
 subdomain to Email Routing only after the apex is onboarded, and that fails while GoDaddy's MX
 records are there; deleting them would stop `jap-admin@` mail. The way forward when picked up
@@ -128,9 +130,9 @@ with a paper-plane icon, each signed-in screen names itself in the tab with the 
 jobs that need you, and a shared link previews with a picture. The sidebar
 still shows the old `JAP` mark: bringing it in line is a small follow-up if Aditya wants it.
 
-**Live is released.** v0.33.0 runs at https://jappilot.tutorial.monster (decision 32) on the ARM VM
+**Live is released.** v0.35.0 runs at https://jappilot.tutorial.monster (decision 32) on the ARM VM
 beside the private JAP, as Docker project `public-jap-live`, first deployed 27 Nov 2026 (v0.25.3)
-updated to v0.26.0 and v0.30.0 on 29 Nov 2026, v0.30.1, v0.31.0 and v0.32.0 on 30 Nov 2026, and v0.33.0 on 1 Dec 2026. Every service
+updated to v0.26.0 and v0.30.0 on 29 Nov 2026, v0.30.1, v0.31.0 and v0.32.0 on 30 Nov 2026, v0.33.0 on 1 Dec 2026, and v0.35.0 on 8 Dec 2026. Every service
 is healthy, the tunnel is connected, Caddy sends the CSP and HSTS headers, the admin account
 exists and sign-up is paused (checked from outside). The first deploy and the rehearsal before
 it are in [operations.md](structure/operations.md).
