@@ -172,8 +172,9 @@ rehearsal (31 tables identical); on live it is still to do.
   HTTP monitor on UptimeRobot's free plan sends HEAD, which `/api/health` answers 405, so it
   reports the site down when it is not. Every in-stack alert comes from `health-watch`,
   which cannot report the stack being down.
-- Settings > Health and System status (admin): daily search, stuck searches, errors, slow
-  pages, disk, alerts sent, backups, form tests, capacity, per-site outcomes.
+- The admin's System page (AUTH-13): Status (backups, form tests), Health (daily search,
+  stuck searches, errors, slow pages, disk, alerts sent) and Capacity (step times, per-site
+  outcomes).
 - `make errors`, `make logs`, `make capacity`, `make health-check`, `make tunnel-status`.
 - Optional Sentry.
 

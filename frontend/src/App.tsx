@@ -14,6 +14,7 @@ import PreferencesPage from './pages/PreferencesPage'
 import Legal from './pages/LegalPage'
 import ProfilePage from './pages/ProfilePage'
 import SettingsPage from './pages/SettingsPage'
+import SystemPage from './pages/SystemPage'
 import SignInPage, { TermsTick } from './pages/SignInPage'
 import { googleOutcome } from './query'
 import { needsAttention, searching, useApp } from './appContext'
@@ -34,9 +35,10 @@ const ICONS: Record<View, string> = {
   insights: 'M4 20V10M10 20V4M16 20v-7M22 20H2',
   feedback: 'M4 4h16v12H8l-4 4zM8 9h8M8 12h5',
   users: 'M9 4a3.5 3.5 0 1 1 0 7 3.5 3.5 0 0 1 0-7zM2 20c.8-3.5 3.4-5.5 7-5.5s6.2 2 7 5.5M16 4.5a3 3 0 0 1 0 6M18 14.5c2 .6 3.4 2.6 4 5.5',
+  system: 'M3 4h18v12H3zM8 20h8M12 16v4M6 10h3l2-3 2 6 2-3h3',
   settings: 'M12 9a3 3 0 1 1 0 6 3 3 0 0 1 0-6zM12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1',
 }
-const LABELS: Record<View, string> = { jobs: 'Jobs', profile: 'Profile', prefs: 'Job preferences', insights: 'Insights', settings: 'Settings', users: 'Users', feedback: 'Feedback' }
+const LABELS: Record<View, string> = { jobs: 'Jobs', profile: 'Profile', prefs: 'Job preferences', insights: 'Insights', settings: 'Settings', users: 'Users', system: 'System', feedback: 'Feedback' }
 
 function nextSearch(at: string): string {
   const [h, m] = at.split(':').map(Number)
@@ -99,7 +101,7 @@ function Shell() {
         <div className="logo">
           <span className="logo-mark">JAP</span>
           <span className="logo-name">
-            Job Application Pipeline<small>Version 0.35.0</small>
+            Job Application Pipeline<small>Version 0.36.0</small>
           </span>
           {health?.env && health.env !== 'prod' && (
             <span className={`env-badge env-${health.env}`} title={`This is the ${health.env} copy of JAP, not prod`}>
@@ -119,7 +121,7 @@ function Shell() {
                   {needsYou}
                 </span>
               )}
-              {v === 'settings' && attention && <span className="alert-dot" title="Something in System status needs attention" />}
+              {v === 'system' && attention && <span className="alert-dot" title="Something on the System page needs attention" />}
             </a>
           ))}
           {/* FB-1: always here, on every screen, for everyone */}
@@ -149,6 +151,7 @@ function Shell() {
         {view === 'insights' && <InsightsPage />}
         {view === 'settings' && <SettingsPage />}
         {view === 'users' && user.is_admin && <AdminPage />}
+        {view === 'system' && user.is_admin && <SystemPage />}
         {view === 'feedback' && user.is_admin && <FeedbackPage />}
       </div>
       <FeedbackNudge />

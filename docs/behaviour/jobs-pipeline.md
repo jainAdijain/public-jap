@@ -130,4 +130,4 @@ Failed jobs show the reason, a screenshot and Try again. Alert emails go to the 
 for a failed run, an unreadable board, a Failed application and a failed weekly form test.
 `health-watch` alerts the admin about missed daily searches, stuck searches, error bursts, AI
 spend at 80%/100%, and disk over 85%. Per-ATS outcomes (confirmed, refused, asked for a code)
-are recorded so blocking shows up early (Settings, admin).
+are recorded so blocking shows up early (System > Capacity, admin).

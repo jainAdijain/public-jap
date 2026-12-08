@@ -430,6 +430,8 @@ details > summary { cursor: pointer; }
 .tabs .tab { padding: 8px 14px; color: var(--muted); text-decoration: none; font-weight: 600; border-bottom: 2px solid transparent; margin-bottom: -1px; }
 .tabs .tab:hover { color: var(--text); }
 .tabs .tab.on { color: var(--text); border-bottom-color: var(--accent); }
+/* What a tab tells and what it is for, under the tab row (the System and Users pages) */
+.tab-intro { color: var(--muted); margin: 12px 0 4px; max-width: 760px; }
 .admin-table { border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
 table.users { width: 100%; border-collapse: collapse; min-width: 900px; }
 table.users thead th { text-align: left; font-size: 12px; font-weight: 600; color: var(--muted); padding: 0; border-bottom: 1px solid var(--line); white-space: nowrap; }

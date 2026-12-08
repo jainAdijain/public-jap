@@ -1,6 +1,6 @@
 # JAP: Job Application Pipeline
 
-**Version 0.35.0 (a Users page), 8 Dec 2026.**
+**Version 0.36.0 (a System page), 8 Dec 2026.**
 
 JAP watches the public job boards of the companies you pick (Greenhouse, Lever, Ashby, Workable, SmartRecruiters and Recruitee),
 lists the jobs that match your profile, and prepares or submits applications for you to review.
@@ -88,7 +88,8 @@ Older names in this README map to the screen as follows: Not applied is **New**,
 is **Needs you**, Ready for review is **Ready to send**, Approve and submit is **Send
 application**, Applied is **Sent**, Skip is **Hide**, Retry is **Try again**, the answer bank
 is **Saved answers**, a run is a **search**, the spend cap is the **AI limit**, My profile is
-split into Profile and Job preferences, and the Runs and Status cards are in Settings.
+split into Profile and Job preferences, the Runs card is in Settings, and the Status card is on
+the admin's System page.
 
 ## First run (macOS)
 
@@ -97,7 +98,7 @@ split into Profile and Job preferences, and the Runs and Status cards are in Set
 3. `make start` creates `.env` from `.env.example` the first time. Put your OpenRouter key and
    email sender in `.env` (it is gitignored; never commit it). See [Sending email](#sending-email).
 4. Open http://localhost:5173 and create your account. The first account is the admin
-   (see [Sign-in and accounts](#sign-in-and-accounts)). Settings > System status should show
+   (see [Sign-in and accounts](#sign-in-and-accounts)). System > Status should show
    API, Database, Inngest and Ollama as OK.
 
 ## Sign-in and accounts
@@ -149,10 +150,11 @@ screens) runs as the service (`backend/database/tenant.py`, migration `0013_rls`
   its data is kept) or on again, pause sign-up, invite named addresses while it is paused
   (**Invite**: only those can create an account, and each invite is used up once it is),
   allow or stop **Automatic mode** for one account (off for everyone else), and see whose
-  money each account's AI runs on: its own key, credit, or none yet. Settings > AI providers
+  money each account's AI runs on: its own key, credit, or none yet. System > AI providers
   allows or blocks a provider or one of its models, for one account or everyone, with a note
-  the account is shown (BILL-9). System status, Health, backups, form
-  tests and deciding duplicates are the admin's too; to anyone else those routes are Not Found.
+  the account is shown (BILL-9). The **System** page (AUTH-13), in the sidebar beside Users,
+  holds Status, Health, AI providers and Capacity, each tab with a line saying what it tells;
+  it, backups, form tests and deciding duplicates are the admin's too; to anyone else those routes are Not Found.
 - **The free plan** is what every account but the admin's gets: 1 company to follow
   (`JAP_FREE_BOARDS`), 1 application a day (`JAP_FREE_DAILY_APPLICATIONS`) and **no AI on
   JAP's key** (`JAP_MONTHLY_COST_CAP_USD`, 0). An account's AI comes from its own OpenRouter
@@ -540,7 +542,7 @@ nothing; the only data that leaves is redacted errors sent to Sentry, and only w
 - **Kept in Postgres**: warnings, errors and each apply step go to `log_event` for 30 days, and
   each API route's count, errors and time taken go to `route_stat` per hour. `make errors`
   shows the last 20 warnings and errors.
-- **Settings > Health**: whether today's Daily search ran, searches stuck for over 30
+- **System > Health** (admin): whether today's Daily search ran, searches stuck for over 30
   minutes, errors in the last 24 hours grouped by what failed, the slowest pages, disk use,
   and the alerts emailed in the last 7 days.
 - **Health alerts**: `health-watch` runs every hour (at :40). It deletes log rows past 30 days
@@ -793,7 +795,7 @@ make restore ENV=live FILE=data-live/backups/jap-….sql.gz.age KEY=~/.config/ja
 ```
 
 Lose `backup-key.txt` and every encrypted backup is gone for good, so it belongs wherever
-your other irreplaceable keys live, not only on the laptop. Settings > Status says whether
+your other irreplaceable keys live, not only on the laptop. System > Status says whether
 encryption is actually on, because a recipient set with no `age` in the image would
 otherwise show up only as a failed backup. Full-disk encryption on the server was
 considered and **not** done: the key would have to sit on a machine that boots unattended,
@@ -878,7 +880,7 @@ Sign-up can be paused from Users > Invites, which is the brake between each step
 the trusted reviewer first, then about ten people who will tell you when something is
 wrong, then open. Stop at each step if applications are failing, if the AI spend is
 tracking above what the cap allows, if a job site starts refusing submissions
-(Settings > Status shows refusals and code challenges per site), or if anything in
+(System > Capacity shows refusals and code challenges per site), or if anything in
 `make errors` repeats.
 
 ### If something leaks
@@ -962,6 +964,7 @@ AGENTS.md           the rules for coding agents; CLAUDE.md, .devin/, .claude/, .
 
 | Version | Date | Changes |
 | --- | --- | --- |
+| 0.36.0 | 8 Dec 2026 | Phase 8 (AUTH-13, decision 45). **A System page for the admin**, in the sidebar beside Users, in place of the four admin cards at the bottom of Settings, so Settings holds only an account's own settings. Four tabs, each opening with a line on what it tells and what it is for: **Status** (app server, database, job search, local AI, backups, the form check), **Health** (Daily search, stuck searches, errors, slow pages, disk, the personal-data guard, alerts), **AI providers** (the allow and block rules) and **Capacity** (how long applying takes, what each site did). The red dot that marked Settings when something needs the admin now marks System. The Users page's two tabs gain the same kind of line. No new route and no migration. |
 | 0.35.0 | 8 Dec 2026 | Phase 8 (AUTH-12, decision 44). **A Users page for the admin**, in the sidebar, in place of the Accounts card at the bottom of Settings: a Users tab with one row per account (status, joined, last sign-in, plan, companies, applications a day, AI source and credit, mode), search, filters, sorting, count tiles and a CSV; each row's Limits, Allow auto or Stop auto, Turn off or on, and Delete. An Invites tab with the sign-up switch, the date each invite was added (kept in the invite list from now on; older invites show without one), Copy sign-up link (`/?invite=`, which opens the create form with the address filled in) and Revoke. |
 | 0.34.0 | 1 Dec 2026 | Phase 8 (TEN-9, decision 43). **Security codes arrive by themselves on live**: GoDaddy bounces `jap-admin+<token>@`, so every account's code address was a dead end. With `JAP_CODE_DOMAIN` and `JAP_INBOUND_SECRET` set, Settings gives `jap+<token>@<code domain>`; Cloudflare Email Routing hands that mail to a Worker kept in `infra/cloudflare/`, which posts it to `/api/inbound/email` as it arrived, and JAP parks the code on the application waiting for it. Gmail's confirmation for a new forwarding address shows on that account's Settings, with the code and a Confirm in Gmail link (only Google's own), until Done (`0029_forward_confirm`). Off until both settings are set |
 | 0.33.0 | 1 Dec 2026 | Phase 8 (JOBS-9, decision 42). **Three more job sites, for everyone**: Workable (`apply.workable.com/<board>`), SmartRecruiters (`jobs.smartrecruiters.com/<CompanyId>`) and Recruitee (`<board>.recruitee.com`) join Greenhouse, Lever and Ashby. Paste a company's link or type its name, as before; every account can follow companies on all six, with nothing to switch on. Each has its own reader in `backend/sources/`, the allowed list now takes `<one label>.recruitee.com` and nothing deeper, Recruitee salary is copied like Ashby's, and the `ats` type gains the three values (`0028_more_ats`). Applying uses the same form reader as the other sites; none of the three has been read or applied to live yet |

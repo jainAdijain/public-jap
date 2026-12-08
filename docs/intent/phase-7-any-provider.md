@@ -114,7 +114,7 @@ The Other address is checked like any outside URL (no private or local addresses
 check), so nobody can point JAP's server at its own network. Keys are never logged, and provider
 error messages are scrubbed before they reach logs or the screen.
 
-**Admin controls** (built in PR 4, `backend/llm/rules.py`, Settings > AI providers). The admin
+**Admin controls** (built in PR 4, `backend/llm/rules.py`, Settings > AI providers, on the System page since v0.36.0). The admin
 allows or blocks a provider, or one of its models, for one account or for everyone, with a note.
 A blocked provider shows greyed out in that user's list, with "OpenAI is blocked on this account
 by the admin: <note>." If the admin blocks a provider or model that a user already uses, that

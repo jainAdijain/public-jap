@@ -203,8 +203,8 @@ What still wants looking at, and what each needs before it will appear:
 | Pause sending, Settings > Applying | everyone | always there |
 | Forwarding address, Settings > Applying | everyone | hidden unless `SMTP_USERNAME` is set |
 | Your own OpenRouter key, Settings > Your plan | everyone | hidden unless `JAP_SECRET_KEY` is set |
-| How long applying takes, Settings | admin | always there; shows its empty state with no data |
-| What each site did with them, Settings | admin | needs real `apply.outcome` rows, so real submissions |
+| How long applying takes, System > Capacity | admin | always there; shows its empty state with no data |
+| What each site did with them, System > Capacity | admin | needs real `apply.outcome` rows, so real submissions |
 
 A card that hides itself when its setting is unset is behaving correctly, not failing.
 

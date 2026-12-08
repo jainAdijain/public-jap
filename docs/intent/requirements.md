@@ -35,6 +35,7 @@ matching and searches, `APPLY` applying, `BILL` limits, AI budgets and paying, `
 | AUTH-10 | The admin can pause sign-up and turn an account off; a turned-off account cannot sign in and its work stops | PRD 1.18 | 1 | feature |
 | AUTH-11 | While sign-up is paused, only an address on the admin's invite list can create an account, by password or by Google (which must vouch for the address); the invite is used up | launch D4, IDEA-9 | 6 | feature |
 | AUTH-12 | The admin manages accounts and invites on a Users page of its own, out of Settings: a table of every account (status, joined, last sign-in, plan and limits, whose money its AI runs on, mode) with search, filters, sorting and a CSV, each row's actions, and an Invites tab with the date each address was added and a sign-up link to copy; nobody else reaches the page or any call behind it | Aditya, 8 Dec 2026 | 8 | feature |
+| AUTH-13 | The admin sees how JAP is running for everyone on a System page of its own in the sidebar, apart from Users and out of Settings, so Settings is only an account's own settings: tabs for Status, Health, AI providers and Capacity, each opening with a line saying what it tells and what it is for; nobody else reaches the page or any call behind it | Aditya, 8 Dec 2026 | 8 | feature |
 
 ## One user's data kept from another's
 
