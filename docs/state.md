@@ -30,6 +30,8 @@ v0.25.1 (PR 21) fixed JAP-2: a spent OpenRouter key stops the work instead of be
 
 Every session updates this before it stops: branch, done, half done, next step, blockers.
 
+**Playwright 1.65.3, 9 Dec 2026** (branch `claude/project-thread-a467fo`): the app image and the Python package move to Playwright 1.65.3 together, with `requirements.lock` repinned by `make lock`. It replaces Dependabot's PRs 46 (image only) and 17 (package only, lock not updated), which would each have left the browser and the library on different versions. Sentry stays on 2.x: 17 also opened it to 3.0, a major, and it sits on the log-scrubbing path. Next: merge, then the next image build carries it.
+
 **Docs and open PRs, 9 Dec 2026** (branch `claude/project-thread-a467fo`): the architecture.md fix from PR 54 (drawn up on 8 Dec while making the system maps against v0.36.0) is carried over: migrations run to `0029`, not `0027`, and the pages list names the admin's System page. The open-PR backlog was cleared the same day with Aditya's approval: Dependabot's frontend group (TypeScript 7, Vite 8, ESLint 10, failing CI) and Node 25 (not LTS) were closed, the Actions and Caddy bumps merged, and the two Playwright bumps are replaced by one PR that moves the image, the Python package and the lock together. No code change. Next step: none.
 
 **Phase 8, UI-3: brand icons on Profile links** (branch `claude/project-thread-cj3ja7`, asked
