@@ -29,6 +29,10 @@ The long-form version is `README.md` (The screens). Code: `frontend/index.html`,
 The sidebar still shows the older `JAP` mark and "Job Application Pipeline"; bringing it in
 line with the icon is not done yet.
 
+The version number is not under "Job Application Pipeline": it sits at the very foot of the
+sidebar, below the email address and Sign out, in small muted text, for every account. On a
+phone the foot of the sidebar is hidden, as it was before, so the version is not shown there.
+
 ## First-time setup (UI-2)
 
 A new account finds a **Set up your job search** card at the top of Jobs (decision 41). Code:

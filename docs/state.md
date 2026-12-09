@@ -30,6 +30,13 @@ v0.25.1 (PR 21) fixed JAP-2: a spent OpenRouter key stops the work instead of be
 
 Every session updates this before it stops: branch, done, half done, next step, blockers.
 
+**Phase 8, the version moves to the foot of the sidebar** (branch
+`claude/project-thread-x95zc9`, asked for by Aditya on 9 Dec 2026). "Version X.Y.Z" no longer
+sits under "Job Application Pipeline" at the top of the sidebar; it is the last line of the
+sidebar's foot, below Sign out, for every account (the System page was not chosen because only
+the admin sees it). No version bump or JAP id on the branch: Aditya assigns them at merge. Next:
+merge, then the four version places move together as usual.
+
 **Phase 8, v0.36.0, AUTH-13: the admin's System page** (PR 52, merged 8 Dec
 2026; tagged `v0.36.0` and deployed on live the same day, no migration, live at
 `0029_forward_confirm`, health OK and the API serving 0.36.0; no backup was needed). Added to Phase 8 by Aditya on 8 Dec 2026 (decision 45). The four admin

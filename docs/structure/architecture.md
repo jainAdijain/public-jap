@@ -87,7 +87,7 @@ backend/
 frontend/index.html  the tab title, icons and link-preview tags (UI-1)
 frontend/public/     served as is: favicon.svg and its PNGs, og-image.png, .well-known/
 frontend/src/
-  App.tsx            shell, sidebar, version under the logo
+  App.tsx            shell, sidebar, version at the foot of the sidebar
   api/client.ts      all HTTP and every payload type
   pages/             one file per screen: Jobs, Profile, Preferences, Insights, Settings,
                      SignIn, Legal (terms and privacy notice), AccountSection,
