@@ -1,6 +1,6 @@
 # The site in a browser
 
-**Requirements:** UI-1, UI-2, UI-3 ([requirements.md](../intent/requirements.md)). The tests that
+**Requirements:** UI-1, UI-2, UI-3, UI-4 ([requirements.md](../intent/requirements.md)). The tests that
 prove them are in [traceability.md](traceability.md).
 
 The long-form version is `README.md` (The screens). Code: `frontend/index.html`,
@@ -95,3 +95,24 @@ Each link under Profile, Contact details, Links starts with a tile (decision 46)
 - **A website field on a job form** ("Portfolio", "Blog", "Website") takes the link whose name
   says what it asks for, then the first link that is not a profile on one of the sites above,
   then, as before, the first that is not LinkedIn or GitHub.
+
+## Light, Dark or System (UI-4)
+
+Settings opens with **Appearance**: Light, Dark or System (decision 47). Code:
+`frontend/src/theme.ts`, `frontend/public/theme-boot.js`, `frontend/src/pages/SettingsPage.tsx`,
+`frontend/src/styles.css`.
+
+- **System is the default** and follows the device's own setting, switching with it while the
+  page is open; the line under the switch says which it is now ("Now dark, because this device
+  is set to dark."). Light and Dark hold whatever the device says.
+- **The colours are tokens** in `styles.css`: one light set on `:root`, and one dark set used
+  both when the device is dark and nothing says `light`, and when `<html data-theme="dark">`.
+  Light and Dark set that attribute; System removes it. A new colour goes in as a token in all
+  three blocks; `test_theme.py` fails on a token with no dark value or one used but never set.
+- **Kept on this device** in `localStorage` under `jap.theme` (nothing stored means System), not
+  on the account, so the sign-in page already knows it and a phone keeps its own. Changing it in
+  one tab changes every open tab.
+- **No flash of light.** `public/theme-boot.js` runs in the `<head>` before the page draws and
+  sets the attribute. It is a file, not an inline script, because the Content-Security-Policy
+  allows scripts from this site only.
+

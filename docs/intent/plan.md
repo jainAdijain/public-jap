@@ -124,7 +124,8 @@ separate code domain, and codes are typed in by hand until then). Added by Adity
 their own (AUTH-12, v0.35.0). Added by Aditya on 8 Dec 2026 (decision 45): the admin's System
 page, Status, Health, AI providers and Capacity out of Settings into tabs of their own, so
 Settings is only an account's own settings (AUTH-13, v0.36.0). Added by Aditya on 9 Dec 2026
-(decision 46): a brand icon on each Profile link, read from its address (UI-3).
-Delivers: FB-1, FB-2, FB-3, FB-4, UI-2, JOBS-9, TEN-9, AUTH-12, AUTH-13, UI-3
+(decision 46): a brand icon on each Profile link, read from its address (UI-3). Added by Aditya
+on 9 Dec 2026 (decision 47): Light, Dark or System in Settings, kept on the device (UI-4).
+Delivers: FB-1, FB-2, FB-3, FB-4, UI-2, JOBS-9, TEN-9, AUTH-12, AUTH-13, UI-3, UI-4
 Exit test: every requirement it delivers Proved, v0.31.0 deployed on live, a tester's entry from
 the button and from a pop-up read on the live Feedback page with its trace, and Aditya agrees.
