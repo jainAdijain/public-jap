@@ -1,6 +1,6 @@
 # The site in a browser
 
-**Requirements:** UI-1, UI-2 ([requirements.md](../intent/requirements.md)). The tests that
+**Requirements:** UI-1, UI-2, UI-3 ([requirements.md](../intent/requirements.md)). The tests that
 prove them are in [traceability.md](traceability.md).
 
 The long-form version is `README.md` (The screens). Code: `frontend/index.html`,
@@ -67,3 +67,31 @@ A new account finds a **Set up your job search** card at the top of Jobs (decisi
   screen the question at a calm moment waits, and "first company" is not asked while the card
   shows; finishing setup asks "Was setting up clear?" in its place.
 
+## Profile links show whose site they are on (UI-3)
+
+Each link under Profile, Contact details, Links starts with a tile (decision 46). Code:
+`frontend/src/pages/linkBrands.ts` (the sites), `frontend/src/pages/LinkIcon.tsx` (the tile),
+`frontend/src/pages/ProfilePage.tsx`, `backend/pipeline/apply/fields.py`.
+
+- **The site is read from the address, never from the name.** A host, or a subdomain of it,
+  on the list shows that site's logo in its own colour: LinkedIn, GitHub, X (and twitter.com),
+  GitLab, Stack Overflow, LeetCode, Kaggle, Hugging Face, Medium, Substack, DEV, Hashnode,
+  Behance, Dribbble, YouTube, Instagram, Bluesky, Google Scholar and ORCID. Any other address
+  shows a grey globe; an empty row a chain link. A `github.io` page is a person's own site, so
+  it is a globe, not GitHub.
+- **A known site needs no name box.** Its row is the tile, the address and Remove; typing or
+  pasting a known address names the link after the site (that name is saved, and is what a
+  form's "LinkedIn" or "GitHub" field reads besides the address). Moving the address to another
+  site clears that name and brings the box back, labelled "Name (e.g. Portfolio, Blog)", since
+  two globes look alike. A link saved before keeps the name it had.
+- **The "Found in your resume" chips** carry the same icon, and adding one names it the same way.
+- **The logos are inline SVG**, drawn from Simple Icons (CC0; LinkedIn's from Simple Icons 9,
+  before LinkedIn had it taken out) and Bootstrap Icons (MIT) for the globe and chain. Nothing
+  is fetched from another server. Kaggle and Medium are wordmarks too small to read at 18
+  pixels, so they are a letter on the site's colour; black logos (GitHub, X, Medium, DEV) take
+  the text colour, so they show in dark mode.
+- **The whole Links field is `data-no-trace`**: addresses and names are a person's data, and a
+  "+ linkedin.com/in/..." chip was a button label the feedback trace could pick up (FB-4).
+- **A website field on a job form** ("Portfolio", "Blog", "Website") takes the link whose name
+  says what it asks for, then the first link that is not a profile on one of the sites above,
+  then, as before, the first that is not LinkedIn or GitHub.

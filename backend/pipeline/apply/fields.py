@@ -4,7 +4,8 @@ A field is matched to name, first name, last name, email, phone, LinkedIn, GitHu
 or location by its label and input type. The resume file goes into a file field labelled
 resume or CV. Questions only I can answer (notice period, salary, start date, work
 authorisation, relocation) are spotted here too, so no model is asked to invent them, and
-so is a cover letter field, which pipeline/cover_letter.py fills.
+so is a cover letter field, which pipeline/cover_letter.py fills. A website field takes the
+link whose name says what it asks for, then a person's own site over a profile elsewhere (UI-3).
 """
 
 import re
@@ -27,10 +28,33 @@ def _link(profile: Profile, *hosts: str) -> str | None:
     return None
 
 
-def _other_link(profile: Profile) -> str | None:
-    for link in profile.links or []:
-        url = str(link.get("url") or "")
-        if url and not re.search(r"linkedin|github", url, re.I):
+# Sites that are a profile somewhere else, not a person's own site (UI-3's brand list).
+_PROFILE_SITES = re.compile(
+    r"linkedin|github\.com|gitlab\.com|(^|[/.])(x|twitter)\.com|stackoverflow|leetcode|kaggle"
+    r"|huggingface|behance|dribbble|youtube|youtu\.be|instagram|bsky\.app|orcid|scholar\.google",
+    re.I,
+)
+_WEBSITE_WORDS = ("portfolio", "website", "site", "blog", "homepage")
+
+
+def _website(profile: Profile, field_label: str = "") -> str | None:
+    """The link for a website field (UI-3). First the one whose name says what the field
+    asks for ("Portfolio" for a portfolio field), then the first that is not a profile on
+    another site, then, as before, the first that is not LinkedIn or GitHub."""
+    links = [
+        (str(link.get("url") or ""), _norm(str(link.get("label") or "")))
+        for link in profile.links or []
+    ]
+    links = [(url, label) for url, label in links if url]
+    asked = [w for w in _WEBSITE_WORDS if re.search(rf"\b{w}\b", field_label)]
+    for url, label in links:
+        if any(re.search(rf"\b{w}\b", label) for w in asked):
+            return url
+    for url, _ in links:
+        if not _PROFILE_SITES.search(url):
+            return url
+    for url, _ in links:
+        if not re.search(r"linkedin|github", url, re.I):
             return url
     return None
 
@@ -53,7 +77,7 @@ RULES: list[tuple[str, re.Pattern[str], Callable[[Profile], str | None]]] = [
     ("phone", re.compile(r"\b(phone|mobile|telephone|cell)\b"), lambda p: p.phone),
     ("linkedin", re.compile(r"\blinked ?in\b"), lambda p: _link(p, "linkedin")),
     ("github", re.compile(r"\bgit ?hub\b"), lambda p: _link(p, "github")),
-    ("website", re.compile(r"\b(website|portfolio|personal (site|url)|blog)\b"), _other_link),
+    ("website", re.compile(r"\b(website|portfolio|personal (site|url)|blog)\b"), _website),
     ("location", re.compile(r"^(current )?(location|city|where are you (based|located))\b"),
      lambda p: p.locations[0] if p.locations else None),
     ("name", re.compile(r"^(full |legal |your )?name$"), lambda p: p.full_name),
@@ -81,7 +105,7 @@ def contact_value(f: FormField, profile: Profile) -> tuple[str, str] | None:
     label = _norm(f.label)
     for source, pattern, value in RULES:
         if pattern.search(label):
-            v = value(profile)
+            v = _website(profile, label) if source == "website" else value(profile)
             return (source, v) if v else None
     by_type = TYPE_RULES.get(f.type)
     if by_type:

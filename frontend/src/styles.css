@@ -251,7 +251,17 @@ table.jobs tbody tr.closed .t-title { color: var(--muted); }
 .qa:first-child { border-top: none; }
 .qa .a { overflow-wrap: anywhere; }
 .qa.editing { grid-template-columns: 1fr; }
-.links-row { display: grid; grid-template-columns: minmax(0, 160px) minmax(0, 1fr) auto; gap: 8px; align-items: center; }
+.links-row { display: grid; grid-template-columns: 34px minmax(0, 160px) minmax(0, 1fr) auto; gap: 8px; align-items: center; }
+.links-row.known { grid-template-columns: 34px minmax(0, 1fr) auto; }
+/* UI-3: the brand tile at the start of a link row (pages/linkBrands.tsx). */
+.link-ico { width: 34px; height: 34px; border: 1px solid var(--line); border-radius: 6px; background: var(--hover); display: grid; place-items: center; flex: none; }
+.link-ico .ico { width: 18px; height: 18px; display: block; }
+.link-ico .ico.ink, .link-ico .ico.ink .ico-letter { color: var(--text); }
+.link-ico .ico-letter { fill: #fff; }
+.link-ico .ico.ink .ico-letter { fill: var(--surface); }
+.link-ico .ico.generic { color: var(--muted); }
+.suggest .link-ico { width: auto; height: auto; border: none; background: none; }
+.suggest .link-ico .ico { width: 13px; height: 13px; }
 .health { display: grid; gap: 10px; }
 .hrow { display: grid; grid-template-columns: 10px 140px minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; min-height: 34px; }
 .health i { width: 9px; height: 9px; border-radius: 50%; background: var(--line-strong); }
@@ -313,7 +323,9 @@ details > summary { cursor: pointer; }
   .hrow { grid-template-columns: 10px minmax(0, 1fr) auto; }
   .hrow .hd { grid-column: 2 / -1; grid-row: 2; }
   .hrow button { grid-column: 3; grid-row: 1; }
-  .qa, .links-row { grid-template-columns: 1fr; }
+  .qa { grid-template-columns: 1fr; }
+  .links-row, .links-row.known { grid-template-columns: 34px minmax(0, 1fr) auto; }
+  .links-row:not(.known) > input[type='url'] { grid-column: 2; grid-row: 2; }
   .kv { grid-template-columns: 1fr; gap: 2px; }
   .kv dd { margin-bottom: 8px; }
 }

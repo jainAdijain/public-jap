@@ -4,6 +4,8 @@ import { api, type Answer, type Resume } from '../api/client'
 import { errorText, plural, shortDate, when } from '../format'
 import { useApp } from '../appContext'
 import { useProfileForm } from './profileForm'
+import { brandFor, hostOf } from './linkBrands'
+import { LinkIcon } from './LinkIcon'
 
 type Choice = 'must' | 'nice' | 'skip'
 
@@ -279,9 +281,22 @@ export default function ProfilePage() {
   const links = form?.links ?? []
   const unused = found.filter((u) => !links.some((l) => l.url.replace(/\/$/, '') === u.replace(/\/$/, '')))
   const labelFor = (url: string) => {
-    const host = url.replace(/^https?:\/\//, '').split('/')[0].replace(/^www\./, '')
-    return host.includes('linkedin') ? 'LinkedIn' : host.includes('github') ? 'GitHub' : host.split('.')[0].replace(/^./, (c) => c.toUpperCase())
+    const brand = brandFor(url)
+    if (brand) return brand.name
+    return hostOf(url).split('.')[0].replace(/^./, (c) => c.toUpperCase())
   }
+  // A known site names the link itself (UI-3); leaving it for another site clears that name.
+  const setUrl = (i: number, url: string) =>
+    set(
+      'links',
+      links.map((l, j) => {
+        if (j !== i) return l
+        const was = brandFor(l.url)
+        const now = brandFor(url)
+        const label = now ? now.name : was && l.label === was.name ? '' : l.label
+        return { label, url }
+      }),
+    )
 
   return (
     <section className="page">
@@ -319,13 +334,17 @@ export default function ProfilePage() {
                   <input id="p-address" type="text" autoComplete="street-address" value={form.address ?? ''} onChange={(e) => set('address', e.target.value || null)} />
                 </div>
               </div>
-              <div className="f">
+              {/* Addresses and names are a person's data: the feedback trace leaves them out (FB-4). */}
+              <div className="f" data-no-trace>
                 <span className="lab">Links</span>
-                {links.length === 0 && <span className="help">LinkedIn, GitHub, portfolio or website.</span>}
+                {links.length === 0 && <span className="help">LinkedIn, GitHub, portfolio or website. Paste an address and JAP shows whose site it is.</span>}
                 {links.map((link, i) => (
-                  <div key={i} className="links-row">
-                    <input type="text" aria-label="Link name" placeholder="LinkedIn" value={link.label} onChange={(e) => set('links', links.map((l, j) => (j === i ? { ...l, label: e.target.value } : l)))} />
-                    <input type="url" aria-label="Link address" placeholder="https://" value={link.url} onChange={(e) => set('links', links.map((l, j) => (j === i ? { ...l, url: e.target.value } : l)))} />
+                  <div key={i} className={brandFor(link.url) ? 'links-row known' : 'links-row'}>
+                    <LinkIcon url={link.url} />
+                    {!brandFor(link.url) && (
+                      <input type="text" aria-label="Link name" placeholder="Name (e.g. Portfolio, Blog)" maxLength={40} value={link.label} onChange={(e) => set('links', links.map((l, j) => (j === i ? { ...l, label: e.target.value } : l)))} />
+                    )}
+                    <input type="url" aria-label={`${brandFor(link.url)?.name ?? 'Link'} address`} placeholder="https://" value={link.url} onChange={(e) => setUrl(i, e.target.value)} />
                     <button type="button" className="btn-quiet" aria-label={`Remove ${link.label || 'link'}`} onClick={() => set('links', links.filter((_, j) => j !== i))}>
                       Remove
                     </button>
@@ -340,7 +359,7 @@ export default function ProfilePage() {
                       Found in your resume:
                       {unused.map((u) => (
                         <button key={u} type="button" onClick={() => set('links', [...links, { label: labelFor(u), url: u.startsWith('http') ? u : `https://${u}` }])}>
-                          + {u.replace(/^https?:\/\//, '')}
+                          <LinkIcon url={u} /> + {u.replace(/^https?:\/\//, '')}
                         </button>
                       ))}
                     </span>
