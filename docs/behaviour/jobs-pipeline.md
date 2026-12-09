@@ -68,7 +68,8 @@ apply in the user's name, then `apply-listing`:
 
 1. freezes the job description, opens the public form in headless Chromium (Playwright) and
    lists every field;
-2. fills **contact fields by code** from the profile (no model sees them), uploads the active
+2. fills **contact fields by code** from the profile (no model sees them; a website field takes
+   the link named for it, UI-3), uploads the active
    resume, takes other answers from the answer bank (exact or 80% alike), drafts required
    free text with the writer model (redacted);
 3. stops at **Needs input** for questions only the person can answer (notice, salary,

@@ -134,6 +134,7 @@ matching and searches, `APPLY` applying, `BILL` limits, AI budgets and paying, `
 | --- | --- | --- | --- | --- |
 | UI-1 | The browser tab and a shared link name the site JAP, with its own icon and preview picture; a signed-in tab names the screen and the jobs that need you | Aditya, 29 Nov 2026 | 6 | feature |
 | UI-2 | A new account is walked through one setup on Jobs: upload a resume, check its skills, add job titles and locations, follow a company (one on the free plan, and it says so), then save and wait for the first search. Each step is ticked from the account's own data, opens the screen and section it is about, and resumes on any device; the card goes away for good once every step is done or the person skips it, shows once per account, never to the admin nor to an account that had already started; while a step is open the feedback questions wait | Aditya, 30 Nov 2026 | 8 | feature |
+| UI-3 | Each Profile link shows the logo, in its own colour, of the site its address is on (about 20 known sites), a globe for any other and a chain link while empty; a known site needs no name box and is named after the site, another site keeps one; a website field on a job form takes the link whose name says what it asks for | Aditya, 9 Dec 2026 | 8 | feature |
 
 ## What testers tell the admin
 

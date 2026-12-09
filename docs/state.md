@@ -1,6 +1,6 @@
 # State
 
-**As of 8 Dec 2026.** Open phase: **8, tester feedback** ([plan.md](intent/plan.md)), opened by
+**As of 9 Dec 2026.** Open phase: **8, tester feedback** ([plan.md](intent/plan.md)), opened by
 Aditya on 30 Nov 2026 with 6b and 5b on hold (decision 40). Phase 7 (any AI provider) closed on
 30 Nov 2026 (decision 39). Phase 6
 was split on 29 Nov 2026: 6a (live, invite-only) is done, 6b (1.0.0) waits (decision 35).
@@ -29,6 +29,18 @@ v0.25.1 (PR 21) fixed JAP-2: a spent OpenRouter key stops the work instead of be
 ## In flight
 
 Every session updates this before it stops: branch, done, half done, next step, blockers.
+
+**Phase 8, UI-3: brand icons on Profile links** (branch `claude/project-thread-cj3ja7`, asked
+for by Aditya on 9 Dec 2026, decision 46). Each link under Profile, Contact details, Links
+starts with the logo of the site its address is on (19 sites) or a globe; a known site has no
+name box and is named after the site. A website field on a job form now takes the link named
+for it ("Portfolio", "Blog"), then a person's own site over a profile elsewhere. Found and
+fixed on the way: the "Found in your resume" chips were buttons labelled with a person's
+addresses, which the feedback trace could record when the address had no `https://`; the
+Links field is now `data-no-trace`. Proved by `test_profile_links.py`; the rows were looked at
+in a browser (light, dark, phone width) on a page rendering them with the real stylesheet, not
+on a full stack. No version bump or JAP id on the branch: Aditya assigns them at merge. Next:
+merge, then look at Profile on a dev stack with real links.
 
 **Phase 8, the version moves to the foot of the sidebar** (branch
 `claude/project-thread-x95zc9`, asked for by Aditya on 9 Dec 2026). "Version X.Y.Z" no longer

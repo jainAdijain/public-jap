@@ -61,7 +61,9 @@ picture ([the-site.md](docs/behaviour/the-site.md)).
   rows to **Apply** or **Hide** several at once; click a row to open the job panel, whose
   actions and content follow the job's status. `/` jumps to the search box (its tooltip says so).
 - **Profile**: what is sent to employers. Resume and its versions, contact details and links,
-  Saved answers, and the cover letter style.
+  Saved answers, and the cover letter style. Each link starts with the logo of the site its
+  address is on (LinkedIn, GitHub, X and 16 more) or a globe; only links to other sites, such as
+  a portfolio, need a name.
 - **Job preferences**: what decides which jobs show. Job titles, locations, companies to
   follow, jobs to hide, and Matching; and your required and nice-to-have skills, which never
   hide a job but give each one a skills match.
