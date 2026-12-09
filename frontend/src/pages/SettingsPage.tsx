@@ -5,6 +5,7 @@ import { errorText, money, planWords, STARTED_BY, when } from '../format'
 import { useApp } from '../appContext'
 import { useAuth } from '../authContext'
 import AccountSection from './AccountSection'
+import { followOtherTabs, isDark, savedTheme, setTheme, THEMES, type Theme } from '../theme'
 
 const hhmm = (t: string) => t.slice(0, 5)
 
@@ -87,6 +88,74 @@ function problems(run: Run): [string, string] {
   if (c.daily_cap_reached) out.push('Daily sending limit reached')
   if (c.draft_failed) out.push(`${c.draft_failed} answers not written (AI model failed)`)
   return out.length ? [out.join('; '), 'warn-text'] : ['None', 'muted']
+}
+
+const THEME_LABELS: Record<Theme, string> = { light: 'Light', dark: 'Dark', system: 'System' }
+const THEME_ICONS: Record<Theme, ReactNode> = {
+  light: (
+    <>
+      <circle cx="12" cy="12" r="4" />
+      <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
+    </>
+  ),
+  dark: <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" />,
+  system: (
+    <>
+      <rect x="3" y="4" width="18" height="12" rx="1" />
+      <path d="M8 20h8M12 16v4" />
+    </>
+  ),
+}
+
+/** Light, Dark or System (UI-4). Kept on this device, not the account (decision 47), so it
+ * applies at once, before sign-in too, and a phone can follow its own night setting. */
+function Appearance() {
+  const [theme, pick] = useState<Theme>(savedTheme)
+  const [dark, setDark] = useState(isDark)
+  useEffect(() => {
+    const mq = window.matchMedia('(prefers-color-scheme: dark)')
+    const onDevice = () => setDark(isDark())
+    mq.addEventListener('change', onDevice)
+    const off = followOtherTabs((t) => {
+      pick(t)
+      setDark(isDark())
+    })
+    return () => {
+      mq.removeEventListener('change', onDevice)
+      off()
+    }
+  }, [])
+  const choose = (t: Theme) => {
+    setTheme(t)
+    pick(t)
+    setDark(isDark())
+  }
+  return (
+    <div className="sec">
+      <div className="sec-l">
+        <h2>Appearance</h2>
+        <p>How JAP looks on this device. System follows your computer or phone, and switches with it.</p>
+      </div>
+      <div className="sec-r">
+        <div className="seg" role="radiogroup" aria-label="Appearance">
+          {THEMES.map((t) => (
+            <label key={t} className={theme === t ? 'on' : undefined}>
+              <input type="radio" name="theme" value={t} checked={theme === t} onChange={() => choose(t)} />
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                {THEME_ICONS[t]}
+              </svg>
+              {THEME_LABELS[t]}
+            </label>
+          ))}
+        </div>
+        <span className="muted small">
+          {theme === 'system'
+            ? `Now ${dark ? 'dark' : 'light'}, because this device is set to ${dark ? 'dark' : 'light'}.`
+            : 'Kept on this device only. Your other devices keep their own choice.'}
+        </span>
+      </div>
+    </div>
+  )
 }
 
 function SearchHistory() {
@@ -655,6 +724,8 @@ export default function SettingsPage() {
           <p>How and when JAP works for you, and how you sign in. Changes save straight away.</p>
         </div>
       </div>
+
+      <Appearance />
 
       <div className="sec">
         <div className="sec-l">

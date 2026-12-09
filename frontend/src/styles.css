@@ -235,6 +235,14 @@ table.jobs tbody tr.closed .t-title { color: var(--muted); }
 .tag.warn { background: var(--you-bg); color: var(--you-fg); }
 .suggest { font-size: 12px; color: var(--muted); display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
 .suggest button { min-height: 24px; padding: 0 8px; font-size: 12px; border-style: dashed; font-weight: 400; }
+/* Light, Dark or System (UI-4): three options in one pill, the chosen one raised. */
+.seg { display: flex; gap: 4px; padding: 4px; background: var(--hover); border: 1px solid var(--line); border-radius: 8px; max-width: 420px; }
+.seg > label { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 32px; border-radius: 6px; color: var(--muted); font-weight: 500; cursor: pointer; }
+.seg > label:hover { color: var(--text); }
+.seg > label.on { background: var(--surface); color: var(--text); font-weight: 600; box-shadow: 0 1px 3px rgb(0 0 0 / 0.18); outline: 1px solid var(--line); }
+.seg input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+.seg > label:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 1px; }
+.seg svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .radio-list { display: grid; border: 1px solid var(--line-strong); border-radius: 8px; overflow: hidden; }
 .radio-list > label { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 2px 10px; padding: 12px 14px; cursor: pointer; border-top: 1px solid var(--line); align-items: start; }
 .radio-list > label:first-child { border-top: none; }
@@ -373,7 +381,7 @@ details > summary { cursor: pointer; }
 .legal-table th, .legal-table td { border: 1px solid var(--line); padding: 6px 8px; text-align: left; vertical-align: top; }
 .legal-table th { background: var(--hover); font-weight: 600; }
 /* A fact the operator still has to fill in; shows only while the notice is a draft. */
-.notice .todo { background: var(--warn-bg, #fff4d6); padding: 0 4px; border-radius: 3px; }
+.notice .todo { background: var(--you-bg); color: var(--you-fg); padding: 0 4px; border-radius: 3px; } /* a token, so it reads in dark too (UI-4) */
 
 /* Insights (PRD O10 to O12) */
 .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 10px; }

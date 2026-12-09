@@ -30,6 +30,16 @@ v0.25.1 (PR 21) fixed JAP-2: a spent OpenRouter key stops the work instead of be
 
 Every session updates this before it stops: branch, done, half done, next step, blockers.
 
+**Phase 8, UI-4: Light, Dark or System** (branch `claude/project-thread-7agtjk`, asked for by
+Aditya on 9 Dec 2026, decision 47). The dark colours were already in `styles.css`, switched on
+only by the device's setting, with no way to choose. Settings now opens with Appearance (Light,
+Dark, System; System the default), kept per device in `localStorage` and applied before the
+first paint by `frontend/public/theme-boot.js`. Found and fixed on the way: the placeholder
+highlight in the notice (`.notice .todo`) fell back to a light-only yellow in dark. Proved by
+`test_theme.py`; checked in a headless browser on the dev server with the API mocked (pick,
+reload, second tab), not on a full stack or a phone. No version bump on the branch: Aditya
+assigns it at merge. Next: merge, then look at it on a dev stack and on a phone.
+
 **Docs and open PRs, 9 Dec 2026** (branch `claude/project-thread-a467fo`): the architecture.md fix from PR 54 (drawn up on 8 Dec while making the system maps against v0.36.0) is carried over: migrations run to `0029`, not `0027`, and the pages list names the admin's System page. The open-PR backlog was cleared the same day with Aditya's approval: Dependabot's frontend group (TypeScript 7, Vite 8, ESLint 10, failing CI) and Node 25 (not LTS) were closed, the Actions and Caddy bumps merged, and the two Playwright bumps are replaced by one PR that moves the image, the Python package and the lock together. No code change. Next step: none.
 
 **Phase 8, UI-3: brand icons on Profile links** (branch `claude/project-thread-cj3ja7`, asked

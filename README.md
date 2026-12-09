@@ -68,7 +68,8 @@ picture ([the-site.md](docs/behaviour/the-site.md)).
   follow, jobs to hide, and Matching; and your required and nice-to-have skills, which never
   hide a job but give each one a skills match.
 - **Insights**: jobs found and sent per week, results by job site, and AI spend (PRD 1.19).
-- **Settings**: applying (JAP prepares, I send; or JAP applies for me, with a daily limit
+- **Settings**: Appearance (Light, Dark or System, kept on this device; System follows the
+  computer or phone, UI-4), applying (JAP prepares, I send; or JAP applies for me, with a daily limit
   and a required-skills bar) and what you have agreed JAP may do in your name, the daily
   search and the time zone it runs in, Search history, AI usage, Your plan, Account
   (password, two-step sign-in, Google, the privacy notice, Download my data, Delete my
