@@ -417,7 +417,7 @@ shares the queue with other agents, see Several agents at once):
 1. the `**Version X.Y.Z (title), D Mon YYYY.**` line at the top of `README.md`,
 2. a new row at the top of the Version history table in `README.md`,
 3. `app = FastAPI(title="JAP", version="X.Y.Z")` in `backend/main.py`,
-4. `Version X.Y.Z` under the logo in `frontend/src/App.tsx`.
+4. `Version X.Y.Z` at the foot of the sidebar in `frontend/src/App.tsx`.
 
 The fourth is the one that gets forgotten, and it is the only one a user ever sees: it was
 left at 0.15.0 through 0.16.0 and at 0.20.0 through the first cut of 0.21.0. A backend-only

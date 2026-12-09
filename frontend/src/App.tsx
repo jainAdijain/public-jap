@@ -101,7 +101,7 @@ function Shell() {
         <div className="logo">
           <span className="logo-mark">JAP</span>
           <span className="logo-name">
-            Job Application Pipeline<small>Version 0.36.0</small>
+            Job Application Pipeline
           </span>
           {health?.env && health.env !== 'prod' && (
             <span className={`env-badge env-${health.env}`} title={`This is the ${health.env} copy of JAP, not prod`}>
@@ -140,6 +140,8 @@ function Shell() {
               Sign out
             </button>
           </span>
+          {/* The version sits at the foot, out of the way of the name, for everyone to find */}
+          <span className="side-version">Version 0.36.0</span>
         </div>
       </aside>
       <div className="work">
