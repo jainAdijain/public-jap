@@ -65,7 +65,7 @@ jobs:
 
       - name: Labels
         id: meta
-        uses: docker/metadata-action@v5
+        uses: docker/metadata-action@v6
         with:
           images: ${{ steps.name.outputs.image }}
 
@@ -132,7 +132,7 @@ jobs:
 
       - name: Names and tags
         id: meta
-        uses: docker/metadata-action@v5
+        uses: docker/metadata-action@v6
         with:
           images: ${{ steps.name.outputs.image }}
           # The tag as it is (v0.21.0), so it matches what `make deploy TAG=` takes, plus
