@@ -156,6 +156,16 @@ export type Board = {
   origin: string
   last_checked_at: string | null
   last_ok: boolean | null
+  job_count: number | null
+}
+/** A company in Add a company's list (JOBS-10): from JAP's own shared list, never live. */
+export type Suggestion = {
+  ats: Ats
+  board_token: string
+  display_name: string
+  job_count: number | null
+  last_checked_at: string | null
+  already_watched: boolean
 }
 export type Detected = {
   ats: Ats
@@ -650,9 +660,13 @@ export const api = {
     ),
   resumeFileUrl: (id: string) => `${API_URL}/api/resumes/${id}/file`,
   boards: () => request<Board[]>('/api/boards'),
-  addBoard: (b: Pick<Board, 'ats' | 'board_token' | 'display_name'>) =>
+  addBoard: (b: Pick<Board, 'ats' | 'board_token' | 'display_name'> & { job_count?: number | null }) =>
     request<Board>('/api/boards', json('POST', b)),
   detectBoard: (text: string) => request<Detected>('/api/boards/detect', json('POST', { text })),
+  suggestBoards: (q: string, signal?: AbortSignal) =>
+    request<Suggestion[]>(`/api/boards/suggest?q=${encodeURIComponent(q)}`, { signal }),
+  lookupBoards: (text: string) => request<Detected[]>('/api/boards/lookup', json('POST', { text })),
+  checkBoard: (b: Pick<Board, 'ats' | 'board_token'>) => request<Detected>('/api/boards/check', json('POST', b)),
   startRun: (body: RunRequest = { mode: 'find_only' }) => request<Run>('/api/runs', json('POST', body)),
   latestRun: () => request<Run | null>('/api/runs/latest'),
   runs: () => request<Run[]>('/api/runs'),

@@ -108,7 +108,7 @@ def test_parse_url_rejects_other_sites() -> None:
 
 
 def test_name_tokens() -> None:
-    assert name_tokens("Acme Labs") == ["acmelabs", "acme-labs"]
+    assert name_tokens("Acme Labs") == ["acmelabs", "acme-labs", "acme"]
     assert name_tokens("Ramp") == ["ramp"]
 
 

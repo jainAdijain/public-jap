@@ -140,6 +140,10 @@ class WatchedBoard(Timestamps, Base):
     active: Mapped[bool] = mapped_column(Boolean, server_default="true")
     last_checked_at: Mapped[datetime | None]
     last_ok: Mapped[bool | None]
+    # JOBS-10: open jobs at the last read, and whether "Add a company" suggests it to everyone
+    # (the starter list, or two or more accounts have followed it; migration 0030).
+    job_count: Mapped[int | None]
+    listed: Mapped[bool] = mapped_column(Boolean, server_default="false")
 
 
 class Company(Timestamps, Base):

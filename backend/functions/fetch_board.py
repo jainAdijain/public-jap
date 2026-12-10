@@ -25,11 +25,11 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import inngest
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from config import get_settings
-from database.models import Posting, WatchedBoard
+from database.models import BoardFollow, Posting, WatchedBoard
 from database.session import get_sessionmaker
 from functions.client import inngest_client
 from pipeline.enrich import wanted_on
@@ -74,12 +74,28 @@ async def _unread_wanted(session: AsyncSession, board_id: uuid.UUID) -> list[str
     return [str(pid) for pid, title in rows.all() if wanted.title(title)]
 
 
-async def _mark(board_id: uuid.UUID, ok: bool) -> None:
+# A board this many accounts have followed is suggested to everyone (JOBS-10).
+LISTED_AT = 2
+
+
+async def _mark(board_id: uuid.UUID, ok: bool, job_count: int | None = None) -> None:
+    """When the board was read and whether it answered. A good read also keeps its job count
+    for the suggestions, and lists the board for everyone once LISTED_AT accounts have
+    followed it. This runs as the service, which is what lets it count follows (JOBS-10)."""
     async with get_sessionmaker()() as session:
         board = await session.get(WatchedBoard, board_id)
         if board is not None:
             board.last_checked_at = datetime.now(UTC)
             board.last_ok = ok
+            if ok and job_count is not None:
+                board.job_count = job_count
+            if ok and not board.listed:
+                followers = await session.scalar(
+                    select(func.count(func.distinct(BoardFollow.user_id))).where(
+                        BoardFollow.board_id == board_id
+                    )
+                )
+                board.listed = int(followers or 0) >= LISTED_AT
             await session.commit()
 
 
@@ -115,7 +131,7 @@ async def fetch_step(board_id: str) -> dict[str, Any]:
             select(Posting.id, Posting.title_raw).where(Posting.id.in_(changed))
         )
         to_enrich = [str(pid) for pid, title in rows.all() if wanted.title(title)]
-    await _mark(uuid.UUID(board_id), ok=True)
+    await _mark(uuid.UUID(board_id), ok=True, job_count=len(jobs))
     return {
         "ok": True,
         "fetched": len(jobs),

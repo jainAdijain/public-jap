@@ -30,6 +30,21 @@ v0.25.1 (PR 21) fixed JAP-2: a spent OpenRouter key stops the work instead of be
 
 Every session updates this before it stops: branch, done, half done, next step, blockers.
 
+**Phase 8, JOBS-10: add a company by name** (branch `claude/project-thread-rdwbc7`, asked for
+by Aditya on 10 Dec 2026, decision 48). Add a company now suggests companies from JAP's own
+list as the person types (`GET /api/boards/suggest`, the database only), checks a picked one
+live before following it (`/check`), and for a name not on the list asks all six job sites at
+once with a few spellings and offers every board that answers (`/lookup`). The list lives in
+`watched_board` (migration `0030_company_directory`: `job_count`, `listed`, origin
+`directory`); a board is suggested to everyone only when it is on the starter list or two or
+more accounts have followed it. `make directory` fills the starter list from
+`seed/directory.txt` (about 100 well-known names). Proved by `test_directory.py`; the dropdown
+was looked at in a browser on a host stack (light and dark, desktop width), not at phone width
+and not against the real job sites, which this sandbox cannot reach. No version bump on the
+branch: Aditya assigns it at merge. Next: merge, `make migrate`, then `make directory` on dev
+and on live (it calls the real job sites; read the "Not found" names and add better spellings
+to `seed/directory.txt`).
+
 **Phase 8, UI-4: Light, Dark or System** (branch `claude/project-thread-7agtjk`, asked for by
 Aditya on 9 Dec 2026, decision 47). The dark colours were already in `styles.css`, switched on
 only by the device's setting, with no way to choose. Settings now opens with Appearance (Light,

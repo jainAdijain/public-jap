@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 
-import { api, type Board, type Condition, type MatchPreview, type UnfollowEffect, type WorkMode } from '../api/client'
+import { api, type Board, type Condition, type Detected, type MatchPreview, type Suggestion, type UnfollowEffect, type WorkMode } from '../api/client'
 import TagInput from '../components/TagInput'
-import { atsLabel, atsNames, errorText, plural } from '../format'
+import { ago, atsLabel, atsNames, errorText, plural } from '../format'
 import { useApp } from '../appContext'
 import { useProfileForm } from './profileForm'
 
@@ -17,6 +17,10 @@ const REMOTE_WORD = /^(remote|anywhere|worldwide|global|wfh|work from home)$/i
 
 const joinOr = (items: string[]) => (items.length <= 1 ? (items[0] ?? '') : `${items.slice(0, -1).join(', ')} or ${items[items.length - 1]}`)
 
+// A pasted link goes straight to the lookup; a name gets suggestions first (JOBS-10).
+const looksLikeUrl = (t: string) => !t.includes(' ') && (t.includes('/') || t.includes('.'))
+type Option = { key: string; label: string; ats: string; meta: string; done: boolean; pick: () => void }
+
 function Companies() {
   const { toast, refresh, profile } = useApp()
   const [boards, setBoards] = useState<Board[]>([])
@@ -24,29 +28,105 @@ function Companies() {
   const [busy, setBusy] = useState(false)
   const [all, setAll] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // Add a company by name (JOBS-10): suggestions from JAP's own list as you type, then a live
+  // look on all six job sites for a company that is not on it yet.
+  const [open, setOpen] = useState(false)
+  const [active, setActive] = useState(-1)
+  const [suggestions, setSuggestions] = useState<Suggestion[]>([])
+  const [found, setFound] = useState<Detected[] | null>(null)
+  const [status, setStatus] = useState<string | null>(null)
+  const [missing, setMissing] = useState<string | null>(null)
+  const blur = useRef<number | undefined>(undefined)
   const load = useCallback(async () => setBoards(await api.boards()), [])
   useEffect(() => {
     load().catch((err) => setError(errorText(err)))
   }, [load])
-  const add = async () => {
+  const q = text.trim()
+  useEffect(() => {
+    if (q.length < 2 || looksLikeUrl(q)) {
+      setSuggestions([])
+      return
+    }
+    const ctrl = new AbortController()
+    const t = setTimeout(() => {
+      api.suggestBoards(q, ctrl.signal).then(setSuggestions, () => undefined)
+    }, 150)
+    return () => {
+      clearTimeout(t)
+      ctrl.abort()
+    }
+  }, [q])
+  const reset = () => {
+    setText('')
+    setFound(null)
+    setMissing(null)
+    setSuggestions([])
+    setActive(-1)
+    setOpen(false)
+  }
+  const follow = async (d: Detected) => {
+    if (d.already_watched) {
+      toast(`You already follow ${d.display_name}.`)
+      reset()
+      return
+    }
+    await api.addBoard({ ats: d.ats, board_token: d.board_token, display_name: d.display_name, job_count: d.job_count })
+    toast(`Following ${d.display_name} on ${atsLabel(d.ats)}: ${plural(d.job_count, 'open job')}. They show after the next search.`)
+    reset()
+    await load()
+  }
+  const run = async (what: string, work: () => Promise<void>) => {
     setBusy(true)
     setError(null)
+    setStatus(what)
     try {
-      const d = await api.detectBoard(text.trim())
-      if (d.already_watched) {
-        toast(`You already follow ${d.display_name}.`)
-      } else {
-        await api.addBoard({ ats: d.ats, board_token: d.board_token, display_name: d.display_name })
-        toast(`Following ${d.display_name} on ${atsLabel(d.ats)}: ${plural(d.job_count, 'open job')}. They show after the next search.`)
-        await load()
-      }
-      setText('')
+      await work()
     } catch (err) {
       setError(errorText(err))
+      setOpen(false)
     } finally {
       setBusy(false)
+      setStatus(null)
     }
   }
+  // A suggestion is checked live once before it is followed: a company that has moved job
+  // site or closed its board is caught here rather than at the next search.
+  const pick = (s: Suggestion) =>
+    s.already_watched
+      ? toast(`You already follow ${s.display_name}.`)
+      : run(`Checking ${s.display_name} on ${atsLabel(s.ats)}…`, async () => follow(await api.checkBoard(s)))
+  const lookAll = () =>
+    run(looksLikeUrl(q) ? 'Reading that link…' : `Looking for “${q}” on ${atsNames()}…`, async () => {
+      setMissing(null)
+      try {
+        const list = await api.lookupBoards(q)
+        if (list.length === 1 && looksLikeUrl(q)) await follow(list[0])
+        else {
+          setFound(list)
+          setActive(0)
+          setOpen(true)
+        }
+      } catch (err) {
+        setMissing(errorText(err))
+        setFound([])
+        setOpen(true)
+      }
+    })
+  const options: Option[] = (found ?? suggestions).map((c) => {
+    const checked = 'last_checked_at' in c && c.last_checked_at ? ` · ${ago(c.last_checked_at)}` : found ? ' · just now' : ''
+    return {
+      key: `${c.ats}:${c.board_token}`,
+      label: c.display_name,
+      ats: atsLabel(c.ats),
+      meta: c.already_watched ? '✓ Following' : c.job_count == null ? 'not read yet' : `${plural(c.job_count, 'job')}${checked}`,
+      done: c.already_watched,
+      pick: () => void (found ? run(`Adding ${c.display_name}…`, () => follow(c as Detected)) : pick(c as Suggestion)),
+    }
+  })
+  const canLook = found === null && q.length >= 2
+  const count = options.length + (canLook ? 1 : 0)
+  const choose = (i: number) => (i < options.length ? options[i].pick() : lookAll())
+  const showList = open && !busy && (options.length > 0 || canLook || found !== null)
   const [leaving, setLeaving] = useState<{ board: Board; effect: UnfollowEffect } | null>(null)
   const ask = async (b: Board) => {
     setError(null)
@@ -77,7 +157,7 @@ function Companies() {
     <div className="sec" data-setup="company">
       <div className="sec-l">
         <h2>Companies to follow</h2>
-        <p>JAP searches these companies’ career pages. {atsNames()} are supported. Changes here save straight away.</p>
+        <p>Type a company’s name and pick it from the list, or paste the link to its careers page. JAP reads jobs on {atsNames()}. Changes here save straight away.</p>
         {profile?.plan.boards != null && (
           <p className="muted small">
             Your plan follows {profile.plan.boards} {profile.plan.boards === 1 ? 'company' : 'companies'}.
@@ -87,16 +167,102 @@ function Companies() {
       <div className="sec-r">
         <form
           className="inline"
+          data-no-trace
           onSubmit={(e) => {
             e.preventDefault()
-            if (text.trim()) void add()
+            if (!q || busy) return
+            if (open && active >= 0 && active < count) choose(active)
+            else void lookAll()
           }}
         >
-          <input type="text" style={{ flex: '1 1 260px', width: 'auto' }} placeholder="Paste a careers page link or type a company name" aria-label="Add a company" value={text} onChange={(e) => setText(e.target.value)} />
-          <button type="submit" className="btn-primary" disabled={!text.trim() || busy}>
+          <div className="combo">
+            <input
+              type="text"
+              role="combobox"
+              aria-label="Add a company"
+              aria-autocomplete="list"
+              aria-expanded={showList}
+              aria-controls="company-options"
+              aria-activedescendant={showList && active >= 0 ? `company-option-${active}` : undefined}
+              autoComplete="off"
+              placeholder="Type a company name, or paste its careers page link"
+              value={text}
+              onChange={(e) => {
+                setText(e.target.value)
+                setFound(null)
+                setMissing(null)
+                setActive(-1)
+                setOpen(true)
+              }}
+              onFocus={() => {
+                window.clearTimeout(blur.current)
+                setOpen(true)
+              }}
+              onBlur={() => {
+                blur.current = window.setTimeout(() => setOpen(false), 150)
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'ArrowDown' && count > 0) {
+                  e.preventDefault()
+                  setOpen(true)
+                  setActive((active + 1) % count)
+                } else if (e.key === 'ArrowUp' && count > 0) {
+                  e.preventDefault()
+                  setActive((active - 1 + count) % count)
+                } else if (e.key === 'Escape') {
+                  setOpen(false)
+                }
+              }}
+            />
+            {showList && (
+              <ul className="combo-list" id="company-options" role="listbox" aria-label="Companies" onMouseDown={(e) => e.preventDefault()}>
+                {options.length > 0 && <li className="combo-head" role="presentation">{found ? 'Found on the job sites just now' : 'Companies on JAP'}</li>}
+                {options.map((o, i) => (
+                  <li
+                    key={o.key}
+                    id={`company-option-${i}`}
+                    role="option"
+                    aria-selected={i === active}
+                    aria-disabled={o.done}
+                    className={o.done ? 'combo-opt done' : 'combo-opt'}
+                    onMouseEnter={() => setActive(i)}
+                    onClick={() => !o.done && o.pick()}
+                  >
+                    <span className="combo-mark" aria-hidden="true">{o.label.charAt(0).toUpperCase()}</span>
+                    <span className="name">{o.label}</span>
+                    <span className="meta">{o.ats}</span>
+                    <span className="meta right">{o.meta}</span>
+                  </li>
+                ))}
+                {found !== null && options.length === 0 && <li className="combo-note" role="presentation">{missing ?? `No job site has a board for “${q}”.`} Paste the link to its careers page instead.</li>}
+                {found === null && options.length === 0 && q.length >= 2 && !looksLikeUrl(q) && <li className="combo-note" role="presentation">No company called “{q}” on JAP yet.</li>}
+                {canLook && (
+                  <>
+                    <li className="combo-sep" role="presentation" />
+                    <li
+                      id={`company-option-${options.length}`}
+                      role="option"
+                      aria-selected={active === options.length}
+                      className="combo-opt look"
+                      onMouseEnter={() => setActive(options.length)}
+                      onClick={() => void lookAll()}
+                    >
+                      {looksLikeUrl(q) ? 'Add the company at this link' : `Look for “${q}” on all job sites`}
+                    </li>
+                  </>
+                )}
+              </ul>
+            )}
+          </div>
+          <button type="submit" className="btn-primary" disabled={!q || busy}>
             {busy ? 'Looking…' : 'Add'}
           </button>
         </form>
+        {status && (
+          <p className="muted small" role="status" data-no-trace>
+            {status}
+          </p>
+        )}
         {error && <p className="note-box bad">{error}</p>}
         {boards.length === 0 ? (
           <p className="muted">No companies yet. Add the first one above.</p>

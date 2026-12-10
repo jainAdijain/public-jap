@@ -72,6 +72,7 @@ async def _upsert(companies: Any, skills: dict[str, str]) -> None:
                         display_name=board["name"],
                         origin="seed",
                         active=admin is not None,
+                        listed=True,  # suggested to everyone in Add a company (JOBS-10)
                     )
                     .on_conflict_do_nothing(index_elements=["ats", "board_token"])
                     .returning(WatchedBoard.id)

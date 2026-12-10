@@ -1,6 +1,6 @@
 # Jobs: fetching, matching, searching and applying
 
-**Requirements:** JOBS-1 to JOBS-8, APPLY-1 to APPLY-8, TEN-7 ([requirements.md](../intent/requirements.md)). The tests that
+**Requirements:** JOBS-1 to JOBS-10, APPLY-1 to APPLY-8, TEN-7 ([requirements.md](../intent/requirements.md)). The tests that
 prove each one are in [traceability.md](traceability.md); a rule here with no test is a gap
 there.
 
@@ -17,6 +17,23 @@ This page is the behaviour in one place, with where it lives.
   never says 404), Recruitee `<board>.recruitee.com/api/offers/`. The allowed list in
   `sources/base.py` takes a Recruitee board as exactly one label in front of `recruitee.com`. Following is a `board_follow` row; the board itself
   (`watched_board`) is shared. The plan caps how many a user follows.
+- **Adding by name** (JOBS-10, `pipeline/directory.py`). No job site lists its companies, so
+  JAP keeps its own list in `watched_board`. From two letters typed, Add a company suggests
+  up to 8 companies whose name, or a word of it, starts with what was typed
+  (`GET /api/boards/suggest`): boards that are `listed` (the starter list, `seed/companies.yaml`,
+  and any board two or more accounts have followed, marked at its next fetch) plus the
+  person's own, marked "Following". Each row shows the job site and the job count at the last
+  read. Suggestions read only the database, never a job site, and say nothing about who else
+  follows a company. Picking one asks that board live once (`POST /api/boards/check`) and then
+  follows it. The last row, "Look for … on all job sites" (`POST /api/boards/lookup`, also
+  Enter), asks all six sites at once with up to five spellings of the name (whole, hyphenated,
+  and without endings such as Inc, Labs or Technologies) and offers every board that answers,
+  biggest first; a pasted link goes straight to its one board as before. A site that does not
+  answer is named in the message rather than taken as "no board".
+- **The starter list** (`make directory`) checks every name in `seed/directory.txt` the same
+  way, about a second apart, and keeps each board that answers as origin `directory`: listed,
+  followed by nobody and so never fetched until someone adds it. Run again, it refreshes the
+  job counts. `watched_board.job_count` is also kept by every fetch.
 - `fetch-board` reads a whole board, throttled to one request a second per ATS, refusing any
   address that is not an ATS on every redirect hop. A board fetched within
   `JAP_BOARD_FRESH_MINUTES` (10) for anyone is reused (`boards_fresh`).
