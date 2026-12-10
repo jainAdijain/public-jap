@@ -1,14 +1,21 @@
-"""Adding a company (I9): a board URL or a company name in, (ATS, board token) out.
+"""Adding a company (I9, JOBS-10): a board URL or a company name in, (ATS, board token) out.
 
 A URL names its ATS: boards.greenhouse.io/<token>, job-boards.greenhouse.io/<token>,
 jobs.lever.co/<token>, jobs.ashbyhq.com/<token>, apply.workable.com/<token>,
 jobs.smartrecruiters.com/<token> or <token>.recruitee.com (JOBS-9). A plain name is tried as a
-token on each ATS in turn. Either way the board must answer before it can be saved.
+token on every ATS. Either way the board must answer before it can be saved.
+
+No job site lists the companies it hosts; each only answers "is there a board called X?".
+So a name is turned into a few likely board names (name_tokens: "Acme Labs Inc" -> acmelabsinc,
+acme-labs-inc, acmelabs, acme-labs, acme) and every (ATS, token) pair is asked at once
+(find_all). Every board that answers is returned, biggest first, so a person whose name is on
+two sites picks the right company instead of JAP taking whichever site it tried first.
 
 Tokens are lower-cased, except SmartRecruiters company ids, which keep their capitals
 (BoschGroup) because its API is the one that tells them apart.
 """
 
+import asyncio
 import re
 from dataclasses import dataclass
 from urllib.parse import parse_qs, urlparse
@@ -40,6 +47,18 @@ KEEPS_CASE = {ATS.smartrecruiters}
 # Path segments that come before the token in API-style URLs.
 SKIP = {"v1", "v0", "boards", "postings", "posting-api", "job-board", "embed", "api",
         "widget", "accounts", "companies"}  # fmt: skip
+
+
+# Words a company's name often carries that its board name often leaves out. Dropped from the
+# end only, and never when nothing would be left ("Labs" alone stays "labs").
+SUFFIXES = {
+    "inc", "llc", "ltd", "limited", "gmbh", "ag", "sa", "bv", "plc", "co", "corp",
+    "corporation", "company", "group", "holdings", "labs", "lab", "technologies",
+    "technology", "tech", "hq", "software", "systems", "the",
+}  # fmt: skip
+MAX_TOKENS = 5
+# Lookups at once, across every ATS. Each ATS is asked about at most MAX_TOKENS names.
+PARALLEL = 8
 
 
 class NotABoard(ValueError):
@@ -79,40 +98,82 @@ def looks_like_url(text: str) -> bool:
 
 
 def name_tokens(name: str) -> list[str]:
-    """Acme Labs -> acmelabs, acme-labs."""
-    words = re.findall(r"[a-z0-9]+", name.lower())
-    out = ["".join(words), "-".join(words)]
-    return [t for i, t in enumerate(out) if t and t not in out[:i]]
+    """Acme Labs -> acmelabs, acme-labs, acme: the whole name joined and hyphenated, then the
+    same with common endings (Inc, Labs, Technologies) taken off, at most MAX_TOKENS."""
+    words = re.findall(r"[a-z0-9]+", name.lower().replace("&", " and "))
+    if words and words[0] == "the" and len(words) > 1:
+        words = words[1:]
+    core = list(words)
+    while len(core) > 1 and core[-1] in SUFFIXES:
+        core.pop()
+    out: list[str] = []
+    for ws in (words, core):
+        out += ["".join(ws), "-".join(ws)]
+    return [t for i, t in enumerate(out) if t and t not in out[:i]][:MAX_TOKENS]
 
 
 def pretty(token: str) -> str:
     return " ".join(w.capitalize() for w in re.split(r"[-_.]+", token) if w) or token
 
 
-async def detect(http: httpx.AsyncClient, text: str) -> Detected:
+async def check(
+    http: httpx.AsyncClient, ats: ATS, token: str, given_name: str | None = None
+) -> Detected:
+    """One board, asked live: it answers or NotABoard says why."""
+    try:
+        info = await ADAPTERS[ats].board_info(http, token)
+    except BoardNotFound as exc:
+        raise NotABoard(f"{LABELS[ats]} has no board called {token}") from exc
+    except (SourceUnavailable, SourceChanged) as exc:
+        raise NotABoard(f"{LABELS[ats]} did not answer for {token}: {exc}") from exc
+    return Detected(
+        ats=ats,
+        board_token=token,
+        display_name=info.name or given_name or pretty(token),
+        job_count=info.job_count,
+    )
+
+
+async def find_all(http: httpx.AsyncClient, text: str) -> list[Detected]:
+    """Every board a URL or a name leads to, biggest first; at most one per ATS (its first
+    token that answers). A URL leads to its one board. Raises NotABoard when none answers."""
     text = text.strip()
     if not text:
         raise NotABoard("Paste a board URL or type a company name")
     if looks_like_url(text):
-        candidates = [parse_url(text)]
-        given_name = None
-    else:
-        given_name = text
-        candidates = [(ats, t) for ats in ATS for t in name_tokens(text)]
-    for ats, token in candidates:
-        try:
-            info = await ADAPTERS[ats].board_info(http, token)
-        except BoardNotFound:
-            continue
-        except (SourceUnavailable, SourceChanged) as exc:
-            raise NotABoard(f"{LABELS[ats]} did not answer for {token}: {exc}") from exc
-        return Detected(
-            ats=ats,
-            board_token=token,
-            display_name=info.name or given_name or pretty(token),
-            job_count=info.job_count,
+        ats, token = parse_url(text)
+        return [await check(http, ats, token)]
+    tokens = name_tokens(text)
+    if not tokens:
+        raise NotABoard(f"No board name found in {text}")
+    candidates = [(ats, t) for ats in ATS for t in tokens]
+    gate = asyncio.Semaphore(PARALLEL)
+
+    async def ask(ats: ATS, token: str) -> Detected | NotABoard:
+        async with gate:
+            try:
+                return await check(http, ats, token, text)
+            except NotABoard as exc:
+                return exc
+
+    answers = await asyncio.gather(*(ask(a, t) for a, t in candidates))
+    found: dict[ATS, Detected] = {}
+    failed: list[str] = []
+    for (ats, _), answer in zip(candidates, answers, strict=True):
+        if isinstance(answer, Detected):
+            found.setdefault(ats, answer)
+        elif "did not answer" in str(answer) and LABELS[ats] not in failed:
+            failed.append(LABELS[ats])
+    if found:
+        return sorted(found.values(), key=lambda d: -d.job_count)
+    if failed:
+        raise NotABoard(
+            f"No board found for {text}, but {', '.join(failed)} did not answer. "
+            "Try again in a minute, or paste the board URL"
         )
-    if given_name is None:
-        ats, token = candidates[0]
-        raise NotABoard(f"{LABELS[ats]} has no board called {token}")
     raise NotABoard(f"No {supported()} board found for {text}. Paste the board URL instead")
+
+
+async def detect(http: httpx.AsyncClient, text: str) -> Detected:
+    """The one board a URL names, or the biggest one a name leads to."""
+    return (await find_all(http, text))[0]

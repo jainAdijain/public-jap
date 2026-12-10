@@ -46,7 +46,7 @@ COMPOSE_FILES := -f infra/compose.yaml $(if $(RELEASE),-f infra/compose.release.
 COMPOSE := docker compose -p $(JAP_PROJECT) --env-file $(ENV_FILE) $(COMPOSE_FILES)
 
 .DEFAULT_GOAL := help
-.PHONY: help env live-access live-access-off live-access-status deploy tunnel-status start stop restart reset clean logs ps migrate seed test test-app test-ui test-agents test-host lock setup-host hooks worktree worktree-list worktree-remove vm-sync vm-sync-auto vm-sync-auto-off vm-ps vm-tunnel vm-tunnel-off qa capacity load-test backup backup-pull restore close-unfollowed form-check health-check errors two-step-off sign-out-all set-password email-test code-mail-check ollama-check llm-check demo demo-clear
+.PHONY: help env live-access live-access-off live-access-status deploy tunnel-status start stop restart reset clean logs ps migrate seed directory test test-app test-ui test-agents test-host lock setup-host hooks worktree worktree-list worktree-remove vm-sync vm-sync-auto vm-sync-auto-off vm-ps vm-tunnel vm-tunnel-off qa capacity load-test backup backup-pull restore close-unfollowed form-check health-check errors two-step-off sign-out-all set-password email-test code-mail-check ollama-check llm-check demo demo-clear
 
 help: ## List the targets
 	@grep -hE '^[a-z-]+:.*## ' $(firstword $(MAKEFILE_LIST)) | awk 'BEGIN {FS = ":.*## "} {printf "  make %-13s %s\n", $$1, $$2}'
@@ -104,6 +104,9 @@ migrate: ## Apply database migrations (alembic upgrade head)
 
 seed: ## Load seed/companies.yaml and seed/skills.yaml (safe to repeat)
 	$(COMPOSE) exec app python -m database.seed
+
+directory: ## Fill the company list Add a company suggests: check every name in seed/directory.txt on the six job sites (about a second a name)
+	$(COMPOSE) exec app python -m pipeline.directory
 
 demo: ## Load made-up postings for checking dedup and filters by hand (never fetched)
 	$(COMPOSE) exec app python -m database.demo load

@@ -466,3 +466,19 @@ table.users td.wrap { white-space: normal; min-width: 90px; }
 table.users tr.row-open .limits, table.users tr.row-open .inline { flex-wrap: wrap; }
 table.users tr.row-open td { background: var(--accent-soft); white-space: normal; }
 table.users tbody tr:last-child td { border-bottom: none; }
+
+/* Add a company by name (JOBS-10): the suggestions under the box in Settings. */
+.combo { position: relative; flex: 1 1 260px; min-width: 0; }
+.combo-list { position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 20; margin: 0; padding: 4px; list-style: none; background: var(--surface); border: 1px solid var(--line-strong); border-radius: 8px; box-shadow: 0 8px 24px rgba(15, 27, 42, 0.14); max-height: 360px; overflow-y: auto; }
+.combo-head { padding: 4px 10px 6px; font-size: 12px; color: var(--muted); }
+.combo-opt { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 6px 10px; border-radius: 6px; cursor: pointer; }
+.combo-opt[aria-selected='true'] { background: var(--accent-soft); }
+.combo-opt.done { cursor: default; }
+.combo-opt .name { flex: 1 1 auto; min-width: 0; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.combo-opt .meta { color: var(--muted); font-size: 13px; white-space: nowrap; }
+.combo-opt .meta.right { min-width: 96px; text-align: right; }
+.combo-opt.look { color: var(--accent); font-weight: 500; }
+.combo-mark { flex: none; width: 26px; height: 26px; border-radius: 6px; background: var(--accent-soft); color: var(--accent-strong); display: inline-flex; align-items: center; justify-content: center; font-weight: 600; font-size: 12px; }
+.combo-sep { height: 1px; margin: 4px 0; background: var(--line); }
+.combo-note { padding: 8px 10px; color: var(--muted); font-size: 13px; }
+@media (max-width: 560px) { .combo-opt .meta:not(.right) { display: none; } }

@@ -285,9 +285,22 @@ posting uses no user's details at all: its text is redacted generically.
 
 ## Fetching jobs
 
-Add companies under **Companies to follow** in Job preferences by pasting their board URL (or
-typing the name), then press **Find new jobs** on Jobs. Every account can follow a company on any
-of the six job sites JAP reads; there is nothing to switch on per site:
+Add companies under **Companies to follow** in Job preferences by typing the company's name and
+picking it from the list (or pasting its board URL), then press **Find new jobs** on Jobs. Every
+account can follow a company on any of the six job sites JAP reads; there is nothing to switch on
+per site.
+
+From two letters typed, the box suggests companies JAP already knows, each with its job site and
+its open jobs at the last read; pick one and JAP checks that board once and follows it. A company
+that is not on the list yet: choose **Look for "…" on all job sites** (or press Enter). JAP asks
+all six sites at once, with a few spellings of the name, and lists every board that answers, so
+a name on two sites shows both and you pick. The list is JAP's own, because no job site publishes
+the companies it hosts: the starter list (`seed/directory.txt`, checked with `make directory`,
+which takes about a second a name and can be run again to refresh the job counts), plus any
+company two or more accounts follow. A company only one person follows is not suggested to
+anyone else, and a suggestion never says who follows a company.
+
+The six sites, and the link each takes:
 
 | Site | Paste a link like | Read from |
 | --- | --- | --- |
@@ -918,6 +931,7 @@ Someone outside reports problems through `/.well-known/security.txt`.
 | `make logs` / `make ps` | Follow logs / list services |
 | `make migrate` | `alembic upgrade head` in the app container |
 | `make seed` | Load `seed/companies.yaml` and `seed/skills.yaml` |
+| `make directory` | Check every name in `seed/directory.txt` on the six job sites and keep the boards that answer, for Add a company's suggestions (about a second a name; safe to repeat) |
 | `make test` | ruff, mypy, pytest for app; lint and build for ui; the coding-agent guards (`make test-agents`) |
 | `make live-access MINUTES=30` / `make live-access-off` / `make live-access-status` | For you, not agents: let a coding agent run live commands for a while (at most 4 hours), close that window early, or see whether it is open (decision 33) |
 | `make setup-host` / `make test-host` | The same checks without the Docker stack, for cloud sandboxes: set up `.venv`, Chromium, `node_modules` and a Postgres once, then run them |

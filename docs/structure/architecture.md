@@ -68,13 +68,14 @@ backend/
   auth/              accounts, sessions, passwords (scrypt), TOTP, OIDC, consent, guards,
                      rate limits, Turnstile, the CLI behind make set-password etc.
   database/          models.py, session.py, tenant.py (who a session is), migrations/ (Alembic,
-                     0001 to 0029 on main)
+                     0001 to 0030 on main)
   sources/           one reader per job site (six) and board detection
   pipeline/          the business logic: ingest, canonical, dedup, enrich, matching, runs,
                      apply/ (form reader, fields, answers, flow, security_code), cover_letter,
                      limits, notify, backup, erasure, retention, unfollow, storage, workspace,
                      feedback (which pop-up is due, the trace cleaned), setup (the
-                     first-time walkthrough's steps, read from the account's data)
+                     first-time walkthrough's steps, read from the account's data),
+                     directory (the company list Add a company suggests from)
   functions/         Inngest functions, one per file, wiring only; ALL_FUNCTIONS in __init__.py
   llm/               call() (redact, guard, spend cap, log, validate), client.py (chat to any
                      provider, check_key, list_models), providers.py (the registry, data only), redact.py (guarded() makes the only body

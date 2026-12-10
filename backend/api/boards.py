@@ -5,8 +5,13 @@ all work on board_follow. Adding a company someone else already follows adds onl
 and the board keeps being fetched once for all of us. The free plan caps how many companies
 one account follows (pipeline/limits.py).
 
-POST /api/boards/detect turns a pasted board URL or a company name into (ATS, token) and
-checks the board answers; nothing is saved until the UI then POSTs /api/boards.
+Adding a company by name (JOBS-10): GET /api/boards/suggest?q= lists companies from JAP's
+own shared list as the person types (pipeline/directory.py; the database only, never a job
+site). POST /api/boards/lookup asks all six job sites live about a name or URL and returns
+every board that answers, so the person picks. POST /api/boards/check asks one picked board
+live, so a company that has moved or closed its board is caught before it is followed.
+POST /api/boards/detect is the older one-answer lookup. Nothing is saved until the UI then
+POSTs /api/boards.
 
 DELETE stops following: my jobs from that board close for me, and when nobody follows it
 any more the board is switched off and its open postings are closed as unfollowed (I10 to
@@ -16,19 +21,28 @@ fetched until the next search (I16).
 
 import uuid
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Query
 from sqlalchemy import func, select
 
 from api.errors import ApiError
 from auth.deps import CurrentUser
 from database.models import BoardFollow, WatchedBoard
 from database.session import Session
+from pipeline import directory
 from pipeline.limits import limits_for
 from pipeline.unfollow import effect, follow, follow_of, unfollow
-from schemas.board import BoardIn, BoardOut, DetectIn, DetectOut, UnfollowEffect
+from schemas.board import (
+    BoardIn,
+    BoardOut,
+    CheckIn,
+    DetectIn,
+    DetectOut,
+    SuggestionOut,
+    UnfollowEffect,
+)
 from schemas.job import ATS
 from sources import base
-from sources.detect import NotABoard, detect
+from sources.detect import Detected, NotABoard, check, detect, find_all
 
 router = APIRouter(prefix="/boards", tags=["boards"])
 
@@ -43,6 +57,7 @@ def to_out(b: WatchedBoard, active: bool = True) -> BoardOut:
         active=active,
         last_checked_at=b.last_checked_at,
         last_ok=b.last_ok,
+        job_count=b.job_count,
     )
 
 
@@ -57,20 +72,14 @@ async def boards(user: CurrentUser, session: Session) -> list[BoardOut]:
     return [to_out(b) for b in rows]
 
 
-@router.post("/detect", response_model=DetectOut)
-async def detect_board(body: DetectIn, user: CurrentUser, session: Session) -> DetectOut:
-    try:
-        async with base.client() as http:
-            found = await detect(http, body.text)
-    except NotABoard as exc:
-        raise ApiError(422, "not_a_board", str(exc)) from exc
+async def _out(session: Session, user_id: uuid.UUID, found: Detected) -> DetectOut:
     watched = await session.scalar(
         select(WatchedBoard.id)
         .join(BoardFollow, BoardFollow.board_id == WatchedBoard.id)
         .where(
             WatchedBoard.ats == found.ats.value,
             WatchedBoard.board_token == found.board_token,
-            BoardFollow.user_id == user.id,
+            BoardFollow.user_id == user_id,
             BoardFollow.active,
         )
     )
@@ -81,6 +90,58 @@ async def detect_board(body: DetectIn, user: CurrentUser, session: Session) -> D
         job_count=found.job_count,
         already_watched=watched is not None,
     )
+
+
+@router.get("/suggest", response_model=list[SuggestionOut])
+async def suggest(
+    user: CurrentUser, session: Session, q: str = Query("", max_length=100)
+) -> list[SuggestionOut]:
+    """Companies from JAP's own list whose name starts with q (JOBS-10). Reads only the
+    database: typing never calls a job site."""
+    return [
+        SuggestionOut(
+            ats=ATS(s.board.ats),
+            board_token=s.board.board_token,
+            display_name=s.board.display_name,
+            job_count=s.board.job_count,
+            last_checked_at=s.board.last_checked_at,
+            already_watched=s.following,
+        )
+        for s in await directory.suggest(session, user.id, q)
+    ]
+
+
+@router.post("/lookup", response_model=list[DetectOut])
+async def lookup(body: DetectIn, user: CurrentUser, session: Session) -> list[DetectOut]:
+    """Every board a name or URL leads to on the six job sites, asked live (JOBS-10)."""
+    try:
+        async with base.client() as http:
+            found = await find_all(http, body.text)
+    except NotABoard as exc:
+        raise ApiError(422, "not_a_board", str(exc)) from exc
+    return [await _out(session, user.id, d) for d in found]
+
+
+@router.post("/check", response_model=DetectOut)
+async def check_board(body: CheckIn, user: CurrentUser, session: Session) -> DetectOut:
+    """A picked suggestion, asked live before it is followed (JOBS-10)."""
+    token = body.board_token if body.ats == ATS.smartrecruiters else body.board_token.lower()
+    try:
+        async with base.client() as http:
+            found = await check(http, body.ats, token)
+    except NotABoard as exc:
+        raise ApiError(422, "not_a_board", str(exc)) from exc
+    return await _out(session, user.id, found)
+
+
+@router.post("/detect", response_model=DetectOut)
+async def detect_board(body: DetectIn, user: CurrentUser, session: Session) -> DetectOut:
+    try:
+        async with base.client() as http:
+            found = await detect(http, body.text)
+    except NotABoard as exc:
+        raise ApiError(422, "not_a_board", str(exc)) from exc
+    return await _out(session, user.id, found)
 
 
 @router.post("", response_model=BoardOut, status_code=201)
@@ -110,7 +171,11 @@ async def add(body: BoardIn, user: CurrentUser, session: Session) -> BoardOut:
     if board is None:
         # The name is the first follower's; a board others already follow keeps its name.
         board = WatchedBoard(
-            ats=body.ats, board_token=token, display_name=body.display_name, origin="user"
+            ats=body.ats,
+            board_token=token,
+            display_name=body.display_name,
+            origin="user",
+            job_count=body.job_count,
         )
         session.add(board)
         await session.flush()
