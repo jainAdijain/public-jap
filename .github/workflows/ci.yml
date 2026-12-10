@@ -103,7 +103,7 @@ jobs:
         working-directory: frontend
       # check-tracked.sh refuses the files and key shapes JAP knows about; this is the
       # general sweep, over every commit, for anything that looks like a credential.
-      - uses: gitleaks/gitleaks-action@v2
+      - uses: gitleaks/gitleaks-action@v3
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
