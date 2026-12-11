@@ -1,7 +1,8 @@
 """Hardening on the Status card (Phase 8): the daily backup and the weekly form test.
 
-GET /api/ops shows the last backup and each ATS's last form test; the two POSTs start a
-backup or a form test now (the same Inngest functions the schedules run). GET /api/ops/status
+GET /api/admin/system (/api/ops until AUTH-14) shows the last backup and each ATS's last
+form test; the two POSTs start a backup or a form test now (the same Inngest functions the
+schedules run). GET /api/admin/system/status
 is the health part of Status (PRD 1.19, O5). All of it is about the service, so the whole
 router is the admin's (main.py; PRD S12, O Part B).
 """
@@ -23,7 +24,7 @@ from pipeline import backup, form_check, storage
 from schemas.ops import BackupOut, Capacity, FormCheckOut, Ops
 from schemas.status import Status
 
-router = APIRouter(prefix="/ops", tags=["ops"])
+router = APIRouter(prefix="/admin/system", tags=["ops"])
 
 
 def _check_out(row: FormCheck) -> FormCheckOut:

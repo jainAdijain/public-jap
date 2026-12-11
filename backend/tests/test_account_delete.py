@@ -205,7 +205,7 @@ async def test_delete_asks_for_the_password_and_the_address(
 
 
 async def test_the_admin_account_cannot_be_deleted(
-    api: httpx.AsyncClient, other_id: uuid.UUID
+    admin_api: httpx.AsyncClient, api: httpx.AsyncClient, other_id: uuid.UUID
 ) -> None:
     refused = await api.post(
         "/api/account/delete", json={"password": OWNER_PASSWORD, "confirm_email": OWNER_EMAIL}
@@ -213,8 +213,8 @@ async def test_the_admin_account_cannot_be_deleted(
     assert refused.status_code == 409 and refused.json()["error"]["code"] == "conflict"
     # And not through the admin's own route either, which deletes anybody else.
     me = (await api.get("/api/auth/me")).json()["id"]
-    assert (await api.delete(f"/api/admin/accounts/{me}")).status_code == 409
-    assert (await api.delete(f"/api/admin/accounts/{other_id}")).status_code == 200
+    assert (await admin_api.delete(f"/api/admin/accounts/{me}")).status_code == 409
+    assert (await admin_api.delete(f"/api/admin/accounts/{other_id}")).status_code == 200
 
 
 async def test_the_address_can_sign_up_again_and_starts_empty(

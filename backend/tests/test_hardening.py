@@ -265,7 +265,7 @@ async def test_daily_run_applies_in_automatic_mode(
     ]
 
 
-async def test_form_check_reads_one_form_per_ats(
+async def test_form_check_reads_one_form_per_ats(admin_api: httpx.AsyncClient, 
     setup: dict[str, Any], sql: psycopg.Connection[Any], monkeypatch: pytest.MonkeyPatch,
     api: httpx.AsyncClient, events: list[tuple[str, dict[str, Any]]],
 ) -> None:  # fmt: skip
@@ -288,13 +288,13 @@ async def test_form_check_reads_one_form_per_ats(
         bad = await form_check.check(session, "greenhouse", str(targets["greenhouse"]))
     assert good.ok and good.fields == len(FORM) and good.required == 4
     assert not bad.ok and len(calls) == 1 + form_check.TRIES  # one more try before failing
-    ops = (await api.get("/api/ops")).json()
+    ops = (await admin_api.get("/api/admin/system")).json()
     assert [c["ats"] for c in ops["form_checks"]] == ["greenhouse"]
     assert ops["form_checks"][0]["ok"] is False  # the latest test
     async with get_sessionmaker()() as session:
         mail = await alerts.form_check_alert(session, [bad.id])
     assert mail is not None and "Greenhouse" in mail.subject
-    assert (await api.post("/api/ops/form-check")).status_code == 202
+    assert (await admin_api.post("/api/admin/system/form-check")).status_code == 202
     assert events[-1] == ("form-check/requested", {})
 
 
@@ -416,9 +416,9 @@ async def test_backup_refuses_plaintext_when_age_is_missing(
 
 
 async def test_ops_endpoint(
-    api: httpx.AsyncClient, events: list[tuple[str, dict[str, Any]]]
+    admin_api: httpx.AsyncClient, api: httpx.AsyncClient, events: list[tuple[str, dict[str, Any]]]
 ) -> None:
-    ops = (await api.get("/api/ops")).json()
+    ops = (await admin_api.get("/api/admin/system")).json()
     assert ops == {
         "last_backup": None,
         "backups": 0,
@@ -429,9 +429,9 @@ async def test_ops_endpoint(
         ),
         "form_checks": [],
     }
-    assert (await api.post("/api/ops/backup")).status_code == 202
+    assert (await admin_api.post("/api/admin/system/backup")).status_code == 202
     assert events[-1] == ("backup/requested", {})
-    missing = await api.get(f"/api/ops/form-check/{uuid.uuid4()}/screenshot")
+    missing = await admin_api.get(f"/api/admin/system/form-check/{uuid.uuid4()}/screenshot")
     assert missing.status_code == 404
 
 

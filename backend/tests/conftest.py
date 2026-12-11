@@ -178,10 +178,16 @@ def add_account(
 
     with psycopg.connect(_libpq(db), autocommit=True) as conn:
         row = conn.execute(
-            "INSERT INTO app_user (email, password_hash, is_admin, email_verified_at,"
+            "INSERT INTO app_user (email, password_hash, role, email_verified_at,"
             " terms_accepted_at, terms_version)"
             " VALUES (%s, %s, %s, now(), CASE WHEN %s THEN now() END, %s) RETURNING id",
-            (email, _hash_sync(password), admin, consented, TERMS_VERSION if consented else None),
+            (
+                email,
+                _hash_sync(password),
+                "admin" if admin else "member",
+                consented,
+                TERMS_VERSION if consented else None,
+            ),
         ).fetchone()
         assert row is not None
         return uuid.UUID(str(row[0]))
@@ -250,6 +256,17 @@ async def api(anon: httpx.AsyncClient, owner: uuid.UUID) -> httpx.AsyncClient:
     """A browser signed in as the owner (PRD S1): every /api route but health needs one."""
     await _sign_in(anon, OWNER_EMAIL, OWNER_PASSWORD)
     return anon
+
+
+@pytest.fixture
+async def admin_api(anon: httpx.AsyncClient, owner: uuid.UUID) -> AsyncIterator[httpx.AsyncClient]:
+    """A second browser of the owner, switched to admin mode (AUTH-14): the admin console.
+    The owner's other browser, api, stays in member mode and looks for jobs."""
+    async with _client() as client:
+        await _sign_in(client, OWNER_EMAIL, OWNER_PASSWORD)
+        resp = await client.post("/api/auth/mode", json={"mode": "admin"})
+        assert resp.status_code == 200 and resp.json()["mode"] == "admin", resp.text
+        yield client
 
 
 @pytest.fixture

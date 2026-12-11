@@ -191,12 +191,16 @@ async def test_another_users_ids_answer_not_found_on_every_route(
         ("GET", f"/api/boards/{ids['board']}/unfollow", None),
         ("DELETE", f"/api/boards/{ids['board']}", None),
         ("GET", f"/api/postings/{ids['posting']}", None),
-        ("POST", f"/api/postings/{ids['posting']}/split", None),
+        ("POST", f"/api/admin/duplicates/postings/{ids['posting']}/split", None),
         ("GET", f"/api/listings/{ids['listing']}", None),
         ("POST", f"/api/listings/{ids['listing']}/apply", None),
         ("POST", f"/api/listings/{ids['listing']}/skip", None),
         ("POST", f"/api/listings/{ids['listing']}/unskip", None),
-        ("POST", f"/api/listings/{ids['listing']}/merge", {"other_listing_id": NOBODY}),
+        (
+            "POST",
+            f"/api/admin/duplicates/listings/{ids['listing']}/merge",
+            {"other_listing_id": NOBODY},
+        ),
         ("GET", f"/api/applications/{a}", None),
         ("GET", f"/api/applications/{a}/timeline", None),
         ("PUT", f"/api/applications/{a}", {"answers": {}}),
@@ -207,8 +211,8 @@ async def test_another_users_ids_answer_not_found_on_every_route(
         ("GET", f"/api/files/screenshot/{a}", None),
         ("GET", f"/api/files/trace/{a}", None),
         ("GET", f"/api/files/cover_letter/{a}", None),
-        ("POST", f"/api/duplicates/{NOBODY}", {"decision": "merged"}),
-        ("GET", f"/api/ops/form-check/{NOBODY}/screenshot", None),
+        ("POST", f"/api/admin/duplicates/{NOBODY}", {"decision": "merged"}),
+        ("GET", f"/api/admin/system/form-check/{NOBODY}/screenshot", None),
         ("POST", f"/api/admin/accounts/{NOBODY}/off", None),
         ("POST", f"/api/admin/accounts/{NOBODY}/on", None),
         ("PUT", f"/api/admin/accounts/{NOBODY}/limits", {"ai_usd": 100}),
@@ -461,7 +465,10 @@ async def test_the_free_plan_caps_companies_followed(
 
 
 async def test_the_admin_sets_one_accounts_limits(
-    api: httpx.AsyncClient, other: httpx.AsyncClient, other_id: uuid.UUID
+    admin_api: httpx.AsyncClient,
+    api: httpx.AsyncClient,
+    other: httpx.AsyncClient,
+    other_id: uuid.UUID,
 ) -> None:
     """The free plan is 1 company, 1 application a day and no AI on JAP's key (launch D1).
     The admin can give any one account its own numbers, credit included, and put it back
@@ -489,7 +496,7 @@ async def test_the_admin_sets_one_accounts_limits(
     limits = {"ai_usd": 7.5, "boards": 3, "applications_per_day": 10}
     path = f"/api/admin/accounts/{other_id}/limits"
     assert (await other.put(path, json=limits)).status_code == 404  # only the admin
-    saved = await api.put(path, json=limits)
+    saved = await admin_api.put(path, json=limits)
     assert saved.status_code == 200
     account = saved.json()["accounts"][1]
     assert account["plan"] == {
@@ -508,14 +515,14 @@ async def test_the_admin_sets_one_accounts_limits(
     ).status_code == 201
 
     # One number alone, and back to the plan: a number left out is the plan's again.
-    only_ai = (await api.put(path, json={"ai_usd": 3})).json()["accounts"][1]["plan"]
+    only_ai = (await admin_api.put(path, json={"ai_usd": 3})).json()["accounts"][1]["plan"]
     assert (only_ai["ai_usd"], only_ai["boards"], only_ai["applications_per_day"]) == (3.0, 1, 1)
-    back = (await api.put(path, json={})).json()["accounts"][1]["plan"]
+    back = (await admin_api.put(path, json={})).json()["accounts"][1]["plan"]
     assert back == free
     assert len((await other.get("/api/boards")).json()) == 2  # lowering unfollows nothing
     third = await other.post("/api/boards", json={**board, "board_token": "three"})
     assert third.status_code == 409
-    assert (await api.put(path, json={"applications_per_day": 500})).status_code == 422
+    assert (await admin_api.put(path, json={"applications_per_day": 500})).status_code == 422
 
 
 async def _parse(user_id: uuid.UUID | None) -> None:
@@ -528,12 +535,12 @@ async def _parse(user_id: uuid.UUID | None) -> None:
             )  # fmt: skip
 
 
-async def test_one_user_at_their_limit_stops_only_them(
+async def test_one_user_at_their_limit_stops_only_them(admin_api: httpx.AsyncClient, 
     api: httpx.AsyncClient, other: httpx.AsyncClient, owner: uuid.UUID, other_id: uuid.UUID,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:  # fmt: skip
     monkeypatch.setattr(client, "chat", Stub([GOOD] * 6, cost=2.5))
-    await api.put(f"/api/admin/accounts/{other_id}/limits", json={"ai_usd": 1})  # a grant
+    await admin_api.put(f"/api/admin/accounts/{other_id}/limits", json={"ai_usd": 1})  # a grant
     await _parse(other_id)  # $2.50 against a $1 allowance
     with pytest.raises(SpendCapReached, match=r"\$2.50 of \$1.00"):
         await _parse(other_id)

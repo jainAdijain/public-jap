@@ -175,7 +175,7 @@ async def test_requests_get_an_id_and_are_timed(
 
 
 async def test_status_shows_stuck_runs_errors_and_missed_daily_search(
-    api: httpx.AsyncClient, sql: psycopg.Connection[Any]
+    admin_api: httpx.AsyncClient, api: httpx.AsyncClient, sql: psycopg.Connection[Any]
 ) -> None:
     sql.execute(
         "INSERT INTO profile (email, daily_run, daily_run_at, updated_at)"
@@ -196,7 +196,7 @@ async def test_status_shows_stuck_runs_errors_and_missed_daily_search(
         "INSERT INTO log_event (level, event, message, logger, created_at) VALUES"
         " ('error', 'old', 'yesterday', 'x', now() - interval '2 days')"
     )
-    body = (await api.get("/api/ops/status")).json()
+    body = (await admin_api.get("/api/admin/system/status")).json()
     assert len(body["stuck_runs"]) == 1
     assert body["errors_24h"] == 3
     assert body["error_groups"][0]["event"] == "fetch.failed"
@@ -477,12 +477,18 @@ async def test_capacity_adds_up_the_step_durations(db: str, sql: psycopg.Connect
 
 
 async def test_capacity_says_so_when_there_is_nothing_to_measure(
-    db: str, api: httpx.AsyncClient
+    admin_api: httpx.AsyncClient, db: str, api: httpx.AsyncClient
 ) -> None:
-    body = (await api.get("/api/ops/capacity")).json()
+    body = (await admin_api.get("/api/admin/system/capacity")).json()
     assert body["applications"] == 0 and body["steps"] == [] and body["per_browser_hour"] is None
     async with get_sessionmaker()() as session:
         assert "nothing to measure yet" in "\n".join(lines(await capacity(session)))
-    assert (await api.get("/api/ops/capacity", params={"days": 0})).status_code == 422
-    assert (await api.get("/api/ops/capacity", params={"days": 31})).status_code == 422
-    assert (await api.get("/api/ops/capacity", params={"days": 7})).json()["days"] == 7
+    assert (
+        await admin_api.get("/api/admin/system/capacity", params={"days": 0})
+    ).status_code == 422
+    assert (
+        await admin_api.get("/api/admin/system/capacity", params={"days": 31})
+    ).status_code == 422
+    assert (await admin_api.get("/api/admin/system/capacity", params={"days": 7})).json()[
+        "days"
+    ] == 7

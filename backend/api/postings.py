@@ -11,15 +11,12 @@ from fastapi import APIRouter, Query
 from sqlalchemy import ColumnElement, func, or_, select
 
 from api.errors import ApiError
-from auth.deps import AdminUser, CurrentUser
+from auth.deps import CurrentUser
 from database.models import Posting, UserListing
 from database.session import Session
-from pipeline.dedup import DedupConflict, split_posting
-from pipeline.matching import refilter_users
 from pipeline.workspace import follows
 from schemas.extract import Extracted
 from schemas.job import ATS
-from schemas.listing import SplitOut
 from schemas.posting import PostingDetail, PostingPage, PostingRow
 
 router = APIRouter(prefix="/postings", tags=["postings"])
@@ -97,21 +94,3 @@ async def posting(posting_id: uuid.UUID, user: CurrentUser, session: Session) ->
     if p is None:
         raise ApiError(404, "not_found", "No such job")
     return detail(p)
-
-
-@router.post("/{posting_id}/split", response_model=SplitOut)
-async def split(posting_id: uuid.UUID, admin: AdminUser, session: Session) -> SplitOut:
-    """Split this posting out of its listing (D5); remembered on later runs. The listing is
-    shared, so this is the admin's call and it changes everyone's list (PRD S7)."""
-    try:
-        p = await session.get(Posting, posting_id)
-        old = p.listing_id if p is not None else None
-        listing_id = await split_posting(session, posting_id)
-        # Both halves get their matched conditions, for everyone who has either.
-        await refilter_users(session, [i for i in (old, listing_id) if i is not None])
-        await session.commit()
-    except LookupError as exc:
-        raise ApiError(404, "not_found", str(exc)) from exc
-    except DedupConflict as exc:
-        raise ApiError(409, "conflict", str(exc)) from exc
-    return SplitOut(listing_id=listing_id)

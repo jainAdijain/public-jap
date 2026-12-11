@@ -24,14 +24,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from api.applications import to_out as application_out
 from api.errors import ApiError
 from api.postings import detail
-from auth.deps import AdminUser
 from database import tenant
 from database.models import Application, Company, Listing, Posting, UserListing
 from database.session import Session
 from functions.events import send
 from pipeline.apply.flow import ACTIVE, MAYBE_SENT, maybe_sent, why_not
-from pipeline.dedup import DedupConflict, merge_listings
-from pipeline.matching import refilter_users
 from pipeline.unfollow import IN_HISTORY
 from pipeline.workspace import can_see, followed, is_open, profile_of, set_status, state_of
 from schemas.application import ApplyQueued, RetryIn
@@ -43,7 +40,6 @@ from schemas.listing import (
     ListingRef,
     ListingRow,
     ListingSummary,
-    MergeIn,
     RoleCounts,
     SkillsMatch,
     StatusCounts,
@@ -338,24 +334,6 @@ async def load_detail(session: AsyncSession, listing_id: uuid.UUID) -> ListingDe
 
 @router.get("/{listing_id}", response_model=ListingDetail)
 async def listing(listing_id: uuid.UUID, session: Session) -> ListingDetail:
-    return await load_detail(session, listing_id)
-
-
-@router.post("/{listing_id}/merge", response_model=ListingDetail)
-async def merge(
-    listing_id: uuid.UUID, body: MergeIn, admin: AdminUser, session: Session
-) -> ListingDetail:
-    """Merge the other listing into this one (D5); remembered on later runs. The listing is
-    shared, so this is the admin's call and it changes everyone's list (PRD S7)."""
-    try:
-        await merge_listings(session, listing_id, body.other_listing_id)
-        await refilter_users(session, [listing_id])
-        await session.commit()
-    except LookupError as exc:
-        raise ApiError(404, "not_found", str(exc)) from exc
-    except DedupConflict as exc:
-        raise ApiError(409, "conflict", str(exc)) from exc
-    await tenant.use(session, tenant.user(admin.id))
     return await load_detail(session, listing_id)
 
 

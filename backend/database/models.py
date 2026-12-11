@@ -24,11 +24,16 @@ from sqlalchemy import (
     text,
 )
 from sqlalchemy.dialects.postgresql import ARRAY, ENUM, JSONB, UUID
+from sqlalchemy.ext.hybrid import hybrid_property
 from sqlalchemy.orm import Mapped, mapped_column
 
 from database.base import Base
 from database.tenant import USER_ID_SQL
 from schemas.job import ATS as AtsName
+
+# AUTH-14: an account's role, and a session's mode, take one of these two values.
+MEMBER = "member"
+ADMIN = "admin"
 
 ATS = ENUM(*(a.value for a in AtsName), name="ats", create_type=False)
 WORK_MODE = ENUM("remote", "hybrid", "onsite", name="work_mode", create_type=False)
@@ -439,7 +444,9 @@ class AppUser(Timestamps, Base):
     # Empty when this account signs in with Google only (S16). auth/passwords.py answers an
     # empty hash exactly as it answers a wrong password, so there is nothing to sign in to.
     password_hash: Mapped[str] = mapped_column(Text)
-    is_admin: Mapped[bool] = mapped_column(Boolean, server_default="false")
+    # AUTH-14: 'member' or 'admin' (0031_admin_mode). An admin account looks for jobs like
+    # anyone else in member mode, and runs the service only in admin mode (AuthSession.mode).
+    role: Mapped[str] = mapped_column(Text, server_default="member")
     email_verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     disabled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     failed_sign_ins: Mapped[int] = mapped_column(Integer, server_default="0")
@@ -475,6 +482,21 @@ class AppUser(Timestamps, Base):
     # the account had started on its own when the walkthrough shipped). Null: it still shows.
     setup_ended_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     setup_outcome: Mapped[str | None] = mapped_column(Text)
+
+    @hybrid_property
+    def is_admin(self) -> bool:
+        """Whether this account may switch to admin mode (AUTH-14). Kept as a name because
+        "the admin" is how the rest of JAP speaks of this account."""
+        return self.role == ADMIN
+
+    @is_admin.inplace.setter
+    def _is_admin_set(self, value: bool) -> None:
+        self.role = ADMIN if value else MEMBER
+
+    @is_admin.inplace.expression
+    @classmethod
+    def _is_admin_expr(cls) -> Any:
+        return cls.role == ADMIN
 
 
 class UserIdentity(Timestamps, Base):
@@ -550,6 +572,10 @@ class AuthSession(Timestamps, Base):
         DateTime(timezone=True), server_default=func.now()
     )
     user_agent: Mapped[str | None] = mapped_column(Text)
+    # AUTH-14: what this browser is doing now, 'member' or 'admin', and when admin mode
+    # lapses back to member if left idle (0031_admin_mode).
+    mode: Mapped[str] = mapped_column(Text, server_default="member")
+    admin_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class PasswordReset(Timestamps, Base):

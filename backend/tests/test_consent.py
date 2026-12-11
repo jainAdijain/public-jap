@@ -105,6 +105,7 @@ async def test_a_notice_nobody_agreed_to_asks_before_anything_else(
         agreed = await client.post("/api/auth/terms", json={"terms_version": consent.TERMS_VERSION})
         assert agreed.status_code == 200 and agreed.json()["terms_accepted"] is True
         assert (await client.get("/api/profile")).status_code == 200
+        assert (await client.post("/api/auth/mode", json={"mode": "admin"})).status_code == 200
         assert (await client.get("/api/admin/accounts")).status_code == 200
 
 
@@ -236,11 +237,15 @@ async def test_a_run_in_automatic_mode_picks_nothing_without_the_second_opt_in(
 
 
 async def test_the_opt_ins_are_one_account_s_own(
-    db: str, api: httpx.AsyncClient, other: httpx.AsyncClient, other_id: uuid.UUID
+    admin_api: httpx.AsyncClient,
+    db: str,
+    api: httpx.AsyncClient,
+    other: httpx.AsyncClient,
+    other_id: uuid.UUID,
 ) -> None:
     """Consent is personal (S7): one account agreeing says nothing about another."""
     await api.patch("/api/profile", json={"submit_opt_in": True, "auto_opt_in": True})
     theirs = (await other.get("/api/profile")).json()
     assert theirs["submit_opt_in"] is False and theirs["auto_opt_in"] is False
-    await api.put(f"/api/admin/accounts/{other_id}/automatic", json={"allowed": True})
+    await admin_api.put(f"/api/admin/accounts/{other_id}/automatic", json={"allowed": True})
     assert (await other.patch("/api/profile", json={"apply_mode": "automatic"})).status_code == 409

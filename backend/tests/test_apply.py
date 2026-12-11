@@ -712,7 +712,7 @@ async def test_automatic_mode_without_the_admins_say_so_prepares_in_review(
     the account (launch decision D2). A profile left on Automatic without that, as an older
     row could be, is prepared in Review mode and waits for the person."""
     sql.execute("UPDATE profile SET apply_mode = 'automatic'")
-    sql.execute("UPDATE app_user SET is_admin = false, may_automatic = false")
+    sql.execute("UPDATE app_user SET role = 'member', may_automatic = false")
     async with get_sessionmaker()() as session:
         held = await flow.create_attempt(session, setup["listing"], None)
         await session.commit()

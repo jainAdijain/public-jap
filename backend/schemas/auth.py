@@ -1,5 +1,6 @@
 """Sign-in and account (PRD S1 to S9, U21)."""
 
+from typing import Literal
 from uuid import UUID
 
 from pydantic import BaseModel, EmailStr, Field
@@ -60,6 +61,9 @@ class UserOut(BaseModel):
     id: UUID
     email: str
     is_admin: bool
+    # AUTH-14: what this browser is doing now. 'admin' only for the admin, after the switch,
+    # until it lapses (JAP_ADMIN_IDLE_MINUTES) or is switched back.
+    mode: Literal["member", "admin"] = "member"
     two_step: bool
     recovery_codes_left: int
     # False while this account has not agreed to the notice as it stands (S14): the app
@@ -70,6 +74,12 @@ class UserOut(BaseModel):
     # until it sets one, and Google cannot be disconnected while that is so.
     google_connected: bool = False
     has_password: bool = True
+
+
+class ModeIn(BaseModel):
+    """Switch between looking for jobs and running the service (AUTH-14)."""
+
+    mode: Literal["member", "admin"]
 
 
 class AuthState(BaseModel):

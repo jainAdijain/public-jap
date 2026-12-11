@@ -230,28 +230,31 @@ async def test_a_token_for_another_sign_in_or_another_client_is_refused(
 
 
 async def test_google_cannot_take_an_account_that_is_off_or_sign_up_while_paused(
-    google: dict[str, Any], api: httpx.AsyncClient, other_id: uuid.UUID
+    admin_api: httpx.AsyncClient,
+    google: dict[str, Any],
+    api: httpx.AsyncClient,
+    other_id: uuid.UUID,
 ) -> None:
     """A visitor, so a fresh client: the api fixture signs the owner in on the one `anon`
     returns, and a signed-in callback would take the Connect path instead."""
-    await api.put("/api/admin/sign-up", json={"paused": True})
+    await admin_api.put("/api/admin/sign-up", json={"paused": True})
     async with _client() as visitor:
         shut = await _dance(visitor, google, email="stranger@example.com")
         assert _outcome(shut) == "sign_up_closed"
-        await api.put("/api/admin/sign-up", json={"paused": False})
+        await admin_api.put("/api/admin/sign-up", json={"paused": False})
         # An account that is turned off stays out, however it signs in.
-        await api.post(f"/api/admin/accounts/{other_id}/off")
+        await admin_api.post(f"/api/admin/accounts/{other_id}/off")
         assert _outcome(await _dance(visitor, google, email=OTHER_EMAIL)) == "account_off"
         assert (await visitor.get("/api/auth/me")).status_code == 401
 
 
 async def test_google_signs_up_an_invited_address_while_paused_once_it_vouches_for_it(
-    google: dict[str, Any], api: httpx.AsyncClient
+    admin_api: httpx.AsyncClient, google: dict[str, Any], api: httpx.AsyncClient
 ) -> None:
     """An invite is for an address (launch decision D4), so Google must say the address is
     really theirs before it lets anyone in; the invite is then used up."""
-    await api.put("/api/admin/sign-up", json={"paused": True})
-    await api.post("/api/admin/invites", json={"email": "friend@example.com"})
+    await admin_api.put("/api/admin/sign-up", json={"paused": True})
+    await admin_api.post("/api/admin/invites", json={"email": "friend@example.com"})
     async with _client() as visitor:
         shaky = await _dance(visitor, google, email="friend@example.com", email_verified=False)
         assert _outcome(shaky) == "sign_up_closed"
@@ -259,7 +262,7 @@ async def test_google_signs_up_an_invited_address_while_paused_once_it_vouches_f
         sure = await _dance(visitor, google, email="friend@example.com", sub="friend-sub")
         assert _outcome(sure) != "sign_up_closed"
         assert (await visitor.get("/api/auth/me")).json()["email"] == "friend@example.com"
-    assert (await api.get("/api/admin/accounts")).json()["invites"] == []
+    assert (await admin_api.get("/api/admin/accounts")).json()["invites"] == []
 
 
 async def test_one_google_account_cannot_be_on_two_jap_accounts(

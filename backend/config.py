@@ -186,6 +186,8 @@ class Settings(BaseSettings):
     jap_admin_email: str = ""
     jap_session_idle_days: int = 7
     jap_session_max_days: int = 30
+    # AUTH-14: admin mode lapses back to member mode after this many idle minutes.
+    jap_admin_idle_minutes: int = 30
 
     # Sign-up (PRD S1, S10). Tries allowed in an hour from one address and for one email, on
     # sign-up, forgot password and "send the link again" (auth/limits.py).

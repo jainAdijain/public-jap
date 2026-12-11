@@ -250,7 +250,10 @@ async def test_the_check_in_comes_at_a_week_then_weekly_then_monthly(
 
 
 async def test_the_admin_reads_every_entry_with_its_context_and_marks_it_done(
-    api: httpx.AsyncClient, other: httpx.AsyncClient, other_id: uuid.UUID
+    admin_api: httpx.AsyncClient,
+    api: httpx.AsyncClient,
+    other: httpx.AsyncClient,
+    other_id: uuid.UUID,
 ) -> None:
     trace = [{"kind": "view", "what": "settings"}]
     note = {"kind": "button", "message": SECRET_SENTENCE, "page": "settings", "trace": trace}
@@ -260,7 +263,7 @@ async def test_the_admin_reads_every_entry_with_its_context_and_marks_it_done(
         "/api/feedback", json={"kind": "moment", "prompt": "first_sent", "skipped": True}
     )
 
-    resp = await api.get("/api/admin/feedback")
+    resp = await admin_api.get("/api/admin/feedback")
     assert resp.status_code == 200, resp.text
     body = resp.json()
     assert [e["kind"] for e in body["entries"]] == ["checkin", "button"]  # closed pop-ups hidden
@@ -271,17 +274,17 @@ async def test_the_admin_reads_every_entry_with_its_context_and_marks_it_done(
     assert body["new"] == 2
     assert body["weeks"][0]["answers"] == 1 and body["weeks"][0]["average"] == 10
     assert body["weeks"][0]["nps"] == 100
-    with_skipped = (await api.get("/api/admin/feedback", params={"skipped": True})).json()
+    with_skipped = (await admin_api.get("/api/admin/feedback", params={"skipped": True})).json()
     assert len(with_skipped["entries"]) == 3
-    only = (await api.get("/api/admin/feedback", params={"kind": "button"})).json()
+    only = (await admin_api.get("/api/admin/feedback", params={"kind": "button"})).json()
     assert [e["kind"] for e in only["entries"]] == ["button"]
 
-    done = await api.put(f"/api/admin/feedback/{button['id']}", json={"status": "done"})
+    done = await admin_api.put(f"/api/admin/feedback/{button['id']}", json={"status": "done"})
     assert done.status_code == 200 and done.json()["status"] == "done"
-    assert (await api.get("/api/admin/feedback")).json()["new"] == 1
-    assert (await api.get("/api/admin/feedback", params={"status": "done"})).json()["entries"][0][
-        "id"
-    ] == button["id"]
+    assert (await admin_api.get("/api/admin/feedback")).json()["new"] == 1
+    assert (await admin_api.get("/api/admin/feedback", params={"status": "done"})).json()[
+        "entries"
+    ][0]["id"] == button["id"]
 
 
 async def test_only_the_admin_reads_feedback_and_each_account_writes_only_its_own(
