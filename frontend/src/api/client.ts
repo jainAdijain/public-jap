@@ -17,6 +17,8 @@ export class ApiError extends Error {
 export const SIGNED_OUT_EVENT = 'jap:signed-out'
 /** Fired when the API refuses because the notice has changed (S14): the app asks for the tick. */
 export const NEEDS_TERMS_EVENT = 'jap:needs-terms'
+/** Fired when an admin call finds admin mode off or lapsed (AUTH-14): the console offers the switch again. */
+export const ADMIN_MODE_OFF_EVENT = 'jap:admin-mode-off'
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   // The session cookie rides along (PRD S5); it is HttpOnly, so scripts never see it.
@@ -28,6 +30,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     const err = body?.error
     if (resp.status === 401 && err?.code === 'signed_out') window.dispatchEvent(new Event(SIGNED_OUT_EVENT))
     if (resp.status === 403 && err?.code === 'terms_not_accepted') window.dispatchEvent(new Event(NEEDS_TERMS_EVENT))
+    if (resp.status === 403 && err?.code === 'admin_mode_off') window.dispatchEvent(new Event(ADMIN_MODE_OFF_EVENT))
     throw new ApiError(resp.status, err?.code ?? 'error', err?.message ?? `API answered ${resp.status}`)
   }
   return body as T
@@ -417,6 +420,14 @@ export type Duplicate = {
   description_similarity: number
 }
 
+/** A listing JAP joined from more than one posting, for undoing a wrong join (AUTH-14). */
+export type Joined = {
+  listing_id: string
+  company: string
+  title: string
+  postings: { posting_id: string; source: Ats; title: string; url: string }[]
+}
+
 export type FormCheck = {
   id: string
   ats: Ats
@@ -435,10 +446,14 @@ export type Ops = {
   form_checks: FormCheck[]
 }
 
+export type Mode = 'member' | 'admin'
+
 export type User = {
   id: string
   email: string
   is_admin: boolean
+  /** AUTH-14: what this browser is doing now. 'admin' only for the admin, after Switch to admin. */
+  mode: Mode
   two_step: boolean
   recovery_codes_left: number
   /** False until this account agrees to the notice as it stands (S14); the app asks first. */
@@ -500,6 +515,8 @@ export const auth = {
   signOut: () => request<void>('/api/auth/sign-out', json('POST', {})),
   signOutEverywhere: () => request<void>('/api/auth/sign-out-everywhere', json('POST', {})),
   me: () => request<User>('/api/auth/me'),
+  /** AUTH-14: switch this browser between looking for jobs and running the service. */
+  setMode: (mode: Mode) => request<User>('/api/auth/mode', json('POST', { mode })),
   forgot: (email: string, turnstile?: string | null) =>
     request<{ queued: boolean }>('/api/auth/forgot', json('POST', { email, turnstile: turnstile ?? null })),
   reset: (token: string, password: string) => request<void>('/api/auth/reset', json('POST', { token, password })),
@@ -545,6 +562,13 @@ export const admin = {
   aiRules: (signal?: AbortSignal) => request<AiRules>('/api/admin/ai-rules', { signal }),
   setAiRule: (rule: AiRuleIn) => request<AiRules>('/api/admin/ai-rules', json('PUT', rule)),
   removeAiRule: (id: string) => request<AiRules>(`/api/admin/ai-rules/${id}`, { method: 'DELETE' }),
+  // The console's Duplicates page (AUTH-14): listings are shared, so joins are the admin's (S7).
+  duplicates: () => request<Duplicate[]>('/api/admin/duplicates'),
+  decide: (id: string, decision: 'merged' | 'kept_apart') =>
+    request<void>(`/api/admin/duplicates/${id}`, json('POST', { decision })),
+  joined: () => request<Joined[]>('/api/admin/duplicates/joined'),
+  split: (postingId: string) =>
+    request<{ listing_id: string }>(`/api/admin/duplicates/postings/${postingId}/split`, json('POST', {})),
 }
 
 /** The admin's allow and block rules for AI providers and models (BILL-9). account_id null is
@@ -689,10 +713,6 @@ export const api = {
   },
   summary: () => request<ListingSummary>('/api/listings/summary'),
   listing: (id: string) => request<ListingDetail>(`/api/listings/${id}`),
-  merge: (id: string, other: string) =>
-    request<ListingDetail>(`/api/listings/${id}/merge`, json('POST', { other_listing_id: other })),
-  split: (postingId: string) =>
-    request<{ listing_id: string }>(`/api/postings/${postingId}/split`, json('POST', {})),
   applyNow: (id: string) => request<{ listing_id: string; queued: boolean }>(`/api/listings/${id}/apply`, json('POST', {})),
   skip: (id: string) => request<ListingDetail>(`/api/listings/${id}/skip`, json('POST', {})),
   unskip: (id: string) => request<ListingDetail>(`/api/listings/${id}/unskip`, json('POST', {})),
@@ -704,9 +724,6 @@ export const api = {
   retry: (appId: string, checked = false) =>
     request<{ listing_id: string; queued: boolean }>(`/api/applications/${appId}/retry`, json('POST', { checked })),
   fileUrl: (kind: 'screenshot' | 'trace' | 'cover_letter', appId: string) => `${API_URL}/api/files/${kind}/${appId}`,
-  duplicates: () => request<Duplicate[]>('/api/duplicates'),
-  decide: (id: string, decision: 'merged' | 'kept_apart') =>
-    request<void>(`/api/duplicates/${id}`, json('POST', { decision })),
   unfollowEffect: (id: string) => request<UnfollowEffect>(`/api/boards/${id}/unfollow`),
   removeBoard: (id: string) => request<void>(`/api/boards/${id}`, { method: 'DELETE' }),
   answers: () => request<Answer[]>('/api/answers'),
@@ -714,13 +731,14 @@ export const api = {
   editAnswer: (a: Answer) =>
     request<Answer>(`/api/answers/${a.id}`, json('PUT', { question: a.question, answer: a.answer })),
   removeAnswer: (id: string) => request<void>(`/api/answers/${id}`, { method: 'DELETE' }),
-  ops: (signal?: AbortSignal) => request<Ops>('/api/ops', { signal }),
-  backupNow: () => request<{ queued: boolean }>('/api/ops/backup', json('POST', {})),
-  formCheckNow: () => request<{ queued: boolean }>('/api/ops/form-check', json('POST', {})),
-  formCheckShotUrl: (id: string) => `${API_URL}/api/ops/form-check/${id}/screenshot`,
-  status: (signal?: AbortSignal) => request<Status>('/api/ops/status', { signal }),
-  healthCheckNow: () => request<{ queued: boolean }>('/api/ops/health-check', json('POST', {})),
-  capacity: (days = 30, signal?: AbortSignal) => request<Capacity>(`/api/ops/capacity?days=${days}`, { signal }),
+  // The admin's System page (AUTH-13), under /api/admin since AUTH-14.
+  ops: (signal?: AbortSignal) => request<Ops>('/api/admin/system', { signal }),
+  backupNow: () => request<{ queued: boolean }>('/api/admin/system/backup', json('POST', {})),
+  formCheckNow: () => request<{ queued: boolean }>('/api/admin/system/form-check', json('POST', {})),
+  formCheckShotUrl: (id: string) => `${API_URL}/api/admin/system/form-check/${id}/screenshot`,
+  status: (signal?: AbortSignal) => request<Status>('/api/admin/system/status', { signal }),
+  healthCheckNow: () => request<{ queued: boolean }>('/api/admin/system/health-check', json('POST', {})),
+  capacity: (days = 30, signal?: AbortSignal) => request<Capacity>(`/api/admin/system/capacity?days=${days}`, { signal }),
   securityCode: (appId: string, code: string) => request<Application>(`/api/applications/${appId}/security-code`, json('POST', { code })),
   codeAddress: () => request<CodeAddress>('/api/profile/code-address'),
   makeCodeAddress: () => request<CodeAddress>('/api/profile/code-address', json('POST', {})),

@@ -865,7 +865,6 @@ export default function JobsPage() {
         <JobDrawer
           id={openId}
           onClose={close}
-          onOpen={open}
           onApply={(l) => {
             setOpenId(null)
             setApplying([l])

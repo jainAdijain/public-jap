@@ -482,3 +482,15 @@ table.users tbody tr:last-child td { border-bottom: none; }
 .combo-sep { height: 1px; margin: 4px 0; background: var(--line); }
 .combo-note { padding: 8px 10px; color: var(--muted); font-size: 13px; }
 @media (max-width: 560px) { .combo-opt .meta:not(.right) { display: none; } }
+
+/* The admin console (AUTH-14): its own sidebar colour, an amber mark, and a bar saying which
+   mode this browser is in, so it is never mistaken for the job-seeking app. */
+.side-admin { --side: #1f1633; --side-hi: #352a4d; --side-text: #d6cbe6; }
+.side-admin .logo-mark { background: #f0a640; color: #2a1a05; }
+.side-admin nav a[aria-current='page'] { box-shadow: inset 3px 0 0 #f0a640; }
+.side nav a.side-switch { margin-top: 12px; border: 1px solid #f0a640; color: #f6c27a; font-weight: 600; }
+.side nav a.side-switch:hover { background: var(--side-hi); color: var(--side-strong); }
+.mode-bar { max-width: 1320px; margin: 0 auto 18px; display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; border-radius: 8px; padding: 10px 14px; background: var(--you-bg); color: var(--you-fg); font-size: 13px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px 20px; display: grid; gap: 10px; min-width: 0; }
+.dup-row { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; flex-wrap: wrap; padding-top: 10px; border-top: 1px solid var(--line); }
+
