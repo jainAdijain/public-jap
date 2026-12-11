@@ -202,19 +202,29 @@ async def test_a_human_is_asked_for_when_turnstile_is_on(
 
 
 async def test_admin_pauses_sign_up_and_turns_an_account_off(
-    api: httpx.AsyncClient, other: httpx.AsyncClient, other_id: uuid.UUID, mails: list[Mail]
+    admin_api: httpx.AsyncClient,
+    api: httpx.AsyncClient,
+    other: httpx.AsyncClient,
+    other_id: uuid.UUID,
+    mails: list[Mail],
 ) -> None:
     from tests.conftest import _client
 
     # Only the admin reaches the admin's routes; to anyone else they do not exist.
-    for path in ("/api/admin/accounts", "/api/ops", "/api/ops/status", "/api/duplicates"):
+    for path in (
+        "/api/admin/accounts",
+        "/api/admin/system",
+        "/api/admin/system/status",
+        "/api/admin/duplicates",
+    ):
         assert (await other.get(path)).status_code == 404, path
-        assert (await api.get(path)).status_code == 200, path
+        assert (await admin_api.get(path)).status_code == 200, path
+        assert (await api.get(path)).json()["error"]["code"] == "admin_mode_off", path
     assert (await other.put("/api/admin/sign-up", json={"paused": True})).status_code == 404
     assert (await other.post(f"/api/admin/accounts/{other_id}/on")).status_code == 404
-    assert (await other.post("/api/ops/backup")).status_code == 404
+    assert (await other.post("/api/admin/system/backup")).status_code == 404
 
-    listed = (await api.get("/api/admin/accounts")).json()
+    listed = (await admin_api.get("/api/admin/accounts")).json()
     assert [(a["email"], a["is_admin"], a["state"]) for a in listed["accounts"]] == [
         (OWNER_EMAIL, True, "active"),
         (OTHER_EMAIL, False, "active"),
@@ -235,32 +245,34 @@ async def test_admin_pauses_sign_up_and_turns_an_account_off(
     assert listed["accounts"][0]["plan"]["name"] == "Admin"
     assert listed["accounts"][0]["plan"]["boards"] is None  # the admin is not held to the plan
 
-    paused = await api.put("/api/admin/sign-up", json={"paused": True})
+    paused = await admin_api.put("/api/admin/sign-up", json={"paused": True})
     assert paused.json()["sign_up_paused"] is True
     async with _client() as new:
         assert (await new.get("/api/auth/state")).json()["sign_up_open"] is False
         refused = await new.post("/api/auth/sign-up", json=NEW)
         assert refused.status_code == 403 and refused.json()["error"]["code"] == "sign_up_closed"
         assert mails == []
-        await api.put("/api/admin/sign-up", json={"paused": False})
+        await admin_api.put("/api/admin/sign-up", json={"paused": False})
         assert (await new.post("/api/auth/sign-up", json=NEW)).status_code == 201
 
     # Off: signed out everywhere, can't sign in, and its data is kept for when it is on again.
     await other.put("/api/profile", json={"full_name": "Other Person"})
-    off = await api.post(f"/api/admin/accounts/{other_id}/off")
+    off = await admin_api.post(f"/api/admin/accounts/{other_id}/off")
     assert [a["state"] for a in off.json()["accounts"]] == ["active", "off", "unverified"]
     assert (await other.get("/api/profile")).status_code == 401
     creds = {"email": OTHER_EMAIL, "password": OTHER_PASSWORD}
     denied = await other.post("/api/auth/sign-in", json=creds)
     assert denied.status_code == 403 and denied.json()["error"]["code"] == "account_off"
     me = (await api.get("/api/auth/me")).json()["id"]
-    assert (await api.post(f"/api/admin/accounts/{me}/off")).status_code == 409  # never the admin
-    await api.post(f"/api/admin/accounts/{other_id}/on")
+    assert (
+        await admin_api.post(f"/api/admin/accounts/{me}/off")
+    ).status_code == 409  # never the admin
+    await admin_api.post(f"/api/admin/accounts/{other_id}/on")
     assert (await other.post("/api/auth/sign-in", json=creds)).status_code == 200
     assert (await other.get("/api/profile")).json()["full_name"] == "Other Person"
 
 
-async def test_a_turned_off_account_stops_searching(
+async def test_a_turned_off_account_stops_searching(admin_api: httpx.AsyncClient, 
     api: httpx.AsyncClient, other: httpx.AsyncClient, other_id: uuid.UUID,
     sql: psycopg.Connection[Any],
 ) -> None:  # fmt: skip
@@ -272,7 +284,7 @@ async def test_a_turned_off_account_stops_searching(
     run = (await other.post("/api/runs", json={})).json()
     sql.execute("UPDATE profile SET daily_run = true, daily_run_at = (now() AT TIME ZONE"
                 " 'Asia/Kolkata')::time WHERE user_id = %s", (other_id,))  # fmt: skip
-    await api.post(f"/api/admin/accounts/{other_id}/off")
+    await admin_api.post(f"/api/admin/accounts/{other_id}/off")
     assert await due_users() == []  # no Daily run for an account that is off
     with tenant.as_system():
         async with get_sessionmaker()() as session:
@@ -289,8 +301,8 @@ async def test_first_sign_up_takes_over_data_from_before_any_account(
     becomes that owner, so the data is the admin's (S1)."""
     with psycopg.connect(_libpq(db), autocommit=True) as conn:
         row = conn.execute(
-            "INSERT INTO app_user (email, password_hash, is_admin, email_verified_at)"
-            " VALUES ('unclaimed@jap.invalid', '', true, now()) RETURNING id"
+            "INSERT INTO app_user (email, password_hash, role, email_verified_at)"
+            " VALUES ('unclaimed@jap.invalid', '', 'admin', now()) RETURNING id"
         ).fetchone()
         assert row is not None
         conn.execute(
@@ -311,17 +323,17 @@ async def test_first_sign_up_takes_over_data_from_before_any_account(
 
 
 async def test_while_paused_only_an_invited_address_may_sign_up(
-    api: httpx.AsyncClient, mails: list[Mail]
+    admin_api: httpx.AsyncClient, api: httpx.AsyncClient, mails: list[Mail]
 ) -> None:
     """The soft launch's way in (launch decision D4): sign-up stays paused, and the admin
     names who may come in. An invite admits one account and then leaves the list."""
     from tests.conftest import _client
 
-    await api.put("/api/admin/sign-up", json={"paused": True})
+    await admin_api.put("/api/admin/sign-up", json={"paused": True})
     async with _client() as new:
         state = (await new.get("/api/auth/state")).json()
         assert state["sign_up_open"] is False and state["sign_up_by_invite"] is False
-        await api.post("/api/admin/invites", json={"email": "NEW@example.com"})
+        await admin_api.post("/api/admin/invites", json={"email": "NEW@example.com"})
         state = (await new.get("/api/auth/state")).json()
         assert state["sign_up_open"] is False and state["sign_up_by_invite"] is True
 
@@ -332,6 +344,6 @@ async def test_while_paused_only_an_invited_address_may_sign_up(
         assert invited.status_code == 201 and invited.json()["verify_email"] is True
         assert [m.to for m in mails] == ["new@example.com"]
 
-    listed = (await api.get("/api/admin/accounts")).json()
+    listed = (await admin_api.get("/api/admin/accounts")).json()
     assert listed["invites"] == [] and listed["sign_up_paused"] is True
     assert "new@example.com" in [a["email"] for a in listed["accounts"]]

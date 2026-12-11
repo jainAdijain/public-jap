@@ -33,6 +33,7 @@ async def _parse(user_id: uuid.UUID) -> None:
 
 
 async def test_a_new_account_gets_no_ai_on_japs_key_until_the_admin_grants_it(
+    admin_api: httpx.AsyncClient,
     api: httpx.AsyncClient,
     other: httpx.AsyncClient,
     other_id: uuid.UUID,
@@ -46,13 +47,14 @@ async def test_a_new_account_gets_no_ai_on_japs_key_until_the_admin_grants_it(
         await _parse(other_id)
     assert stub.bodies == []  # refused before any model was asked
 
-    granted = await api.put(f"/api/admin/accounts/{other_id}/limits", json={"ai_usd": 3})
+    granted = await admin_api.put(f"/api/admin/accounts/{other_id}/limits", json={"ai_usd": 3})
     assert granted.json()["accounts"][1]["ai_source"] == "jap"
     await _parse(other_id)
     assert len(stub.bodies) == 1
 
 
 async def test_an_accounts_own_key_works_with_no_grant(
+    admin_api: httpx.AsyncClient,
     db: str,
     api: httpx.AsyncClient,
     other: httpx.AsyncClient,
@@ -64,7 +66,7 @@ async def test_an_accounts_own_key_works_with_no_grant(
     monkeypatch.setattr(client, "chat", stub)
     assert (await other.put("/api/profile/api-key", json={"api_key": KEY})).status_code == 200
     assert (await other.get("/api/profile")).json()["ai_source"] == "own_key"
-    listed = (await api.get("/api/admin/accounts")).json()["accounts"][1]
+    listed = (await admin_api.get("/api/admin/accounts")).json()["accounts"][1]
     assert listed["ai_source"] == "own_key"
     await _parse(other_id)
     assert len(stub.bodies) == 1
@@ -77,7 +79,11 @@ def test_no_plan_includes_ai_on_japs_key(db: str) -> None:
 
 
 async def test_automatic_mode_is_the_admins_to_allow_account_by_account(
-    api: httpx.AsyncClient, other: httpx.AsyncClient, other_id: uuid.UUID, owner: uuid.UUID
+    admin_api: httpx.AsyncClient,
+    api: httpx.AsyncClient,
+    other: httpx.AsyncClient,
+    other_id: uuid.UUID,
+    owner: uuid.UUID,
 ) -> None:
     agree = {"submit_opt_in": True, "auto_opt_in": True}
     assert (await other.patch("/api/profile", json=agree)).status_code == 200
@@ -89,31 +95,33 @@ async def test_automatic_mode_is_the_admins_to_allow_account_by_account(
 
     path = f"/api/admin/accounts/{other_id}/automatic"
     assert (await other.put(path, json={"allowed": True})).status_code == 404  # admin only
-    allowed = (await api.put(path, json={"allowed": True})).json()
+    allowed = (await admin_api.put(path, json={"allowed": True})).json()
     assert allowed["accounts"][1]["may_automatic"] is True
     switched = await other.patch("/api/profile", json={"apply_mode": "automatic"})
     assert switched.status_code == 200 and switched.json()["apply_mode"] == "automatic"
 
     # Taking it away puts the account back on Review at once.
-    await api.put(path, json={"allowed": False})
+    await admin_api.put(path, json={"allowed": False})
     after = (await other.get("/api/profile")).json()
     assert after["apply_mode"] == "review" and after["automatic_allowed"] is False
 
-    own = await api.put(f"/api/admin/accounts/{owner}/automatic", json={"allowed": False})
+    own = await admin_api.put(f"/api/admin/accounts/{owner}/automatic", json={"allowed": False})
     assert own.status_code == 409  # the admin always may
 
 
 async def test_the_invite_list_is_the_admins_and_refuses_an_address_with_an_account(
-    api: httpx.AsyncClient, other: httpx.AsyncClient
+    admin_api: httpx.AsyncClient, api: httpx.AsyncClient, other: httpx.AsyncClient
 ) -> None:
     from tests.conftest import OTHER_EMAIL
 
     assert (
         await other.post("/api/admin/invites", json={"email": "a@example.com"})
     ).status_code == 404
-    added = (await api.post("/api/admin/invites", json={"email": "Friend@Example.com"})).json()
+    added = (
+        await admin_api.post("/api/admin/invites", json={"email": "Friend@Example.com"})
+    ).json()
     assert added["invites"] == ["friend@example.com"]
-    taken = await api.post("/api/admin/invites", json={"email": OTHER_EMAIL.upper()})
+    taken = await admin_api.post("/api/admin/invites", json={"email": OTHER_EMAIL.upper()})
     assert taken.status_code == 409
-    gone = await api.post("/api/admin/invites/remove", json={"email": "friend@example.com"})
+    gone = await admin_api.post("/api/admin/invites/remove", json={"email": "friend@example.com"})
     assert gone.json()["invites"] == []

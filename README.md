@@ -141,7 +141,15 @@ screens) runs as the service (`backend/database/tenant.py`, migration `0013_rls`
   `JAP_CLIENT_IP_HEADER=CF-Connecting-IP`, or every visitor shares the tunnel's address. Set
   `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` to add Cloudflare's "prove you're human"
   check to sign-up and forgot password.
-- **The admin** (the **Users** page in the sidebar, only for the admin) sees each account's
+- **The admin console** (AUTH-14). The admin signs in like everyone else and lands on Jobs,
+  in member mode, looking for jobs like any account. **Switch to admin**, at the end of the
+  sidebar and only on the admin's, opens the console at `/admin` in one press: its own purple
+  sidebar (Users, Invites, System, AI rules, Duplicates, Feedback) and an amber bar with
+  **Back to job seeking**. In admin mode the job-seeking pages are closed and in member mode
+  the admin pages are; admin mode ends by itself after `JAP_ADMIN_IDLE_MINUTES` (30) idle.
+  The console's **Duplicates** page settles the pairs JAP was not sure of and undoes a wrong
+  join (**Not the same job**, which used to be in a job's drawer).
+- **The admin** (the **Users** page in the admin console, only for the admin) sees each account's
   address, when it joined and last signed in, its state and its AI spend this month, never
   anything a user wrote. The **Users** tab is a table with search, filters (for example "Not
   signed in for 7 days" or "No AI yet"), sorting by any column, count tiles and **Download
@@ -155,7 +163,7 @@ screens) runs as the service (`backend/database/tenant.py`, migration `0013_rls`
   allow or stop **Automatic mode** for one account (off for everyone else), and see whose
   money each account's AI runs on: its own key, credit, or none yet. System > AI providers
   allows or blocks a provider or one of its models, for one account or everyone, with a note
-  the account is shown (BILL-9). The **System** page (AUTH-13), in the sidebar beside Users,
+  the account is shown (BILL-9). The **System** page (AUTH-13), in the console beside Users,
   holds Status, Health, AI providers and Capacity, each tab with a line saying what it tells;
   it, backups, form tests and deciding duplicates are the admin's too; to anyone else those routes are Not Found.
 - **The free plan** is what every account but the admin's gets: 1 company to follow

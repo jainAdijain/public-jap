@@ -68,7 +68,7 @@ backend/
   auth/              accounts, sessions, passwords (scrypt), TOTP, OIDC, consent, guards,
                      rate limits, Turnstile, the CLI behind make set-password etc.
   database/          models.py, session.py, tenant.py (who a session is), migrations/ (Alembic,
-                     0001 to 0030 on main)
+                     0001 to 0031)
   sources/           one reader per job site (six) and board detection
   pipeline/          the business logic: ingest, canonical, dedup, enrich, matching, runs,
                      apply/ (form reader, fields, answers, flow, security_code), cover_letter,
@@ -88,7 +88,11 @@ backend/
 frontend/index.html  the tab title, icons and link-preview tags (UI-1)
 frontend/public/     served as is: favicon.svg and its PNGs, og-image.png, .well-known/
 frontend/src/
-  App.tsx            shell, sidebar, version at the foot of the sidebar
+  App.tsx            the job-seeking shell, sidebar (with Switch to admin for the admin),
+                     version at the foot; sends /admin to the console (AUTH-14)
+  admin/             the admin console (AUTH-14), its own lazily loaded chunk:
+                     AdminConsole.tsx (sidebar, mode bar, its own store) and
+                     DuplicatesPage.tsx; it shows the Admin, System and Feedback pages
   api/client.ts      all HTTP and every payload type
   pages/             one file per screen: Jobs, Profile, Preferences, Insights, Settings,
                      SignIn, Legal (terms and privacy notice), AccountSection,
@@ -142,7 +146,7 @@ sequenceDiagram
   B->>C: /api/... (session cookie)
   C->>A: proxied
   A->>A: RequestLog (X-Request-ID), guards (Origin, Sec-Fetch-Site)
-  A->>A: current_user / agreed_user / admin_user
+  A->>A: current_user / agreed_user / member_user / admin_user
   A->>P: SET app.user_id, role jap_app
   P-->>A: only this user's rows (row-level security)
   A-->>B: Pydantic model, or ApiError(status, code, sentence)
@@ -154,7 +158,10 @@ Browser → Cloudflare → `cloudflared` → Caddy (`ui`) → `app` `/api/...`
    on another site (`Origin`, `Sec-Fetch-Site`).
 2. The router's dependency decides who it is for (`backend/auth/deps.py`):
    `current_user` (signed in, verified, not turned off), `agreed_user` (and agreed to the
-   current notice), `admin_user` (and is the admin; otherwise 404).
+   current notice), `member_user` (and this browser is in member mode; in admin mode 404),
+   `admin_user` (and is the admin, otherwise 404, and this browser is in admin mode, otherwise
+   `admin_mode_off`). `main.py` registers job-seeking routers with `member_user` and admin
+   routers, all under `/api/admin`, with `admin_user` (AUTH-14).
 3. The dependency puts the session in that user's tenant: each transaction runs as role
    `jap_app` with `app.user_id` set, so row-level security shows only their rows.
 4. The handler works through `pipeline/`, returns a Pydantic model, or raises

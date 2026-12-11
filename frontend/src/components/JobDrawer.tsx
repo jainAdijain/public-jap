@@ -3,12 +3,10 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { api, type Application, type CoverLetter, type FormField, type ListingDetail, type Profile, type Salary, type Timeline as TimelineData } from '../api/client'
 import { atsLabel, errorText, plural, shortDate, STATUS, when, workModeLabel } from '../format'
 import { useApp } from '../appContext'
-import { useAuth } from '../authContext'
 
 type Props = {
   id: string
   onClose: () => void
-  onOpen: (id: string) => void
   /** Apply opens the confirmation in the Jobs page, the same one bulk Apply uses. */
   onApply: (listing: ListingDetail) => void
 }
@@ -161,10 +159,9 @@ function WhyItFits({ listing, profile }: { listing: ListingDetail; profile: Prof
   )
 }
 
-/** Other boards with this job. JAP joins and settles duplicates itself (PRD 1.7); Not the
- * same job is only for the rare wrong join. */
-function AlsoOn({ listing, busy, act, onOpen }: { listing: ListingDetail; busy: boolean; act: (fn: () => Promise<unknown>) => void; onOpen: (id: string) => void }) {
-  const isAdmin = useAuth().user.is_admin // a job is shared, so undoing a join is the admin's (S7)
+/** Other boards with this job. JAP joins and settles duplicates itself (PRD 1.7); undoing a
+ * wrong join is the admin's, on the console's Duplicates page (AUTH-14), not here. */
+function AlsoOn({ listing }: { listing: ListingDetail }) {
   if (listing.also_on.length === 0) return null
   return (
     <Sec title="Also posted on">
@@ -178,17 +175,6 @@ function AlsoOn({ listing, busy, act, onOpen }: { listing: ListingDetail; busy: 
               · {a.title === listing.title ? 'same title' : a.title}, {a.locations.join(' · ') || 'no location given'}
               {a.state === 'closed' && <span className="muted"> · closed</span>}
             </span>
-            {isAdmin && (
-              <button
-                type="button"
-                className="btn-link"
-                disabled={busy}
-                title="JAP joined these by mistake: make this posting a job of its own, for everyone (remembered on later searches)"
-                onClick={() => act(async () => onOpen((await api.split(a.posting_id)).listing_id))}
-              >
-                Not the same job
-              </button>
-            )}
           </div>
         ))}
       </div>
@@ -326,7 +312,7 @@ function SecurityCodeBox({ app, busy, act }: { app: Application; busy: boolean; 
   )
 }
 
-export default function JobDrawer({ id, onClose, onOpen, onApply }: Props) {
+export default function JobDrawer({ id, onClose, onApply }: Props) {
   const { profile, refresh, toast } = useApp()
   const [listing, setListing] = useState<ListingDetail | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -414,7 +400,7 @@ export default function JobDrawer({ id, onClose, onOpen, onApply }: Props) {
       <>
         <Details listing={listing} />
         <WhyItFits listing={listing} profile={profile} />
-        <AlsoOn listing={listing} busy={busy} act={(fn) => void act(fn)} onOpen={onOpen} />
+        <AlsoOn listing={listing} />
       </>
     )
     if (live?.status === 'preparing' || (queued && !live)) {

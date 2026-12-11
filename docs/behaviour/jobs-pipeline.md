@@ -51,7 +51,7 @@ Postings group into **listings**, one per company and canonical role
 (`pipeline/canonical.py`, `pipeline/dedup.py`). Company names are cleaned and aliased; titles
 reduced to a canonical role with seniority kept. Postings join on requisition id, same role,
 or a near match (titles 90% alike, descriptions 92% by embedding). Pairs just below (75% /
-85%) are settled by the extract model after each search's dedup. "Not the same job" splits a
+85%) are settled by the extract model after each search's dedup. "Not the same job" (the admin console's Duplicates page, AUTH-14) splits a
 wrong join and is remembered. `make qa` places 106 labelled pairs; CI fails under 95% or on any
 wrong merge.
 

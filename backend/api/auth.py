@@ -23,9 +23,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.errors import ApiError
 from auth import accounts, consent, limits, oidc, passwords, sessions, totp, turnstile
-from auth.deps import CurrentSession, CurrentUser
+from auth.deps import AgreedUser, CurrentSession, CurrentUser, admin_mode_on
 from config import get_settings
-from database.models import AppUser, PasswordReset, UserIdentity
+from database.models import ADMIN, MEMBER, AppUser, AuthSession, PasswordReset, UserIdentity
 from database.session import Session
 from pipeline.notify import EmailNotSent, Mail
 from pipeline.notify import send as send_mail
@@ -35,6 +35,7 @@ from schemas.auth import (
     Code,
     Credentials,
     Forgot,
+    ModeIn,
     Password,
     PasswordChange,
     RecoveryCodes,
@@ -62,7 +63,7 @@ EXPIRED_LINK = "This link has expired or was already used. Ask for a new one."
 SIGN_UP_LOCK = 7_342_001  # pg_advisory_xact_lock key: one sign-up at a time
 
 
-async def user_out(session: AsyncSession, user: AppUser) -> UserOut:
+async def user_out(session: AsyncSession, user: AppUser, row: AuthSession | None = None) -> UserOut:
     """Takes the session because what this account can sign in with (S16) is a row, not a
     column: reporting it from a default would be reporting a guess."""
     google = await session.scalar(
@@ -74,6 +75,7 @@ async def user_out(session: AsyncSession, user: AppUser) -> UserOut:
         id=user.id,
         email=user.email,
         is_admin=user.is_admin,
+        mode="admin" if row is not None and user.is_admin and admin_mode_on(row) else "member",
         two_step=user.totp_secret is not None,
         recovery_codes_left=len(user.recovery_codes or []),
         terms_accepted=consent.accepted_terms(user),
@@ -124,7 +126,7 @@ async def state(request: Request, session: Session) -> AuthState:
         has_accounts=has_accounts,
         sign_up_open=not paused,
         sign_up_by_invite=paused and bool(await accounts.invites(session)),
-        user=await user_out(session, user) if user else None,
+        user=await user_out(session, user, row) if user else None,
         two_step_pending=user is None and pending is not None,
         turnstile_site_key=get_settings().turnstile_site_key,
         terms_version=consent.TERMS_VERSION,
@@ -325,8 +327,27 @@ async def sign_out_everywhere(user: CurrentUser, response: Response, session: Se
 
 
 @router.get("/me", response_model=UserOut)
-async def me(user: CurrentUser, session: Session) -> UserOut:
-    return await user_out(session, user)
+async def me(user: CurrentUser, row: CurrentSession, session: Session) -> UserOut:
+    return await user_out(session, user, row)
+
+
+@router.post("/mode", response_model=UserOut)
+async def set_mode(
+    body: ModeIn, user: AgreedUser, row: CurrentSession, session: Session
+) -> UserOut:
+    """Switch this browser between looking for jobs and running the service (AUTH-14). Only
+    the admin may switch to admin mode; to anyone else it is Not Found, like every admin
+    route. One press, no code: Aditya's choice (11 Dec 2026). Admin mode lapses back after
+    JAP_ADMIN_IDLE_MINUTES without an admin request (auth/deps.py admin_user)."""
+    if body.mode == ADMIN:
+        if not user.is_admin:
+            raise ApiError(404, "not_found", "Not Found")
+        row.mode = ADMIN
+        row.admin_until = sessions.now() + timedelta(minutes=get_settings().jap_admin_idle_minutes)
+    else:
+        row.mode, row.admin_until = MEMBER, None
+    await session.commit()
+    return await user_out(session, user, row)
 
 
 @router.post("/terms", response_model=UserOut)

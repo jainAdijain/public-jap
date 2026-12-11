@@ -219,7 +219,9 @@ async def test_filter_bar_and_summary_add_up(
     assert len(await _titles(api)) == summary["totals"]["listings"]
 
 
-async def test_merge_keeps_matched_up_to_date(api: httpx.AsyncClient) -> None:
+async def test_merge_keeps_matched_up_to_date(
+    admin_api: httpx.AsyncClient, api: httpx.AsyncClient
+) -> None:
     await demo.load()
     await _save(api, match_rule=[["role"]])
     rows = {
@@ -230,8 +232,9 @@ async def test_merge_keeps_matched_up_to_date(api: httpx.AsyncClient) -> None:
     assert page.status_code == 200
     # Merging lists the listing under the kept one's conditions straight away.
     senior, junior = rows["Senior Backend Engineer - Bangalore"], rows["Junior Backend Engineer"]
-    merged = await api.post(
-        f"/api/listings/{senior['id']}/merge", json={"other_listing_id": junior["id"]}
+    merged = await admin_api.post(
+        f"/api/admin/duplicates/listings/{senior['id']}/merge",
+        json={"other_listing_id": junior["id"]},
     )
     assert merged.status_code == 200 and merged.json()["matched"] == ["role", "location"]
 

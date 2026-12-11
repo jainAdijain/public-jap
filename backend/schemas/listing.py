@@ -124,5 +124,21 @@ class DuplicateOut(BaseModel):
     description_similarity: float
 
 
+class JoinedPosting(BaseModel):
+    posting_id: UUID
+    source: ATS
+    title: str
+    url: str
+
+
+class JoinedOut(BaseModel):
+    """A listing JAP joined from more than one posting (admin console, AUTH-14)."""
+
+    listing_id: UUID
+    company: str
+    title: str
+    postings: list[JoinedPosting]
+
+
 class DecisionIn(BaseModel):
     decision: Literal["merged", "kept_apart"]

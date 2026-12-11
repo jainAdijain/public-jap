@@ -62,7 +62,7 @@ async def test_demo_groups_postings(db: str, sql: psycopg.Connection[Any]) -> No
 
 
 async def test_merge_and_split_are_remembered(
-    api: httpx.AsyncClient, sql: psycopg.Connection[Any]
+    admin_api: httpx.AsyncClient, api: httpx.AsyncClient, sql: psycopg.Connection[Any]
 ) -> None:
     await demo.load()
     await _list_engineers(api)
@@ -78,17 +78,18 @@ async def test_merge_and_split_are_remembered(
 
     # Merge Frontend into Backend by hand.
     frontend = by_title["Senior Frontend Engineer"]
-    merged = await api.post(
-        f"/api/listings/{backend['id']}/merge", json={"other_listing_id": frontend["id"]}
+    merged = await admin_api.post(
+        f"/api/admin/duplicates/listings/{backend['id']}/merge",
+        json={"other_listing_id": frontend["id"]},
     )
     assert merged.status_code == 200 and len(merged.json()["also_on"]) == 2
     assert (await api.get(f"/api/listings/{frontend['id']}")).status_code == 404
 
     # Split the Remote posting out.
     remote = next(a for a in merged.json()["also_on"] if a["title"].startswith("Sr."))
-    split = await api.post(f"/api/postings/{remote['posting_id']}/split")
+    split = await admin_api.post(f"/api/admin/duplicates/postings/{remote['posting_id']}/split")
     assert split.status_code == 200
-    again = await api.post(f"/api/postings/{remote['posting_id']}/split")
+    again = await admin_api.post(f"/api/admin/duplicates/postings/{remote['posting_id']}/split")
     assert again.status_code == 409  # already alone
 
     # Forget every placement, as if postings were fetched fresh: the choices come back.
@@ -101,24 +102,28 @@ async def test_merge_and_split_are_remembered(
     assert sorted(t for t, _ in _listings(sql)) == sorted(t for t, _ in before)
 
 
-async def test_possible_duplicate_decisions(api: httpx.AsyncClient) -> None:
+async def test_possible_duplicate_decisions(
+    admin_api: httpx.AsyncClient, api: httpx.AsyncClient
+) -> None:
     await demo.load()
     await _list_engineers(api)
-    [pair] = (await api.get("/api/duplicates")).json()
+    [pair] = (await admin_api.get("/api/admin/duplicates")).json()
     assert {pair["a"]["title"], pair["b"]["title"]} == {
         "Senior Data Platform Engineer",
         "Senior Data Platform Engineer, Streaming",
     }
     assert 0.75 <= pair["title_similarity"] < 0.9 and pair["description_similarity"] == 0.9
-    bad = await api.post(f"/api/duplicates/{pair['id']}", json={"decision": "maybe"})
+    bad = await admin_api.post(f"/api/admin/duplicates/{pair['id']}", json={"decision": "maybe"})
     assert bad.status_code == 422
     assert (
-        await api.post(f"/api/duplicates/{pair['id']}", json={"decision": "merged"})
+        await admin_api.post(f"/api/admin/duplicates/{pair['id']}", json={"decision": "merged"})
     ).status_code == 204
-    assert (await api.get("/api/duplicates")).json() == []
+    assert (await admin_api.get("/api/admin/duplicates")).json() == []
     titles = [r["title"] for r in (await api.get("/api/listings")).json()["rows"]]
     assert len([t for t in titles if t.startswith("Senior Data Platform")]) == 1
-    again = await api.post(f"/api/duplicates/{pair['id']}", json={"decision": "kept_apart"})
+    again = await admin_api.post(
+        f"/api/admin/duplicates/{pair['id']}", json={"decision": "kept_apart"}
+    )
     assert again.status_code in (404, 409)
 
 

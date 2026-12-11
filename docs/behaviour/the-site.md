@@ -116,3 +116,18 @@ Settings opens with **Appearance**: Light, Dark or System (decision 47). Code:
   sets the attribute. It is a file, not an inline script, because the Content-Security-Policy
   allows scripts from this site only.
 
+## The admin console (AUTH-14)
+
+The site is two apps from one bundle. The job-seeking app at `/` has Jobs, Profile, Job
+preferences, Insights, Settings and Send feedback, for everyone, the admin included; it has no
+Users, System or Feedback page, no red "needs the admin" dot and no "Not the same job" in a
+job's drawer. For the admin only, the sidebar ends with **Switch to admin**, outlined in amber,
+which opens the **admin console** at `/admin` in one press. The console is a separate chunk
+(`frontend/src/admin/AdminConsole.tsx`, loaded with `React.lazy`), so a member's browser never
+downloads it. Its sidebar is purple with an amber JAP mark and items Users, Invites, System, AI
+rules, Duplicates and Feedback (`#users`, `#users?tab=invites`, `#system`, `#system?tab=ai`,
+`#duplicates`, `#feedback`); an amber bar at the top says admin mode is on, with **Back to job
+seeking**. The tab's title reads "<page> · JAP Admin". Anyone but the admin who opens `/admin`
+is sent to `/`; the admin in member mode sees a card with **Switch to admin** and **Back to job
+seeking**. Caddy and Vite serve `index.html` for `/admin` like any other path.
+

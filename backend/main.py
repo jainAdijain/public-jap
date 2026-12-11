@@ -36,7 +36,7 @@ from api import (
     webhooks,
 )
 from auth import guards
-from auth.deps import admin_user, agreed_user, current_user
+from auth.deps import admin_user, current_user, member_user
 from config import get_settings
 from functions import ALL_FUNCTIONS, inngest_client
 from observability.http import RequestLog
@@ -71,18 +71,20 @@ def create_app() -> FastAPI:
     # for the session, and anything unsigned is Not Found (IDEA-21, api/webhooks.py).
     app.include_router(webhooks.router, prefix="/api")
     # Everything else needs a signed-in session that has agreed to the notice as it stands,
-    # and works on that user's own data (PRD S6, S7, S14).
+    # and works on that user's own data (PRD S6, S7, S14), in member mode: a browser in
+    # admin mode looks for no jobs until it switches back (AUTH-14).
     for module in (
         profile, own_ai, resumes, boards, answers, runs, postings, listings, applications,
         insights, billing, feedback, setup,
     ):  # fmt: skip
-        app.include_router(module.router, prefix="/api", dependencies=[Depends(agreed_user)])
+        app.include_router(module.router, prefix="/api", dependencies=[Depends(member_user)])
     # Getting your data back and deleting your account are the exception: a signed-in session
     # is enough, agreed or not, or refusing the notice would leave a person with no way out
     # (S15).
     app.include_router(account.router, prefix="/api", dependencies=[Depends(current_user)])
     # The service as a whole is the admin's: health, backups, form tests, duplicates, accounts
-    # (PRD S12). To anyone else these routes are Not Found.
+    # (PRD S12), all under /api/admin and only in admin mode (AUTH-14). To anyone else these
+    # routes are Not Found; tests/test_admin_mode.py checks no other route is left outside.
     for module in (ops, duplicates, admin):
         app.include_router(module.router, prefix="/api", dependencies=[Depends(admin_user)])
     app.include_router(account.admin_router, prefix="/api", dependencies=[Depends(admin_user)])

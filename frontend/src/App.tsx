@@ -1,44 +1,43 @@
-import { useCallback, useEffect, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 
-import { auth, NEEDS_TERMS_EVENT, SIGNED_OUT_EVENT, type AuthState, type User } from './api/client'
+import { ADMIN_MODE_OFF_EVENT, auth, NEEDS_TERMS_EVENT, SIGNED_OUT_EVENT, type AuthState, type User } from './api/client'
 import { AuthCtx, useAuth } from './authContext'
 import { FeedbackButton, FeedbackNudge } from './components/Feedback'
 import { SetupBar } from './components/Setup'
 import { DeleteMyAccount, ExportMyData } from './components/YourData'
 import { ago, errorText, plural } from './format'
-import AdminPage from './pages/AdminPage'
-import FeedbackPage from './pages/FeedbackPage'
 import InsightsPage from './pages/InsightsPage'
 import JobsPage from './pages/JobsPage'
 import PreferencesPage from './pages/PreferencesPage'
 import Legal from './pages/LegalPage'
 import ProfilePage from './pages/ProfilePage'
 import SettingsPage from './pages/SettingsPage'
-import SystemPage from './pages/SystemPage'
 import SignInPage, { TermsTick } from './pages/SignInPage'
 import { googleOutcome } from './query'
-import { needsAttention, searching, useApp } from './appContext'
-import { ADMIN_VIEWS, go, VIEWS, type View } from './nav'
+import { searching, useApp } from './appContext'
+import { ADMIN_PATH, go, VIEWS, type View } from './nav'
 import { installTrace } from './trace'
 import { AppProvider } from './store'
 
+// The admin console (AUTH-14) is its own chunk: a member's browser never downloads it.
+const AdminConsole = lazy(() => import('./admin/AdminConsole'))
 
-const viewOf = (hash: string, admin: boolean): View => {
+
+const viewOf = (hash: string): View => {
   const v = hash.replace(/^#/, '').split('?')[0] as View
-  return VIEWS.includes(v) && (admin || !ADMIN_VIEWS.includes(v)) ? v : 'jobs'
+  return VIEWS.includes(v) ? v : 'jobs'
 }
+
+const inConsole = (path: string) => path === ADMIN_PATH || path.startsWith(`${ADMIN_PATH}/`)
 
 const ICONS: Record<View, string> = {
   jobs: 'M3 9a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2',
   profile: 'M12 4a4 4 0 1 1 0 8 4 4 0 0 1 0-8zM4 21c1-4 4-6 8-6s7 2 8 6',
   prefs: 'M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M14 6a2 2 0 1 0 4 0 2 2 0 1 0-4 0M8 12a2 2 0 1 0 4 0 2 2 0 1 0-4 0M16 18a2 2 0 1 0 4 0 2 2 0 1 0-4 0',
   insights: 'M4 20V10M10 20V4M16 20v-7M22 20H2',
-  feedback: 'M4 4h16v12H8l-4 4zM8 9h8M8 12h5',
-  users: 'M9 4a3.5 3.5 0 1 1 0 7 3.5 3.5 0 0 1 0-7zM2 20c.8-3.5 3.4-5.5 7-5.5s6.2 2 7 5.5M16 4.5a3 3 0 0 1 0 6M18 14.5c2 .6 3.4 2.6 4 5.5',
-  system: 'M3 4h18v12H3zM8 20h8M12 16v4M6 10h3l2-3 2 6 2-3h3',
   settings: 'M12 9a3 3 0 1 1 0 6 3 3 0 0 1 0-6zM12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1',
 }
-const LABELS: Record<View, string> = { jobs: 'Jobs', profile: 'Profile', prefs: 'Job preferences', insights: 'Insights', settings: 'Settings', users: 'Users', system: 'System', feedback: 'Feedback' }
+const LABELS: Record<View, string> = { jobs: 'Jobs', profile: 'Profile', prefs: 'Job preferences', insights: 'Insights', settings: 'Settings' }
 
 function nextSearch(at: string): string {
   const [h, m] = at.split(':').map(Number)
@@ -49,10 +48,10 @@ function nextSearch(at: string): string {
   return `${today ? 'today' : 'tomorrow'} ${at.slice(0, 5)}`
 }
 
-function Shell() {
-  const { profile, summary, runs, health, healthError, ops, toast } = useApp()
+function Shell({ onSwitchToAdmin }: { onSwitchToAdmin: () => void }) {
+  const { profile, summary, runs, health, toast } = useApp()
   const { user, signOut } = useAuth()
-  const [view, setView] = useState<View>(() => viewOf(window.location.hash, user.is_admin))
+  const [view, setView] = useState<View>(() => viewOf(window.location.hash))
   // What this tab does is remembered for a feedback entry: screens, presses, API routes (FB-4).
   useEffect(installTrace, [])
   // Back from Google while already signed in: Connect, from Settings (S16). Its answer
@@ -64,12 +63,12 @@ function Shell() {
   }, [toast])
   useEffect(() => {
     const onHash = () => {
-      setView(viewOf(window.location.hash, user.is_admin))
+      setView(viewOf(window.location.hash))
       window.scrollTo(0, 0)
     }
     window.addEventListener('hashchange', onHash)
     return () => window.removeEventListener('hashchange', onHash)
-  }, [user.is_admin])
+  }, [])
   // "/" jumps to the Jobs search box.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -92,7 +91,6 @@ function Shell() {
       document.title = 'JAP'
     }
   }, [view, needsYou])
-  const attention = user.is_admin && needsAttention(health, healthError, ops) // the service is the admin's to fix
   const last = runs?.last
   const busy = searching(runs)
   return (
@@ -110,7 +108,7 @@ function Shell() {
           )}
         </div>
         <nav aria-label="Sections">
-          {VIEWS.filter((v) => user.is_admin || !ADMIN_VIEWS.includes(v)).map((v) => (
+          {VIEWS.map((v) => (
             <a key={v} href={`#${v}`} aria-current={view === v ? 'page' : undefined}>
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path d={ICONS[v]} />
@@ -121,11 +119,26 @@ function Shell() {
                   {needsYou}
                 </span>
               )}
-              {v === 'system' && attention && <span className="alert-dot" title="Something on the System page needs attention" />}
             </a>
           ))}
           {/* FB-1: always here, on every screen, for everyone */}
           <FeedbackButton />
+          {/* AUTH-14: the admin's way into the console, one press, no code; nobody else has it. */}
+          {user.is_admin && (
+            <a
+              href={ADMIN_PATH}
+              className="side-switch"
+              onClick={(e) => {
+                e.preventDefault()
+                onSwitchToAdmin()
+              }}
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6zM9 12l2 2 4-4" />
+              </svg>
+              Switch to admin
+            </a>
+          )}
         </nav>
         <div className="side-foot">
           <span>
@@ -152,9 +165,6 @@ function Shell() {
         {view === 'prefs' && <PreferencesPage />}
         {view === 'insights' && <InsightsPage />}
         {view === 'settings' && <SettingsPage />}
-        {view === 'users' && user.is_admin && <AdminPage />}
-        {view === 'system' && user.is_admin && <SystemPage />}
-        {view === 'feedback' && user.is_admin && <FeedbackPage />}
       </div>
       <FeedbackNudge />
     </div>
@@ -237,6 +247,16 @@ function TermsGate({ user, version, onAccepted, onSignOut }: { user: User; versi
 export default function App() {
   const [state, setState] = useState<AuthState | null>(null)
   const [failed, setFailed] = useState<string | null>(null)
+  const [path, setPath] = useState(window.location.pathname)
+  useEffect(() => {
+    const onPop = () => setPath(window.location.pathname)
+    window.addEventListener('popstate', onPop)
+    return () => window.removeEventListener('popstate', onPop)
+  }, [])
+  const goTo = useCallback((to: string) => {
+    window.history.pushState(null, '', to)
+    setPath(window.location.pathname)
+  }, [])
   const load = useCallback(() => {
     auth.state().then(
       (s) => {
@@ -260,6 +280,46 @@ export default function App() {
     return () => window.removeEventListener(NEEDS_TERMS_EVENT, load)
   }, [load])
   const setUser = useCallback((user: User) => setState((s) => (s ? { ...s, user, has_accounts: true } : s)), [])
+  // An admin call found admin mode off or lapsed (AUTH-14): read who we are again, so the
+  // console shows the switch instead of failing call by call.
+  useEffect(() => {
+    const onOff = () => void auth.me().then(setUser, () => undefined)
+    window.addEventListener(ADMIN_MODE_OFF_EVENT, onOff)
+    return () => window.removeEventListener(ADMIN_MODE_OFF_EVENT, onOff)
+  }, [setUser])
+  const user = state?.user ?? null
+  const console_ = !!user && user.is_admin && inConsole(path)
+  // Anyone but the admin who opens /admin is sent to Jobs; the page does not exist for them.
+  useEffect(() => {
+    if (user && !user.is_admin && inConsole(path)) {
+      window.history.replaceState(null, '', '/')
+      setPath('/')
+    }
+  }, [user, path])
+  // The job-seeking app runs in member mode: arriving here in admin mode switches back first,
+  // so nothing a member does ever runs as the admin of the service.
+  const leavingAdmin = !!user && user.terms_accepted && !console_ && user.mode === 'admin'
+  useEffect(() => {
+    if (leavingAdmin) void auth.setMode('member').then(setUser, () => undefined)
+  }, [leavingAdmin, setUser])
+  const switchToAdmin = useCallback(() => {
+    auth.setMode('admin').then(
+      (u) => {
+        setUser(u)
+        goTo(`${ADMIN_PATH}#users`)
+      },
+      () => undefined,
+    )
+  }, [setUser, goTo])
+  const backToJobs = useCallback(() => {
+    auth.setMode('member').then(
+      (u) => {
+        setUser(u)
+        goTo('/#jobs')
+      },
+      () => undefined,
+    )
+  }, [setUser, goTo])
   const signOut = useCallback(async (everywhere = false) => {
     await (everywhere ? auth.signOutEverywhere() : auth.signOut()).catch(() => undefined)
     setState((s) => (s ? { ...s, user: null, two_step_pending: false } : s))
@@ -282,10 +342,21 @@ export default function App() {
   if (!state.user) return <SignInPage state={state} onSignedIn={setUser} />
   if (!state.user.terms_accepted)
     return <TermsGate user={state.user} version={state.terms_version} onAccepted={setUser} onSignOut={() => void signOut()} />
+  const ctx = { user: state.user, setUser, signOut, google: state.google }
+  if (console_) {
+    return (
+      <AuthCtx.Provider value={ctx}>
+        <Suspense fallback={null}>
+          <AdminConsole onSwitchToAdmin={switchToAdmin} onBackToJobs={backToJobs} />
+        </Suspense>
+      </AuthCtx.Provider>
+    )
+  }
+  if (leavingAdmin) return null // a moment, while the switch back to member mode lands
   return (
-    <AuthCtx.Provider value={{ user: state.user, setUser, signOut, google: state.google }}>
+    <AuthCtx.Provider value={ctx}>
       <AppProvider>
-        <Shell />
+        <Shell onSwitchToAdmin={switchToAdmin} />
       </AppProvider>
     </AuthCtx.Provider>
   )

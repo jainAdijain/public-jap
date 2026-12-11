@@ -127,7 +127,9 @@ Settings is only an account's own settings (AUTH-13, v0.36.0). Added by Aditya o
 (decision 46): a brand icon on each Profile link, read from its address (UI-3). Added by Aditya
 on 9 Dec 2026 (decision 47): Light, Dark or System in Settings, kept on the device (UI-4). Added
 by Aditya on 10 Dec 2026 (decision 48): adding a company by typing its name, with suggestions
-from JAP's own company list and a live look on all six job sites (JOBS-10).
-Delivers: FB-1, FB-2, FB-3, FB-4, UI-2, JOBS-9, TEN-9, AUTH-12, AUTH-13, UI-3, UI-4, JOBS-10
+from JAP's own company list and a live look on all six job sites (JOBS-10). Added by Aditya on
+11 Dec 2026 (decision 49): the admin console at `/admin`, apart from the job-seeking app, with
+one account switching between member mode and admin mode (AUTH-14).
+Delivers: FB-1, FB-2, FB-3, FB-4, UI-2, JOBS-9, TEN-9, AUTH-12, AUTH-13, UI-3, UI-4, JOBS-10, AUTH-14
 Exit test: every requirement it delivers Proved, v0.31.0 deployed on live, a tester's entry from
 the button and from a pop-up read on the live Feedback page with its trace, and Aditya agrees.

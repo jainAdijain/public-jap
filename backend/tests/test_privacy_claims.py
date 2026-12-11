@@ -207,12 +207,12 @@ async def test_another_account_sees_nothing_of_mine(
 
 
 async def test_the_admin_cannot_read_another_persons_content(
-    api: httpx.AsyncClient, other: httpx.AsyncClient
+    admin_api: httpx.AsyncClient, api: httpx.AsyncClient, other: httpx.AsyncClient
 ) -> None:
     """CLAIMS[admin_sees_no_content]. `api` is the admin; the accounts screen shows that
     an account exists and what it has spent, and carries none of its content."""
     await other.post("/api/answers", json={"question": "Secret?", "answer": "Confidential"})
-    accounts = await api.get("/api/admin/accounts")
+    accounts = await admin_api.get("/api/admin/accounts")
     assert accounts.status_code == 200, accounts.text
     body = accounts.text
     assert OTHER_EMAIL in body, "the admin does see that the account exists"
@@ -222,7 +222,7 @@ async def test_the_admin_cannot_read_another_persons_content(
 
 
 async def test_feedback_is_what_the_admin_reads_and_nothing_else_comes_with_it(
-    api: httpx.AsyncClient, other: httpx.AsyncClient
+    admin_api: httpx.AsyncClient, api: httpx.AsyncClient, other: httpx.AsyncClient
 ) -> None:
     """CLAIMS[feedback_is_yours_to_send], CLAIMS[admin_reads_only_feedback]: the Feedback page
     shows what the person sent, the screen and the trace, and none of their other content."""
@@ -233,20 +233,23 @@ async def test_feedback_is_what_the_admin_reads_and_nothing_else_comes_with_it(
               "trace": [{"kind": "click", "what": "Save"}]},
     )  # fmt: skip
     assert sent.status_code == 201, sent.text
-    page = await api.get("/api/admin/feedback")
+    page = await admin_api.get("/api/admin/feedback")
     assert page.status_code == 200
     assert "Works well" in page.text and '"what":"Save"' in page.text
     assert "Confidential" not in page.text and "Secret?" not in page.text
 
 
 async def test_an_invite_holds_only_the_address_and_is_gone_once_used(
+    admin_api: httpx.AsyncClient,
     api: httpx.AsyncClient,
 ) -> None:
     """CLAIMS[invite_only_address] (launch decision D4). tests/test_sign_up.py has the rest."""
     from tests.conftest import _client
 
-    await api.put("/api/admin/sign-up", json={"paused": True})
-    listed = (await api.post("/api/admin/invites", json={"email": "friend@example.com"})).json()
+    await admin_api.put("/api/admin/sign-up", json={"paused": True})
+    listed = (
+        await admin_api.post("/api/admin/invites", json={"email": "friend@example.com"})
+    ).json()
     assert listed["invites"] == ["friend@example.com"]  # the address, and nothing else
     async with _client() as visitor:
         body = {
@@ -256,7 +259,7 @@ async def test_an_invite_holds_only_the_address_and_is_gone_once_used(
             "terms_version": consent.TERMS_VERSION,
         }
         assert (await visitor.post("/api/auth/sign-up", json=body)).status_code == 201
-    assert (await api.get("/api/admin/accounts")).json()["invites"] == []
+    assert (await admin_api.get("/api/admin/accounts")).json()["invites"] == []
 
 
 # --- Consent --------------------------------------------------------------------------

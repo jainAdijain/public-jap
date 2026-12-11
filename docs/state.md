@@ -30,6 +30,25 @@ v0.25.1 (PR 21) fixed JAP-2: a spent OpenRouter key stops the work instead of be
 
 Every session updates this before it stops: branch, done, half done, next step, blockers.
 
+**Phase 8, AUTH-14: the admin console apart from job seeking** (branch
+`claude/project-thread-dworqd`, asked for by Aditya on 11 Dec 2026, decision 49). One account,
+two modes: `app_user.role` replaces `is_admin`, each browser's session is in member mode or
+admin mode (`0031_admin_mode`), Switch to admin is one press, and admin mode lapses after
+`JAP_ADMIN_IDLE_MINUTES` (30) idle. Member routes need member mode and admin routes admin
+mode; every admin route is now under `/api/admin` (`/api/ops` is `/api/admin/system`,
+`/api/duplicates` is `/api/admin/duplicates`, and merge and split moved there). The console at
+`/admin` is a lazily loaded chunk with its own sidebar (Users, Invites, System, AI rules,
+Duplicates, Feedback); the job-seeking sidebar lost Users, System and Feedback and gained
+Switch to admin, and "Not the same job" moved from a job's drawer to the console's new
+Duplicates page. Proved by `test_admin_mode.py`; 16 existing tests now call admin routes from a
+second browser of the owner in admin mode (`admin_api`). Looked at in a headless browser on a
+host stack at desktop width (member app, switch, Users, Duplicates, the switch card), not at
+phone width and not on live. Not done from the plan: an Overview page, an admin action log, a
+second Vite entry or admin subdomain, and turning the admin's own job-seeking exceptions
+(limits, Automatic, mailbox, seeded follows) into per-account grants. No version bump on the
+branch: Aditya assigns it at merge. Next: merge, `make migrate` (adds `0031`) on dev and live
+with a backup first, then open `/admin` on live.
+
 **Phase 8, JOBS-10: add a company by name** (branch `claude/project-thread-rdwbc7`, asked for
 by Aditya on 10 Dec 2026, decision 48). Add a company now suggests companies from JAP's own
 list as the person types (`GET /api/boards/suggest`, the database only), checks a picked one

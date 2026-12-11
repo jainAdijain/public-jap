@@ -346,6 +346,7 @@ async def _turn_on_two_step(api: httpx.AsyncClient) -> tuple[str, list[str]]:
     assert me == {
         "email": OWNER_EMAIL,
         "is_admin": True,
+        "mode": "member",
         "two_step": True,
         "recovery_codes_left": 8,
         "terms_accepted": True,

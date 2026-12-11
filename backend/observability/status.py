@@ -9,7 +9,7 @@
 - the health alerts emailed lately
 - the personal-data guard over the last 7 days, per AI provider: calls that passed it and
   calls it stopped (PRIV-4, Phase 7 PR 4), counted by jap_guard_counts() as numbers only
-The last backup and form test come from GET /api/ops as before.
+The last backup and form test come from GET /api/admin/system as before.
 
 Status is about the service, so it is the admin's (PRD S12, O Part B) and is read as the
 service: searches stuck for anyone, errors from anyone's requests, and AI spend as the total

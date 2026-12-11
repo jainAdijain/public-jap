@@ -49,10 +49,10 @@ def listed(rows: list[dict[str, Any]]) -> dict[str, str]:
 
 
 async def test_a_blocked_provider_is_shown_greyed_with_the_reason_and_cannot_be_saved(
-    api: httpx.AsyncClient, other: httpx.AsyncClient, other_id: str
+    admin_api: httpx.AsyncClient, api: httpx.AsyncClient, other: httpx.AsyncClient, other_id: str
 ) -> None:
     made = await rule(
-        api, account_id=str(other_id), provider="openai", effect="block",
+        admin_api, account_id=str(other_id), provider="openai", effect="block",
         note="Too costly this month",
     )  # fmt: skip
     assert made.status_code == 200, made.text
@@ -66,12 +66,15 @@ async def test_a_blocked_provider_is_shown_greyed_with_the_reason_and_cannot_be_
 
 
 async def test_a_block_for_everyone_stops_an_account_already_on_it_with_the_reason(
-    api: httpx.AsyncClient, other: httpx.AsyncClient, other_id: uuid.UUID
+    admin_api: httpx.AsyncClient,
+    api: httpx.AsyncClient,
+    other: httpx.AsyncClient,
+    other_id: uuid.UUID,
 ) -> None:
     """The account's AI stops with the admin's words on Settings, on Jobs and at the step
     itself, rather than failing quietly or moving onto JAP's key."""
     assert (await save(other, "openrouter")).status_code == 200
-    assert (await rule(api, provider="openrouter", effect="block")).status_code == 200
+    assert (await rule(admin_api, provider="openrouter", effect="block")).status_code == 200
     reason = "OpenRouter is blocked on this account by the admin."
     card = (await other.get("/api/profile/api-key")).json()
     assert card["stopped"] == f"{reason} Choose another provider in Settings > Your plan."
@@ -82,20 +85,26 @@ async def test_a_block_for_everyone_stops_an_account_already_on_it_with_the_reas
 
 
 async def test_one_account_can_be_allowed_a_provider_the_rest_do_not_have(
-    api: httpx.AsyncClient, other: httpx.AsyncClient, other_id: uuid.UUID
+    admin_api: httpx.AsyncClient,
+    api: httpx.AsyncClient,
+    other: httpx.AsyncClient,
+    other_id: uuid.UUID,
 ) -> None:
     """DeepSeek is off by default (decision 36). Allowing it for one account offers it to
     that account only; and that account's rule wins over a block for everyone."""
     assert "deepseek" not in listed((await other.get("/api/profile/api-key/providers")).json())
-    await rule(api, account_id=str(other_id), provider="deepseek", effect="allow")
+    await rule(admin_api, account_id=str(other_id), provider="deepseek", effect="allow")
     assert listed((await other.get("/api/profile/api-key/providers")).json())["deepseek"] == ""
     assert "deepseek" not in listed((await api.get("/api/profile/api-key/providers")).json())
-    await rule(api, provider="deepseek", effect="block", note="Not for everyone")
+    await rule(admin_api, provider="deepseek", effect="block", note="Not for everyone")
     assert (await save(other, "deepseek")).status_code == 200
 
 
 async def test_a_blocked_model_cannot_be_picked_and_stops_work_already_on_it(
-    api: httpx.AsyncClient, other: httpx.AsyncClient, other_id: uuid.UUID
+    admin_api: httpx.AsyncClient,
+    api: httpx.AsyncClient,
+    other: httpx.AsyncClient,
+    other_id: uuid.UUID,
 ) -> None:
     await save(other, "openrouter")
     picked = await other.put(
@@ -104,7 +113,7 @@ async def test_a_blocked_model_cannot_be_picked_and_stops_work_already_on_it(
     )
     assert picked.status_code == 200
     await rule(
-        api, provider="openrouter", model="deepseek/deepseek-chat", effect="block",
+        admin_api, provider="openrouter", model="deepseek/deepseek-chat", effect="block",
         note="Use the default",
     )  # fmt: skip
     reason = "deepseek/deepseek-chat is blocked on this account by the admin: Use the default."
@@ -123,25 +132,31 @@ async def test_a_blocked_model_cannot_be_picked_and_stops_work_already_on_it(
 
 
 async def test_only_the_admin_sets_rules_and_removing_one_lets_the_ai_run_again(
-    api: httpx.AsyncClient, other: httpx.AsyncClient, other_id: uuid.UUID
+    admin_api: httpx.AsyncClient,
+    api: httpx.AsyncClient,
+    other: httpx.AsyncClient,
+    other_id: uuid.UUID,
 ) -> None:
     assert (await other.get(RULES)).status_code == 404
     assert (await rule(other, provider="openai", effect="block")).status_code == 404
-    assert (await rule(api, provider="nobody", effect="block")).status_code == 422
+    assert (await rule(admin_api, provider="nobody", effect="block")).status_code == 422
     await save(other, "openrouter")
-    await rule(api, account_id=str(other_id), provider="openrouter", effect="block", note="a")
-    rules = (await rule(api, account_id=str(other_id), provider="openrouter", effect="block",
+    await rule(admin_api, account_id=str(other_id), provider="openrouter", effect="block", note="a")
+    rules = (await rule(admin_api, account_id=str(other_id), provider="openrouter", effect="block",
                         note="b")).json()["rules"]  # fmt: skip
     assert len(rules) == 1 and rules[0]["note"] == "b"  # the same rule, replaced
     assert rules[0]["email"] is not None and rules[0]["provider_label"] == "OpenRouter"
     assert (await other.get("/api/profile/api-key")).json()["stopped"] != ""
-    gone = await api.delete(f"{RULES}/{rules[0]['id']}")
+    gone = await admin_api.delete(f"{RULES}/{rules[0]['id']}")
     assert gone.status_code == 200 and gone.json()["rules"] == []
     assert (await other.get("/api/profile/api-key")).json()["stopped"] == ""
 
 
 async def test_health_counts_the_guard_per_provider_for_the_last_seven_days(
-    api: httpx.AsyncClient, sql: psycopg.Connection[Any], other_id: uuid.UUID
+    admin_api: httpx.AsyncClient,
+    api: httpx.AsyncClient,
+    sql: psycopg.Connection[Any],
+    other_id: uuid.UUID,
 ) -> None:
     """PRIV-4 on screen: every account's calls, as counts only, split by provider."""
     insert = (
@@ -155,7 +170,7 @@ async def test_health_counts_the_guard_per_provider_for_the_last_seven_days(
     ]:  # fmt: skip
         sql.execute(insert, (other_id, provider, guarded, blocked, age))
     sql.commit()
-    guard = (await api.get("/api/ops/status")).json()["guard_7d"]
+    guard = (await admin_api.get("/api/admin/system/status")).json()["guard_7d"]
     assert guard == [
         {"provider": "anthropic", "label": "Anthropic (Claude)", "passed": 0, "blocked": 1},
         {"provider": "openrouter", "label": "OpenRouter", "passed": 2, "blocked": 0},
