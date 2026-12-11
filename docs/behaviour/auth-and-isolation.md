@@ -85,7 +85,7 @@ Other parts of the same rule:
 - **Shared facts, private lists.** A company two people follow is fetched once and each
   description read once; each user's own filter makes their own list from the companies they
   follow. Hiding, applying or unfollowing changes only your list. Merge and "Not the same job"
-  change shared listings, so they are the admin's.
+  change shared listings, so they are the admin's, in the admin console (AUTH-14).
 - **Files** go under `data/users/<user id>/` and are served only through the row that owns
   them.
 - **Cross-user aggregates** (pacing per job site, the service-wide daily ceiling) are read
@@ -96,8 +96,25 @@ Other parts of the same rule:
 
 ## The admin
 
-The admin's **Users** page (AUTH-12, a screen of its own in the sidebar, not a card in
-Settings) sees each account's address, when it joined and last signed in, its state and its AI
+**One account, two modes (AUTH-14).** Every account has a role, `member` or `admin`
+(`app_user.role`; the first account is the admin, AUTH-2). Every signed-in browser has a mode
+(`auth_session.mode`) and starts in **member mode**, the job-seeking app at `/`, the admin's
+included. The admin's sidebar alone has **Switch to admin**: one press, no code, and the
+browser is in **admin mode** with the **admin console** at `/admin` (`POST /api/auth/mode`;
+anyone else gets Not Found). The console has its own purple sidebar (Users, Invites, System,
+AI rules, Duplicates, Feedback) and an amber bar saying admin mode is on, with **Back to job
+seeking**. Member mode reaches only job-seeking routes (`member_user`); admin mode reaches only
+`/api/admin/*` (`admin_user`), and every admin route lives there. A job-seeking route called in
+admin mode is Not Found; an admin route called in member mode answers `admin_mode_off`, and
+the console offers the switch again. Admin mode lapses back to member mode after
+`JAP_ADMIN_IDLE_MINUTES` (30) without an admin request; each admin request moves that on. The
+mode belongs to the browser's session, so opening the job-seeking app in another tab switches
+the session back to member mode. `/api/auth/*`, `/api/account/*` (export and delete) and
+`/api/health` answer in either mode. The admin's own job search is an ordinary member's in
+member mode, except that its limits, Automatic mode, the mailbox read for codes and the seeded
+follows are still the admin account's (decision 49).
+
+The admin's **Users** page (AUTH-12, in the admin console, not a card in Settings) sees each account's address, when it joined and last signed in, its state and its AI
 spend this month: **never anything a user wrote**. Its **Users** tab is a table, one row per
 account (status, joined, last sign-in, plan, companies, applications a day, whose money its AI
 runs on, Review only or may use Automatic), with a search by address, filters (active, email
@@ -113,17 +130,23 @@ for it (D2), pause sign-up and keep the invite list (D4), and delete an account 
 Each account's row says whose money its AI runs on: its own key, credit, or none yet. Each of
 the two tabs opens with a line saying what it tells and what it is for.
 
-The admin's **System** page (AUTH-13, a second screen of its own in the sidebar, beside Users,
-not cards in Settings) is how JAP is running for everyone, in four tabs, each opening with a
+The admin's **System** page (AUTH-13, in the admin console beside Users, not cards in Settings) is how JAP is running for everyone, in four tabs, each opening with a
 line saying what it tells and what it is for: **Status** (app server, database, job search,
 local AI, the last backup with Back up now, and the weekly form check with Check now),
 **Health** (the Daily search, stuck searches, errors in the last 24 hours grouped, the slowest
 pages, disk, the personal-data guard and the alerts sent, with Check now), **AI providers**
 (the BILL-9 allow and block rules) and **Capacity** (how long each apply step takes and what
 each job site did with what was sent). A tab is opened by `#system?tab=status|health|ai|capacity`.
-It adds no route: it reads `/api/ops`, `/api/ops/status`, `/api/ops/capacity` and
-`/api/admin/ai-rules`, which are Not Found to anyone but the admin, as they were from Settings.
-The red dot that says something needs the admin is on System in the sidebar. Settings now holds
+It reads `/api/admin/system`, `/api/admin/system/status`, `/api/admin/system/capacity` (these
+were `/api/ops` until AUTH-14) and `/api/admin/ai-rules`, which are Not Found to anyone but the
+admin. **AI rules** in the console's sidebar opens the AI providers tab. The red dot that says
+something needs the admin is on System in the console's sidebar.
+
+The console's **Duplicates** page (AUTH-14) lists the possible duplicates JAP was not sure of,
+with **Same job** and **Not the same**, and the newest 100 jobs joined from more than one
+posting, each posting with **Not the same job**, which used to sit in a job's drawer for the
+admin only (`/api/admin/duplicates`, `/joined`, `/postings/{id}/split`,
+`/listings/{id}/merge`). Every decision there changes everyone's list. Settings now holds
 only an account's own settings, the admin's included. Backups, form
 tests, capacity and duplicates are admin-only. The admin's own account cannot be deleted. On
 live there is no Adminer; looking at the database means SSH to the server.
