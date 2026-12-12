@@ -171,6 +171,34 @@ async def test_requests_get_an_id_and_are_timed(
     assert rows["/api/insights"] == 3 and rows["/api/applications/{app_id}"] == 1
 
 
+async def test_a_request_the_guard_refuses_is_still_logged_with_an_id(
+    api: httpx.AsyncClient, sql: psycopg.Connection[Any]
+) -> None:
+    """RequestLog must wrap the guard in auth/guards.py, or a refused request leaves no
+    trace and no id a user could report (JAP-9)."""
+    log = logging.getLogger("jap.http")
+    cap = Capture()
+    log.addHandler(cap)
+    try:
+        resp = await api.post(
+            "/api/auth/sign-out",
+            headers={"Origin": "https://evil.example", "X-Request-ID": "refused-12345"},
+        )
+    finally:
+        log.removeHandler(cap)
+    assert resp.status_code == 403 and resp.json()["error"]["code"] == "bad_origin"
+    assert resp.headers["x-request-id"] == "refused-12345"
+    lines = [json.loads(line) for line in cap.lines]
+    mine = [e for e in lines if e["event"] == "http.request" and e["fields"]["status"] == 403]
+    assert mine and mine[0]["request_id"] == "refused-12345"
+    writer.flush()
+    # Refused before routing, so it is counted with no route template.
+    rows = sql.execute(
+        "SELECT count FROM route_stat WHERE method = 'POST' AND route = '(no route)'"
+    ).fetchall()
+    assert rows == [(1,)]
+
+
 # O5: Status ------------------------------------------------------------------------------
 
 

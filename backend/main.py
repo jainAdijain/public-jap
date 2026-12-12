@@ -58,9 +58,12 @@ def create_app() -> FastAPI:
         allow_headers=["*"],
         expose_headers=["X-Request-ID"],
     )
-    app.add_middleware(RequestLog)  # outermost of ours: times CORS and the error handlers too
     errors.install(app)
     guards.install(app)
+    # Starlette puts the middleware added last outermost, so RequestLog goes in after the
+    # guard: it wraps the guard, CORS and the error handlers, and a request the guard refuses
+    # still gets an X-Request-ID and a log line (JAP-9).
+    app.add_middleware(RequestLog)
     # Open without a session: /api/health (service status only) and the sign-in routes (S6).
     app.include_router(health.router, prefix="/api")
     app.include_router(auth.router, prefix="/api")

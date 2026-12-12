@@ -155,7 +155,9 @@ sequenceDiagram
 Browser → Cloudflare → `cloudflared` → Caddy (`ui`) → `app` `/api/...`
 
 1. `RequestLog` gives it an `X-Request-ID` and times it; `guards` refuse a write that began
-   on another site (`Origin`, `Sec-Fetch-Site`).
+   on another site (`Origin`, `Sec-Fetch-Site`). `RequestLog` is the outermost middleware
+   (Starlette puts the one added last outside), so a refused request is logged and carries
+   its id too (JAP-9).
 2. The router's dependency decides who it is for (`backend/auth/deps.py`):
    `current_user` (signed in, verified, not turned off), `agreed_user` (and agreed to the
    current notice), `member_user` (and this browser is in member mode; in admin mode 404),

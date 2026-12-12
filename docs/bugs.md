@@ -23,6 +23,7 @@ commit that fixes them.
 | [JAP-6](#jap-6--bug--settings-you-type-saved-only-when-the-field-lost-focus) | Bug | Fixed (v0.18.1) | Settings you type saved only when the field lost focus |
 | [JAP-7](#jap-7--issue--the-phase-4-screens-have-not-been-looked-at) | Issue | Open | The Phase 4 screens have not been looked at |
 | [JAP-8](#jap-8--bug--make-backup-envlive-was-refused-at-lives-backups-folder) | Bug | Fixed (v0.30.1) | `make backup ENV=live` was refused at live's backups folder |
+| [JAP-9](#jap-9--bug--a-request-the-guard-refused-left-no-log-line-and-no-request-id) | Bug | Fixed (next release) | A request the guard refused left no log line and no request id |
 
 ---
 
@@ -240,3 +241,23 @@ On live since v0.30.1 (30 Nov 2026): the first run wrote `jap-20261130-112138.sq
 
 The clear dump from 29 Nov 2026 (`~/public-jap-live-backups/` on the server) is worth deleting
 once a v0.30.1 backup exists.
+
+## JAP-9 — Bug — A request the guard refused left no log line and no request id
+
+**Status:** Fixed (next release; Aditya assigns the version at merge). Found 12 Dec 2026, in an
+architecture walkthrough, not from a report.
+
+Starlette runs the middleware added last as the outermost. `backend/main.py` added
+`RequestLog` (`observability/http.py`) and then called `guards.install` (`auth/guards.py`), so
+the guard ran outside `RequestLog`, while the comment beside `RequestLog` said it was "outermost
+of ours". A request the guard refused (a write from another site by `Origin` or
+`Sec-Fetch-Site`, or a proxied call to `/api/inngest`) was answered before it reached
+`RequestLog`: no `http.request` log line, no `X-Request-ID` on the 403 or 404, and no count in
+`route_stat`. Nothing was let through that should not have been; the refusals were only
+invisible, which is the one place a probe from another site would show up.
+
+Fix: `main.py` adds `RequestLog` after `guards.install`, so it wraps the guard, CORS and the
+error handlers, and the comment says why the order matters. A refused request is logged and
+counted with the route `(no route)`, since it never reached routing. Proved by
+`test_observability.py::test_a_request_the_guard_refuses_is_still_logged_with_an_id`, which
+fails on the old order with no `x-request-id` header.
