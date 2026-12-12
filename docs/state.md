@@ -30,6 +30,13 @@ v0.25.1 (PR 21) fixed JAP-2: a spent OpenRouter key stops the work instead of be
 
 Every session updates this before it stops: branch, done, half done, next step, blockers.
 
+**JAP-9: refused requests are logged** (branch `claude/project-thread-teo56u`, asked for by
+Aditya on 12 Dec 2026). The request guard in `auth/guards.py` ran outside `RequestLog`, so a
+request it refused got no log line, no `X-Request-ID` and no `route_stat` count. `main.py` now
+adds `RequestLog` last, making it the outermost middleware. Proved by
+`test_observability.py::test_a_request_the_guard_refuses_is_still_logged_with_an_id`. No
+version bump on the branch: Aditya assigns it at merge (a patch). Next: merge.
+
 **Phase 8, AUTH-14: the admin console apart from job seeking** (branch
 `claude/project-thread-dworqd`, asked for by Aditya on 11 Dec 2026, decision 49). One account,
 two modes: `app_user.role` replaces `is_admin`, each browser's session is in member mode or
