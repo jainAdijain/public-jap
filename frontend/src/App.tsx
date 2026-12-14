@@ -9,6 +9,7 @@ import { ago, errorText, plural } from './format'
 import InsightsPage from './pages/InsightsPage'
 import JobsPage from './pages/JobsPage'
 import PreferencesPage from './pages/PreferencesPage'
+import LandingPage from './pages/LandingPage'
 import Legal from './pages/LegalPage'
 import ProfilePage from './pages/ProfilePage'
 import SettingsPage from './pages/SettingsPage'
@@ -154,7 +155,7 @@ function Shell({ onSwitchToAdmin }: { onSwitchToAdmin: () => void }) {
             </button>
           </span>
           {/* The version sits at the foot, out of the way of the name, for everyone to find */}
-          <span className="side-version">Version 0.36.0</span>
+          <span className="side-version">Version 0.37.0</span>
         </div>
       </aside>
       <div className="work">
@@ -243,11 +244,37 @@ function TermsGate({ user, version, onAccepted, onSignOut }: { user: User; versi
   )
 }
 
+/** Where the front door's Sign in goes (UI-5); Caddy serves index.html for any path. */
+const SIGN_IN_PATH = '/sign-in'
+/** The front door on its own address, for anyone, signed in or not (UI-5). */
+export const WELCOME_PATH = '/welcome'
+/** Set once a session opens in this browser; nothing about the account, only that it happened. */
+export const SIGNED_IN_HERE_KEY = 'jap.signedInHere'
+const signedInHereBefore = (): boolean => {
+  try {
+    return window.localStorage.getItem(SIGNED_IN_HERE_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+const rememberSignedInHere = (): void => {
+  try {
+    window.localStorage.setItem(SIGNED_IN_HERE_KEY, '1')
+  } catch {
+    // Private mode or storage off: this browser just sees the door again.
+  }
+}
+
 /** Sign-in comes first (PRD S6): nothing else loads until there is a signed-in session. */
 export default function App() {
   const [state, setState] = useState<AuthState | null>(null)
   const [failed, setFailed] = useState<string | null>(null)
   const [path, setPath] = useState(window.location.pathname)
+  // The front door (UI-5) is for a stranger who typed the bare address. A link that carries
+  // anything (the admin's ?invite= link, an emailed ?verify= or ?reset=, ?google=, a #screen)
+  // goes straight to Sign in, and so does a browser that has signed in before. Decided once
+  // here because Sign in takes those tokens back out of the address bar.
+  const [cameToDoor] = useState(() => !window.location.search && !window.location.hash && !signedInHereBefore())
   useEffect(() => {
     const onPop = () => setPath(window.location.pathname)
     window.addEventListener('popstate', onPop)
@@ -288,6 +315,26 @@ export default function App() {
     return () => window.removeEventListener(ADMIN_MODE_OFF_EVENT, onOff)
   }, [setUser])
   const user = state?.user ?? null
+  // A stranger at the bare address is sent to /welcome, so the front door has one address
+  // for everyone (UI-5). Before the first account exists the operator signs up instead.
+  const toDoor = !!state && !state.user && state.has_accounts && cameToDoor && path === '/'
+  useEffect(() => {
+    if (toDoor) {
+      window.history.replaceState(null, '', WELCOME_PATH)
+      setPath(WELCOME_PATH)
+    }
+  }, [toDoor])
+  // Remember this browser, so its next signed-out visit skips the door (UI-5).
+  useEffect(() => {
+    if (user) rememberSignedInHere()
+  }, [user])
+  // Signed in from /sign-in: the app itself lives at /.
+  useEffect(() => {
+    if (user && path === SIGN_IN_PATH) {
+      window.history.replaceState(null, '', `/${window.location.hash}`)
+      setPath('/')
+    }
+  }, [user, path])
   const console_ = !!user && user.is_admin && inConsole(path)
   // Anyone but the admin who opens /admin is sent to Jobs; the page does not exist for them.
   useEffect(() => {
@@ -339,6 +386,10 @@ export default function App() {
     )
   }
   if (!state) return null
+  if (path === WELCOME_PATH)
+    return <LandingPage signedIn={!!state.user} onSignIn={() => goTo(state.user ? '/' : SIGN_IN_PATH)} />
+  // Before the first account exists there is no one to invite anyone: the operator signs up.
+  if (toDoor) return null // a moment, while the address becomes /welcome
   if (!state.user) return <SignInPage state={state} onSignedIn={setUser} />
   if (!state.user.terms_accepted)
     return <TermsGate user={state.user} version={state.terms_version} onAccepted={setUser} onSignOut={() => void signOut()} />

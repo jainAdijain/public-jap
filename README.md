@@ -1,6 +1,6 @@
 # JAP: Job Application Pipeline
 
-**Version 0.36.0 (a System page), 8 Dec 2026.**
+**Version 0.37.0 (a front door), 14 Dec 2026.**
 
 JAP watches the public job boards of the companies you pick (Greenhouse, Lever, Ashby, Workable, SmartRecruiters and Recruitee),
 lists the jobs that match your profile, and prepares or submits applications for you to review.
@@ -105,6 +105,15 @@ the admin's System page.
    API, Database, Inngest and Ollama as OK.
 
 ## Sign-in and accounts
+
+**The front door (UI-5)** lives at `/welcome`, the same address for everyone. Someone new who
+opens the site's address signed out is sent there first: what JAP does in five plain lines, a preview of the Jobs screen with made-up jobs, and
+**Request an invite**, which opens an email to `jap-admin@tutorial.monster` (live is
+invite-only; add the address on the admin's Invites tab). **Sign in** at its top goes to
+`/sign-in`. Anyone, signed in or not, can open it at `/welcome`, where a signed-in visitor's
+top button says **Open JAP**. Only strangers are sent there from `/`: a browser that has signed in before, the admin's invite
+link (`/?invite=`), an emailed link, a `#screen` or a fresh install with no accounts goes
+straight to Sign in. The page is light whatever Appearance says ([the-site.md](docs/behaviour/the-site.md)).
 
 Every page and every `/api` route is behind sign-in (PRD 1.18, S1 to S9); only `/api/health`
 and `/api/auth/*` answer without a session.
@@ -989,6 +998,7 @@ AGENTS.md           the rules for coding agents; CLAUDE.md, .devin/, .claude/, .
 
 | Version | Date | Changes |
 | --- | --- | --- |
+| 0.37.0 | 14 Dec 2026 | Phase 8 (UI-5, decision 50). **A front door**: a stranger who opens the site's address is sent to `/welcome`, a light page on what JAP does (follow companies on six job sites, only the jobs that fit, forms filled in, answers saved for next time, nothing sent without approval, CAPTCHAs left to you, privacy) with a Jobs preview and **Request an invite**, an email to jap-admin. Anyone can open `/welcome`; a browser that signed in before and the admin's invite link go straight to Sign in, now at `/sign-in`. Also first released here, merged since 0.36.0 without a version of their own: Light, Dark or System in Settings (UI-4, decision 47), adding a company by typing its name (JOBS-10, decision 48, needs `make migrate` for `0030`), the admin console apart from job seeking (AUTH-14, decision 49, needs `make migrate` for `0031`, back up first), and refused requests logged with an id (JAP-9). |
 | 0.36.0 | 8 Dec 2026 | Phase 8 (AUTH-13, decision 45). **A System page for the admin**, in the sidebar beside Users, in place of the four admin cards at the bottom of Settings, so Settings holds only an account's own settings. Four tabs, each opening with a line on what it tells and what it is for: **Status** (app server, database, job search, local AI, backups, the form check), **Health** (Daily search, stuck searches, errors, slow pages, disk, the personal-data guard, alerts), **AI providers** (the allow and block rules) and **Capacity** (how long applying takes, what each site did). The red dot that marked Settings when something needs the admin now marks System. The Users page's two tabs gain the same kind of line. No new route and no migration. |
 | 0.35.0 | 8 Dec 2026 | Phase 8 (AUTH-12, decision 44). **A Users page for the admin**, in the sidebar, in place of the Accounts card at the bottom of Settings: a Users tab with one row per account (status, joined, last sign-in, plan, companies, applications a day, AI source and credit, mode), search, filters, sorting, count tiles and a CSV; each row's Limits, Allow auto or Stop auto, Turn off or on, and Delete. An Invites tab with the sign-up switch, the date each invite was added (kept in the invite list from now on; older invites show without one), Copy sign-up link (`/?invite=`, which opens the create form with the address filled in) and Revoke. |
 | 0.34.0 | 1 Dec 2026 | Phase 8 (TEN-9, decision 43). **Security codes arrive by themselves on live**: GoDaddy bounces `jap-admin+<token>@`, so every account's code address was a dead end. With `JAP_CODE_DOMAIN` and `JAP_INBOUND_SECRET` set, Settings gives `jap+<token>@<code domain>`; Cloudflare Email Routing hands that mail to a Worker kept in `infra/cloudflare/`, which posts it to `/api/inbound/email` as it arrived, and JAP parks the code on the application waiting for it. Gmail's confirmation for a new forwarding address shows on that account's Settings, with the code and a Confirm in Gmail link (only Google's own), until Done (`0029_forward_confirm`). Off until both settings are set |

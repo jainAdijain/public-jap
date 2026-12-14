@@ -30,6 +30,17 @@ v0.25.1 (PR 21) fixed JAP-2: a spent OpenRouter key stops the work instead of be
 
 Every session updates this before it stops: branch, done, half done, next step, blockers.
 
+**Phase 8, UI-5: a front door for signed-out visitors** (PR 70, merged as **v0.37.0**, asked for
+by Aditya on 14 Dec 2026, decision 50). The front door is a light page at `/welcome`, where a
+stranger at the bare address is sent before Sign in: what JAP does in five lines, a Jobs
+preview with made-up jobs, and Request an invite, a `mailto:` to jap-admin. Sign in is at
+`/sign-in`; emailed links, `#screen` addresses, the admin's `/?invite=` link and any browser
+that has signed in before go straight to Sign in. Proved by `test_landing.py`, which also ties
+each claim to the code or README; looked at in a headless browser with the API mocked, not on
+live. v0.37.0 also carries UI-4, JOBS-10, AUTH-14 and JAP-9, merged since v0.36.0 without a
+version. Next: tag v0.37.0 and release it, with `make migrate` (adds `0030` and `0031`) and a
+backup first, then open the address signed out on live.
+
 **JAP-9: refused requests are logged** (branch `claude/project-thread-teo56u`, asked for by
 Aditya on 12 Dec 2026). The request guard in `auth/guards.py` ran outside `RequestLog`, so a
 request it refused got no log line, no `X-Request-ID` and no `route_stat` count. `main.py` now
