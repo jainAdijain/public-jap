@@ -106,12 +106,12 @@ the admin's System page.
 
 ## Sign-in and accounts
 
-**The front door (UI-5).** Someone who opens the site's address signed out sees a short page
-first: what JAP does in five plain lines, a preview of the Jobs screen with made-up jobs, and
+**The front door (UI-5)** lives at `/welcome`, the same address for everyone. Someone new who
+opens the site's address signed out is sent there first: what JAP does in five plain lines, a preview of the Jobs screen with made-up jobs, and
 **Request an invite**, which opens an email to `jap-admin@tutorial.monster` (live is
 invite-only; add the address on the admin's Invites tab). **Sign in** at its top goes to
 `/sign-in`. Anyone, signed in or not, can open it at `/welcome`, where a signed-in visitor's
-top button says **Open JAP**. At `/` only strangers see it: a browser that has signed in before, the admin's invite
+top button says **Open JAP**. Only strangers are sent there from `/`: a browser that has signed in before, the admin's invite
 link (`/?invite=`), an emailed link, a `#screen` or a fresh install with no accounts goes
 straight to Sign in. The page is light whatever Appearance says ([the-site.md](docs/behaviour/the-site.md)).
 

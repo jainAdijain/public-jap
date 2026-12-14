@@ -25,16 +25,17 @@ def _block(css: str, selector: str) -> str:
     return css[css.index("{", start) + 1 : css.index("}", start)]
 
 
-def test_a_signed_out_visitor_at_the_bare_address_sees_the_front_door() -> None:
+def test_a_stranger_at_the_bare_address_is_sent_to_the_front_door_at_welcome() -> None:
     app = APP.read_text(encoding="utf-8")
-    door = re.search(r"if \(!state\.user && (.+)\) return <LandingPage", app)
+    door = re.search(r"const toDoor = (.+)\n", app)
     assert door is not None
-    # Only the bare address, only once someone can invite, and Sign in is one press away.
-    assert "state.has_accounts" in door[1] and "cameToDoor" in door[1] and "path === '/'" in door[1]
+    # Only the bare address, only once someone can invite, and only a browser new to JAP.
+    for part in ("!state.user", "state.has_accounts", "cameToDoor", "path === '/'"):
+        assert part in door[1]
     assert "!window.location.search && !window.location.hash && !signedInHereBefore()" in app
-    assert "onSignIn={() => goTo(SIGN_IN_PATH)}" in app
-    # The door comes before Sign in, which still answers every other signed-out address.
-    assert app.index("<LandingPage") < app.index("if (!state.user) return <SignInPage")
+    # One address for the door: the bare address becomes /welcome rather than showing it.
+    assert "window.history.replaceState(null, '', WELCOME_PATH)" in app
+    assert app.count("<LandingPage") == 1
 
 
 def test_a_browser_that_signed_in_before_and_an_invite_link_skip_the_door() -> None:

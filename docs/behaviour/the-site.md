@@ -35,9 +35,9 @@ phone the foot of the sidebar is hidden, as it was before, so the version is not
 
 ## The front door (UI-5)
 
-A signed-out visitor who opens the bare address (`/`, with no query and no `#screen`) sees the
-front door before Sign in (decision 50). Code: `frontend/src/pages/LandingPage.tsx`, the
-`<LandingPage>` branch in `frontend/src/App.tsx`, `.landing` in `frontend/src/styles.css`.
+The front door has one address, `/welcome`, for everyone (decision 50). A stranger who opens
+the bare address (`/`, with no query and no `#screen`) is sent there before Sign in. Code: `frontend/src/pages/LandingPage.tsx`, the
+`toDoor` redirect and the `WELCOME_PATH` branch in `frontend/src/App.tsx`, `.landing` in `frontend/src/styles.css`.
 
 - **What it says.** A navy band with one line on what JAP does, a **Request an invite** button
   and a small preview of the Jobs screen (made-up roles and companies, labelled "An example,
@@ -52,7 +52,8 @@ front door before Sign in (decision 50). Code: `frontend/src/pages/LandingPage.t
 - **Its own address.** `/welcome` shows the same page to anyone, signed in or not (Aditya,
   14 Dec 2026), so it can be linked from anywhere. Signed in, the top button says **Open JAP**
   and goes to `/`. The routes are: `/` the app (or the door for a stranger), `/welcome` the
-  door, `/sign-in` Sign in, `/admin` the admin console.
+  door, `/sign-in` Sign in, `/admin` the admin console. A stranger at `/` has the address
+  replaced by `/welcome` (no new history entry), so Back leaves the site as before.
 - **Sign in** in the band goes to `/sign-in`, the same sign-in screen as before; Back returns
   to the door. Signed in there, the address becomes `/` again.
 - **Who skips it.** The door is for strangers; JAP cannot know who someone is before they

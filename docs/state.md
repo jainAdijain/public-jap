@@ -31,8 +31,8 @@ v0.25.1 (PR 21) fixed JAP-2: a spent OpenRouter key stops the work instead of be
 Every session updates this before it stops: branch, done, half done, next step, blockers.
 
 **Phase 8, UI-5: a front door for signed-out visitors** (branch `claude/project-thread-l3hflj`,
-asked for by Aditya on 14 Dec 2026, decision 50). The bare address now shows a light page
-before Sign in: what JAP does in five lines, a Jobs preview with made-up jobs, and Request an
+asked for by Aditya on 14 Dec 2026, decision 50). The front door is a light page at `/welcome`,
+where a stranger at the bare address is sent before Sign in: what JAP does in five lines, a Jobs preview with made-up jobs, and Request an
 invite, a `mailto:` to jap-admin. Sign in moved to `/sign-in` from the door; emailed links and
 `#screen` addresses, the admin's `/?invite=` link and any browser that has signed in before go
 straight to Sign in. `/welcome` shows it to anyone, signed in or not. Proved by `test_landing.py`, which also ties

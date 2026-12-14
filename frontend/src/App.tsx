@@ -315,6 +315,15 @@ export default function App() {
     return () => window.removeEventListener(ADMIN_MODE_OFF_EVENT, onOff)
   }, [setUser])
   const user = state?.user ?? null
+  // A stranger at the bare address is sent to /welcome, so the front door has one address
+  // for everyone (UI-5). Before the first account exists the operator signs up instead.
+  const toDoor = !!state && !state.user && state.has_accounts && cameToDoor && path === '/'
+  useEffect(() => {
+    if (toDoor) {
+      window.history.replaceState(null, '', WELCOME_PATH)
+      setPath(WELCOME_PATH)
+    }
+  }, [toDoor])
   // Remember this browser, so its next signed-out visit skips the door (UI-5).
   useEffect(() => {
     if (user) rememberSignedInHere()
@@ -380,7 +389,7 @@ export default function App() {
   if (path === WELCOME_PATH)
     return <LandingPage signedIn={!!state.user} onSignIn={() => goTo(state.user ? '/' : SIGN_IN_PATH)} />
   // Before the first account exists there is no one to invite anyone: the operator signs up.
-  if (!state.user && state.has_accounts && cameToDoor && path === '/') return <LandingPage onSignIn={() => goTo(SIGN_IN_PATH)} />
+  if (toDoor) return null // a moment, while the address becomes /welcome
   if (!state.user) return <SignInPage state={state} onSignedIn={setUser} />
   if (!state.user.terms_accepted)
     return <TermsGate user={state.user} version={state.terms_version} onAccepted={setUser} onSignOut={() => void signOut()} />
