@@ -246,6 +246,8 @@ function TermsGate({ user, version, onAccepted, onSignOut }: { user: User; versi
 
 /** Where the front door's Sign in goes (UI-5); Caddy serves index.html for any path. */
 const SIGN_IN_PATH = '/sign-in'
+/** The front door on its own address, for anyone, signed in or not (UI-5). */
+export const WELCOME_PATH = '/welcome'
 /** Set once a session opens in this browser; nothing about the account, only that it happened. */
 export const SIGNED_IN_HERE_KEY = 'jap.signedInHere'
 const signedInHereBefore = (): boolean => {
@@ -375,6 +377,8 @@ export default function App() {
     )
   }
   if (!state) return null
+  if (path === WELCOME_PATH)
+    return <LandingPage signedIn={!!state.user} onSignIn={() => goTo(state.user ? '/' : SIGN_IN_PATH)} />
   // Before the first account exists there is no one to invite anyone: the operator signs up.
   if (!state.user && state.has_accounts && cameToDoor && path === '/') return <LandingPage onSignIn={() => goTo(SIGN_IN_PATH)} />
   if (!state.user) return <SignInPage state={state} onSignedIn={setUser} />

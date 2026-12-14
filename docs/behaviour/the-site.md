@@ -49,6 +49,10 @@ front door before Sign in (decision 50). Code: `frontend/src/pages/LandingPage.t
 - **The invite.** Both buttons are `mailto:jap-admin@tutorial.monster` with the subject
   "Invite request for JAP", and the address is shown as text for a visitor with no mail app.
   The admin adds the address on the Invites tab by hand; nothing is stored by the page.
+- **Its own address.** `/welcome` shows the same page to anyone, signed in or not (Aditya,
+  14 Dec 2026), so it can be linked from anywhere. Signed in, the top button says **Open JAP**
+  and goes to `/`. The routes are: `/` the app (or the door for a stranger), `/welcome` the
+  door, `/sign-in` Sign in, `/admin` the admin console.
 - **Sign in** in the band goes to `/sign-in`, the same sign-in screen as before; Back returns
   to the door. Signed in there, the address becomes `/` again.
 - **Who skips it.** The door is for strangers; JAP cannot know who someone is before they

@@ -3,6 +3,7 @@
 // invite-only (decision 35). Every claim here is something JAP does today; the tests in
 // test_landing.py tie the wording to the README sections that say so. Light only for now, by
 // Aditya's choice (decision 50): `.landing` sets the light tokens whatever the device says.
+// It is also at /welcome for anyone, signed in or not, where the top button opens JAP instead.
 
 export const INVITE_ADDRESS = 'jap-admin@tutorial.monster'
 const INVITE_HREF = `mailto:${INVITE_ADDRESS}?subject=${encodeURIComponent('Invite request for JAP')}`
@@ -44,7 +45,7 @@ const EXAMPLE_JOBS: { role: string; where: string; skills: string; status: strin
   { role: 'Data Engineer', where: 'Acme · via Workable', skills: '2 of 3 required', status: 'New', tone: 'new' },
 ]
 
-export default function LandingPage({ onSignIn }: { onSignIn: () => void }) {
+export default function LandingPage({ onSignIn, signedIn = false }: { onSignIn: () => void; signedIn?: boolean }) {
   return (
     <div className="landing">
       <div className="landing-band">
@@ -54,7 +55,7 @@ export default function LandingPage({ onSignIn }: { onSignIn: () => void }) {
             JAP
           </span>
           <button type="button" className="landing-signin" onClick={onSignIn}>
-            Sign in
+            {signedIn ? 'Open JAP' : 'Sign in'}
           </button>
         </header>
         <section className="landing-hero">

@@ -48,6 +48,21 @@ def test_a_browser_that_signed_in_before_and_an_invite_link_skip_the_door() -> N
     assert "/?invite=${encodeURIComponent(address)}" in admin
 
 
+def test_anyone_signed_in_or_not_can_open_the_front_door_at_welcome() -> None:
+    app = APP.read_text(encoding="utf-8")
+    page = LANDING.read_text(encoding="utf-8")
+    assert "export const WELCOME_PATH = '/welcome'" in app
+    welcome = app.index("if (path === WELCOME_PATH)")
+    # Before the signed-out branch, so a session does not hide it.
+    assert (
+        app.index("if (!state) return null")
+        < welcome
+        < app.index("if (!state.user) return <SignInPage")
+    )
+    assert "signedIn={!!state.user}" in app and "goTo(state.user ? '/' : SIGN_IN_PATH)" in app
+    assert "{signedIn ? 'Open JAP' : 'Sign in'}" in page
+
+
 def test_the_invite_button_writes_to_the_jap_admin_address() -> None:
     page = LANDING.read_text(encoding="utf-8")
     assert "export const INVITE_ADDRESS = 'jap-admin@tutorial.monster'" in page
