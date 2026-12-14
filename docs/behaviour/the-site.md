@@ -51,10 +51,16 @@ front door before Sign in (decision 50). Code: `frontend/src/pages/LandingPage.t
   The admin adds the address on the Invites tab by hand; nothing is stored by the page.
 - **Sign in** in the band goes to `/sign-in`, the same sign-in screen as before; Back returns
   to the door. Signed in there, the address becomes `/` again.
-- **Who skips it.** Any address that carries something (an emailed `?verify=` or `?reset=`,
-  `?google=`, a `#screen` after a session ran out) goes straight to Sign in, decided once when
-  the page loads because Sign in takes those tokens out of the address bar. Before the first
-  account exists there is nobody to invite anyone, so the operator sees Sign in as before.
+- **Who skips it.** The door is for strangers; JAP cannot know who someone is before they
+  sign in, so it goes by the browser and the link. A browser that has had a session before
+  skips it for good (`jap.signedInHere` in `localStorage`, a bare flag that says nothing about
+  the account; Aditya, 14 Dec 2026). An invited person arrives by the admin's
+  `/?invite=<address>` link, and any address that carries something (that link, an emailed
+  `?verify=` or `?reset=`, `?google=`, a `#screen` after a session ran out) goes straight to
+  Sign in, decided once when the page loads because Sign in takes those tokens out of the
+  address bar. Before the first account exists there is nobody to invite anyone, so the
+  operator sees Sign in as before. A browser with storage off sees the door each time, with
+  Sign in at its top.
 - **Light only, for now.** `.landing` sets the light tokens whatever the device or the saved
   Appearance says. Sign in and the app still follow Appearance (UI-4).
 - **Every claim is true today.** `test_landing.py` ties each feature line to the code or the

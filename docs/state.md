@@ -34,7 +34,8 @@ Every session updates this before it stops: branch, done, half done, next step, 
 asked for by Aditya on 14 Dec 2026, decision 50). The bare address now shows a light page
 before Sign in: what JAP does in five lines, a Jobs preview with made-up jobs, and Request an
 invite, a `mailto:` to jap-admin. Sign in moved to `/sign-in` from the door; emailed links and
-`#screen` addresses still go straight to Sign in. Proved by `test_landing.py`, which also ties
+`#screen` addresses, the admin's `/?invite=` link and any browser that has signed in before go
+straight to Sign in. Proved by `test_landing.py`, which also ties
 each claim to the code or README; looked at in a headless browser with the API mocked at
 desktop and phone width, light under a dark device, not on live. Three other layouts were
 shown and kept in the project files for a later switch. No version bump on the branch: Aditya

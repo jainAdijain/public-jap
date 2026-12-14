@@ -246,16 +246,33 @@ function TermsGate({ user, version, onAccepted, onSignOut }: { user: User; versi
 
 /** Where the front door's Sign in goes (UI-5); Caddy serves index.html for any path. */
 const SIGN_IN_PATH = '/sign-in'
+/** Set once a session opens in this browser; nothing about the account, only that it happened. */
+export const SIGNED_IN_HERE_KEY = 'jap.signedInHere'
+const signedInHereBefore = (): boolean => {
+  try {
+    return window.localStorage.getItem(SIGNED_IN_HERE_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+const rememberSignedInHere = (): void => {
+  try {
+    window.localStorage.setItem(SIGNED_IN_HERE_KEY, '1')
+  } catch {
+    // Private mode or storage off: this browser just sees the door again.
+  }
+}
 
 /** Sign-in comes first (PRD S6): nothing else loads until there is a signed-in session. */
 export default function App() {
   const [state, setState] = useState<AuthState | null>(null)
   const [failed, setFailed] = useState<string | null>(null)
   const [path, setPath] = useState(window.location.pathname)
-  // The front door (UI-5) is for a visitor who typed the bare address. A link that carries
-  // anything (an emailed ?verify= or ?reset=, ?google=, a #screen) goes straight to Sign in,
-  // decided once here because Sign in takes those tokens back out of the address bar.
-  const [cameToDoor] = useState(() => !window.location.search && !window.location.hash)
+  // The front door (UI-5) is for a stranger who typed the bare address. A link that carries
+  // anything (the admin's ?invite= link, an emailed ?verify= or ?reset=, ?google=, a #screen)
+  // goes straight to Sign in, and so does a browser that has signed in before. Decided once
+  // here because Sign in takes those tokens back out of the address bar.
+  const [cameToDoor] = useState(() => !window.location.search && !window.location.hash && !signedInHereBefore())
   useEffect(() => {
     const onPop = () => setPath(window.location.pathname)
     window.addEventListener('popstate', onPop)
@@ -296,6 +313,10 @@ export default function App() {
     return () => window.removeEventListener(ADMIN_MODE_OFF_EVENT, onOff)
   }, [setUser])
   const user = state?.user ?? null
+  // Remember this browser, so its next signed-out visit skips the door (UI-5).
+  useEffect(() => {
+    if (user) rememberSignedInHere()
+  }, [user])
   // Signed in from /sign-in: the app itself lives at /.
   useEffect(() => {
     if (user && path === SIGN_IN_PATH) {

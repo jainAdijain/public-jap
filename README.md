@@ -110,8 +110,9 @@ the admin's System page.
 first: what JAP does in five plain lines, a preview of the Jobs screen with made-up jobs, and
 **Request an invite**, which opens an email to `jap-admin@tutorial.monster` (live is
 invite-only; add the address on the admin's Invites tab). **Sign in** at its top goes to
-`/sign-in`. An emailed link, a `#screen` or a fresh install with no accounts goes straight to
-Sign in. The page is light whatever Appearance says ([the-site.md](docs/behaviour/the-site.md)).
+`/sign-in`. Only strangers see it: a browser that has signed in before, the admin's invite
+link (`/?invite=`), an emailed link, a `#screen` or a fresh install with no accounts goes
+straight to Sign in. The page is light whatever Appearance says ([the-site.md](docs/behaviour/the-site.md)).
 
 Every page and every `/api` route is behind sign-in (PRD 1.18, S1 to S9); only `/api/health`
 and `/api/auth/*` answer without a session.

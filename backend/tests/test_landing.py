@@ -31,10 +31,21 @@ def test_a_signed_out_visitor_at_the_bare_address_sees_the_front_door() -> None:
     assert door is not None
     # Only the bare address, only once someone can invite, and Sign in is one press away.
     assert "state.has_accounts" in door[1] and "cameToDoor" in door[1] and "path === '/'" in door[1]
-    assert "!window.location.search && !window.location.hash" in app
+    assert "!window.location.search && !window.location.hash && !signedInHereBefore()" in app
     assert "onSignIn={() => goTo(SIGN_IN_PATH)}" in app
     # The door comes before Sign in, which still answers every other signed-out address.
     assert app.index("<LandingPage") < app.index("if (!state.user) return <SignInPage")
+
+
+def test_a_browser_that_signed_in_before_and_an_invite_link_skip_the_door() -> None:
+    app = APP.read_text(encoding="utf-8")
+    admin = (ROOT / "frontend" / "src" / "pages" / "AdminPage.tsx").read_text(encoding="utf-8")
+    assert "export const SIGNED_IN_HERE_KEY = 'jap.signedInHere'" in app
+    assert "if (user) rememberSignedInHere()" in app
+    # Only that a session opened here is kept, never who: the value is a bare flag.
+    assert "setItem(SIGNED_IN_HERE_KEY, '1')" in app
+    # The admin's invite link carries ?invite=, so an invited person lands on Sign in.
+    assert "/?invite=${encodeURIComponent(address)}" in admin
 
 
 def test_the_invite_button_writes_to_the_jap_admin_address() -> None:
