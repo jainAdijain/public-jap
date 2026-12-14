@@ -1,6 +1,6 @@
 # The site in a browser
 
-**Requirements:** UI-1, UI-2, UI-3, UI-4 ([requirements.md](../intent/requirements.md)). The tests that
+**Requirements:** UI-1, UI-2, UI-3, UI-4, UI-5 ([requirements.md](../intent/requirements.md)). The tests that
 prove them are in [traceability.md](traceability.md).
 
 The long-form version is `README.md` (The screens). Code: `frontend/index.html`,
@@ -32,6 +32,33 @@ line with the icon is not done yet.
 The version number is not under "Job Application Pipeline": it sits at the very foot of the
 sidebar, below the email address and Sign out, in small muted text, for every account. On a
 phone the foot of the sidebar is hidden, as it was before, so the version is not shown there.
+
+## The front door (UI-5)
+
+A signed-out visitor who opens the bare address (`/`, with no query and no `#screen`) sees the
+front door before Sign in (decision 50). Code: `frontend/src/pages/LandingPage.tsx`, the
+`<LandingPage>` branch in `frontend/src/App.tsx`, `.landing` in `frontend/src/styles.css`.
+
+- **What it says.** A navy band with one line on what JAP does, a **Request an invite** button
+  and a small preview of the Jobs screen (made-up roles and companies, labelled "An example,
+  not real jobs", in the Jobs screen's own status colours). Under it five features: follow
+  companies on the six job sites, see only the jobs that fit, forms filled in for you, answers
+  saved and reused, and you stay in charge (nothing sent without approval; JAP never solves a
+  CAPTCHA, the person finishes that application). A footer says the workspace is private, no
+  name, email or phone reaches a model, and the data can be downloaded or deleted.
+- **The invite.** Both buttons are `mailto:jap-admin@tutorial.monster` with the subject
+  "Invite request for JAP", and the address is shown as text for a visitor with no mail app.
+  The admin adds the address on the Invites tab by hand; nothing is stored by the page.
+- **Sign in** in the band goes to `/sign-in`, the same sign-in screen as before; Back returns
+  to the door. Signed in there, the address becomes `/` again.
+- **Who skips it.** Any address that carries something (an emailed `?verify=` or `?reset=`,
+  `?google=`, a `#screen` after a session ran out) goes straight to Sign in, decided once when
+  the page loads because Sign in takes those tokens out of the address bar. Before the first
+  account exists there is nobody to invite anyone, so the operator sees Sign in as before.
+- **Light only, for now.** `.landing` sets the light tokens whatever the device or the saved
+  Appearance says. Sign in and the app still follow Appearance (UI-4).
+- **Every claim is true today.** `test_landing.py` ties each feature line to the code or the
+  README section that says JAP does it, so a claim that stops being true fails the build.
 
 ## First-time setup (UI-2)
 

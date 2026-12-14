@@ -9,6 +9,7 @@ import { ago, errorText, plural } from './format'
 import InsightsPage from './pages/InsightsPage'
 import JobsPage from './pages/JobsPage'
 import PreferencesPage from './pages/PreferencesPage'
+import LandingPage from './pages/LandingPage'
 import Legal from './pages/LegalPage'
 import ProfilePage from './pages/ProfilePage'
 import SettingsPage from './pages/SettingsPage'
@@ -243,11 +244,18 @@ function TermsGate({ user, version, onAccepted, onSignOut }: { user: User; versi
   )
 }
 
+/** Where the front door's Sign in goes (UI-5); Caddy serves index.html for any path. */
+const SIGN_IN_PATH = '/sign-in'
+
 /** Sign-in comes first (PRD S6): nothing else loads until there is a signed-in session. */
 export default function App() {
   const [state, setState] = useState<AuthState | null>(null)
   const [failed, setFailed] = useState<string | null>(null)
   const [path, setPath] = useState(window.location.pathname)
+  // The front door (UI-5) is for a visitor who typed the bare address. A link that carries
+  // anything (an emailed ?verify= or ?reset=, ?google=, a #screen) goes straight to Sign in,
+  // decided once here because Sign in takes those tokens back out of the address bar.
+  const [cameToDoor] = useState(() => !window.location.search && !window.location.hash)
   useEffect(() => {
     const onPop = () => setPath(window.location.pathname)
     window.addEventListener('popstate', onPop)
@@ -288,6 +296,13 @@ export default function App() {
     return () => window.removeEventListener(ADMIN_MODE_OFF_EVENT, onOff)
   }, [setUser])
   const user = state?.user ?? null
+  // Signed in from /sign-in: the app itself lives at /.
+  useEffect(() => {
+    if (user && path === SIGN_IN_PATH) {
+      window.history.replaceState(null, '', `/${window.location.hash}`)
+      setPath('/')
+    }
+  }, [user, path])
   const console_ = !!user && user.is_admin && inConsole(path)
   // Anyone but the admin who opens /admin is sent to Jobs; the page does not exist for them.
   useEffect(() => {
@@ -339,6 +354,8 @@ export default function App() {
     )
   }
   if (!state) return null
+  // Before the first account exists there is no one to invite anyone: the operator signs up.
+  if (!state.user && state.has_accounts && cameToDoor && path === '/') return <LandingPage onSignIn={() => goTo(SIGN_IN_PATH)} />
   if (!state.user) return <SignInPage state={state} onSignedIn={setUser} />
   if (!state.user.terms_accepted)
     return <TermsGate user={state.user} version={state.terms_version} onAccepted={setUser} onSignOut={() => void signOut()} />
