@@ -1,11 +1,11 @@
 # State
 
-**As of 9 Dec 2026.** Open phase: **8, tester feedback** ([plan.md](intent/plan.md)), opened by
+**As of 15 Dec 2026.** Open phase: **8, tester feedback** ([plan.md](intent/plan.md)), opened by
 Aditya on 30 Nov 2026 with 6b and 5b on hold (decision 40). Phase 7 (any AI provider) closed on
 30 Nov 2026 (decision 39). Phase 6
 was split on 29 Nov 2026: 6a (live, invite-only) is done, 6b (1.0.0) waits (decision 35).
-Dev (local) runs `main`. Prod (live) runs **v0.36.0** at https://jappilot.tutorial.monster
-(released 27 Nov 2026, on Aditya's ARM VM beside the private JAP, decisions 31 and 32). Update this page whenever something merges, is released, or is found broken.
+Dev (local) runs `main`. Prod (live) runs **v0.37.0** at https://jappilot.tutorial.monster
+(released 15 Dec 2026, on Aditya's ARM VM beside the private JAP, decisions 31 and 32). Update this page whenever something merges, is released, or is found broken.
 
 v0.24.0 (PR 6, `launch`) brought encrypted backups (IDEA-11: `JAP_BACKUP_AGE_RECIPIENT` pipes
 `pg_dump` through `age`, `make restore KEY=...` takes the private key); a real terms of service
@@ -38,8 +38,14 @@ preview with made-up jobs, and Request an invite, a `mailto:` to jap-admin. Sign
 that has signed in before go straight to Sign in. Proved by `test_landing.py`, which also ties
 each claim to the code or README; looked at in a headless browser with the API mocked, not on
 live. v0.37.0 also carries UI-4, JOBS-10, AUTH-14 and JAP-9, merged since v0.36.0 without a
-version. Next: tag v0.37.0 and release it, with `make migrate` (adds `0030` and `0031`) and a
-backup first, then open the address signed out on live.
+version. **Released on 15 Dec 2026:** tagged `v0.37.0` on main, the release workflow built all
+four images, live was backed up (encrypted dump in `data-live/backups/`) and `make deploy ENV=live
+TAG=v0.37.0` ran; migrations are at `0031_admin_mode`, the API reports 0.37.0, `/welcome` answers
+200 and `make errors ENV=live` shows nothing new. Found on that deploy: the db container was
+recreated from a newer `pgvector:pg16` image, and Postgres warns the `jap` database was made with
+collation version 2.36 where the image now provides 2.41. Nothing is broken; the fix (reindex,
+then `ALTER DATABASE jap REFRESH COLLATION VERSION`) changes live and waits for Aditya. Next:
+open the address signed out on live by hand.
 
 **JAP-9: refused requests are logged** (branch `claude/project-thread-teo56u`, asked for by
 Aditya on 12 Dec 2026). The request guard in `auth/guards.py` ran outside `RequestLog`, so a
