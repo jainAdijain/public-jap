@@ -5,6 +5,7 @@ import { AuthCtx, useAuth } from './authContext'
 import { FeedbackButton, FeedbackNudge } from './components/Feedback'
 import { SetupBar } from './components/Setup'
 import { DeleteMyAccount, ExportMyData } from './components/YourData'
+import { accountHere, doorAsk, rememberSignedInHere } from './door'
 import { ago, errorText, plural } from './format'
 import InsightsPage from './pages/InsightsPage'
 import JobsPage from './pages/JobsPage'
@@ -246,25 +247,10 @@ function TermsGate({ user, version, onAccepted, onSignOut }: { user: User; versi
 
 /** Where the front door's Sign in goes (UI-5); Caddy serves index.html for any path. */
 const SIGN_IN_PATH = '/sign-in'
+/** Sign in opened on its create-account form, for the door's Create your account (UI-5). */
+const SIGN_UP_PATH = '/sign-up'
 /** The front door on its own address, for anyone, signed in or not (UI-5). */
 export const WELCOME_PATH = '/welcome'
-/** Set once a session opens in this browser; nothing about the account, only that it happened. */
-export const SIGNED_IN_HERE_KEY = 'jap.signedInHere'
-const signedInHereBefore = (): boolean => {
-  try {
-    return window.localStorage.getItem(SIGNED_IN_HERE_KEY) === '1'
-  } catch {
-    return false
-  }
-}
-const rememberSignedInHere = (): void => {
-  try {
-    window.localStorage.setItem(SIGNED_IN_HERE_KEY, '1')
-  } catch {
-    // Private mode or storage off: this browser just sees the door again.
-  }
-}
-
 /** Sign-in comes first (PRD S6): nothing else loads until there is a signed-in session. */
 export default function App() {
   const [state, setState] = useState<AuthState | null>(null)
@@ -272,9 +258,9 @@ export default function App() {
   const [path, setPath] = useState(window.location.pathname)
   // The front door (UI-5) is for a stranger who typed the bare address. A link that carries
   // anything (the admin's ?invite= link, an emailed ?verify= or ?reset=, ?google=, a #screen)
-  // goes straight to Sign in, and so does a browser that has signed in before. Decided once
-  // here because Sign in takes those tokens back out of the address bar.
-  const [cameToDoor] = useState(() => !window.location.search && !window.location.hash && !signedInHereBefore())
+  // goes straight to Sign in, and so does a browser that has signed in or created an account
+  // before (UI-5). Decided once here because Sign in takes those tokens back out of the address bar.
+  const [cameToDoor] = useState(() => !window.location.search && !window.location.hash && !accountHere())
   useEffect(() => {
     const onPop = () => setPath(window.location.pathname)
     window.addEventListener('popstate', onPop)
@@ -328,9 +314,9 @@ export default function App() {
   useEffect(() => {
     if (user) rememberSignedInHere()
   }, [user])
-  // Signed in from /sign-in: the app itself lives at /.
+  // Signed in from /sign-in or /sign-up: the app itself lives at /.
   useEffect(() => {
-    if (user && path === SIGN_IN_PATH) {
+    if (user && (path === SIGN_IN_PATH || path === SIGN_UP_PATH)) {
       window.history.replaceState(null, '', `/${window.location.hash}`)
       setPath('/')
     }
@@ -386,11 +372,14 @@ export default function App() {
     )
   }
   if (!state) return null
-  if (path === WELCOME_PATH)
-    return <LandingPage signedIn={!!state.user} onSignIn={() => goTo(state.user ? '/' : SIGN_IN_PATH)} />
+  if (path === WELCOME_PATH) {
+    // One action for the whole page (UI-5): what this browser and the sign-up setting allow.
+    const ask = doorAsk(!!state.user, state.sign_up_open, state.sign_up_by_invite)
+    return <LandingPage ask={ask} onGo={(to) => goTo(to === 'open' ? '/' : to === 'create' ? SIGN_UP_PATH : SIGN_IN_PATH)} />
+  }
   // Before the first account exists there is no one to invite anyone: the operator signs up.
   if (toDoor) return null // a moment, while the address becomes /welcome
-  if (!state.user) return <SignInPage state={state} onSignedIn={setUser} />
+  if (!state.user) return <SignInPage state={state} onSignedIn={setUser} creating={path === SIGN_UP_PATH} />
   if (!state.user.terms_accepted)
     return <TermsGate user={state.user} version={state.terms_version} onAccepted={setUser} onSignOut={() => void signOut()} />
   const ctx = { user: state.user, setUser, signOut, google: state.google }
