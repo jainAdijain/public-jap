@@ -43,8 +43,9 @@ four images, live was backed up (encrypted dump in `data-live/backups/`) and `ma
 TAG=v0.37.0` ran; migrations are at `0031_admin_mode`, the API reports 0.37.0, `/welcome` answers
 200 and `make errors ENV=live` shows nothing new. Found on that deploy: the db container was
 recreated from a newer `pgvector:pg16` image, and Postgres warns the `jap` database was made with
-collation version 2.36 where the image now provides 2.41. Nothing is broken; the fix (reindex,
-then `ALTER DATABASE jap REFRESH COLLATION VERSION`) changes live and waits for Aditya. Next:
+collation version 2.36 where the image now provides 2.41. Fixed the same day at Aditya's say-so:
+`REINDEX DATABASE` then `ALTER DATABASE ... REFRESH COLLATION VERSION` on `jap`, `postgres`,
+`template1` and `jap_restore`, all now 2.41, health ok, no new errors. Next:
 open the address signed out on live by hand.
 
 **JAP-9: refused requests are logged** (branch `claude/project-thread-teo56u`, asked for by
