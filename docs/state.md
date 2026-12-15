@@ -30,6 +30,21 @@ v0.25.1 (PR 21) fixed JAP-2: a spent OpenRouter key stops the work instead of be
 
 Every session updates this before it stops: branch, done, half done, next step, blockers.
 
+**Phase 8, UI-5: one action on the front door** (branch `claude/project-thread-5j5kt2`, found by
+Aditya on 15 Dec 2026, decision 51). The door showed **Sign in** at its top and **Request an
+invite** in the band at once. Now every button asks for one thing, chosen by `doorAsk` in
+`frontend/src/door.ts` from what the browser remembers and the sign-up setting: Open JAP
+(signed in), Sign in (signed in or created an account here; the new `jap.registeredHere` flag
+is set when sign-up answers, so an unconfirmed account counts), Create your account (sign-up
+open, or `jap.invitedHere`, set when the admin's invite link is opened, while invites are
+taken; it goes to the new `/sign-up`), otherwise Request an invite with a small "Already have
+an account or an invite? Sign in" link. Sign in offers "New here? Request an invite" while
+sign-up is paused, for a shared computer. The server is never asked who an address belongs to.
+Proved by five new tests in `test_landing.py`; looked at in a headless browser on the dev
+server with the API mocked (invite, sign-in and create doors, desktop width), not at phone
+width and not on live. No version bump and no `JAP-N` on the branch: Aditya assigns them at
+merge (a patch). Next: Aditya reviews, merge, release with v0.37.0 or after it.
+
 **Phase 8, UI-5: a front door for signed-out visitors** (PR 70, merged as **v0.37.0**, asked for
 by Aditya on 14 Dec 2026, decision 50). The front door is a light page at `/welcome`, where a
 stranger at the bare address is sent before Sign in: what JAP does in five lines, a Jobs

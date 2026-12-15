@@ -517,6 +517,8 @@ table.users tbody tr:last-child td { border-bottom: none; }
 .landing .landing-cta { min-height: 44px; padding: 10px 20px; font-size: 16px; background: #3fbfae; border-color: #3fbfae; color: #06201d; }
 .landing .landing-cta:hover { background: #66d3c4; border-color: #66d3c4; }
 .landing-small { margin-top: 12px; font-size: 14px; }
+.landing .landing-link { font-size: inherit; color: #3fbfae; text-decoration: underline; }
+.landing .landing-link:hover { color: #66d3c4; }
 .landing-peek { background: var(--surface); color: var(--text); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 20px 50px rgb(0 0 0 / 0.35); overflow: hidden; }
 .landing-peek-head { display: flex; justify-content: space-between; gap: 12px; padding: 14px 18px; border-bottom: 1px solid var(--line); font-size: 15px; }
 .landing-peek-head .muted { font-size: 14px; }

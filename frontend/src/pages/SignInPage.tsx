@@ -2,7 +2,9 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'rea
 
 import { ApiError, auth, type AuthState, type User } from '../api/client'
 import { errorText } from '../format'
+import { rememberInvitedHere, rememberRegisteredHere } from '../door'
 import { googleOutcome, takeToken } from '../query'
+import { INVITE_HREF } from './LandingPage'
 import Legal from './LegalPage'
 
 // The screen shown before JAP opens (PRD S1 to S6, S10): create an account, sign in, the
@@ -145,16 +147,30 @@ function Turnstile({ siteKey, onToken }: { siteKey: string; onToken: (token: str
   return <div ref={box} className="auth-human" />
 }
 
-export default function SignInPage({ state, onSignedIn }: { state: AuthState; onSignedIn: (u: User) => void }) {
+export default function SignInPage({
+  state,
+  onSignedIn,
+  creating = false,
+}: {
+  state: AuthState
+  onSignedIn: (u: User) => void
+  /** Opened at /sign-up, from the front door's Create your account (UI-5). */
+  creating?: boolean
+}) {
   const [resetToken] = useState(() => takeToken('reset'))
   const [verifyToken] = useState(() => takeToken('verify'))
   // The sign-up link the admin copies from Users > Invites (AUTH-12): the create form, with
   // the invited address filled in. It admits nobody by itself; the invite list does that.
   const [invited] = useState(() => takeToken('invite'))
   const canCreate = state.sign_up_open || state.sign_up_by_invite
+  // Remembered so this browser's front door says Create your account, not Request an invite,
+  // until the account exists (UI-5). Only that a link was opened, never the address.
+  useEffect(() => {
+    if (invited) rememberInvitedHere()
+  }, [invited])
   const first = !state.has_accounts // the first account is the admin and needs no email check
   const [mode, setMode] = useState<Mode>(() =>
-    resetToken ? 'reset' : verifyToken ? 'verifying' : state.two_step_pending ? 'code' : first || (invited && canCreate) ? 'create' : 'sign-in',
+    resetToken ? 'reset' : verifyToken ? 'verifying' : state.two_step_pending ? 'code' : first || ((invited || creating) && canCreate) ? 'create' : 'sign-in',
   )
   const [human, setHuman] = useState<string | null>(null)
   const [agreed, setAgreed] = useState(false)
@@ -249,6 +265,9 @@ export default function SignInPage({ state, onSignedIn }: { state: AuthState; on
             const problem = newPasswordProblem() ?? humanProblem() ?? (agreed ? null : 'Agree to the terms and the privacy notice first')
             if (problem) throw new Error(problem)
             const res = await auth.signUp(email, password, state.terms_version, human)
+            // The front door of this browser now says Sign in (UI-5), even before the email
+            // link is opened.
+            rememberRegisteredHere()
             if (res.user) onSignedIn(res.user)
             else if (res.verify_email) go('verify-sent')
           })}
@@ -433,9 +452,18 @@ export default function SignInPage({ state, onSignedIn }: { state: AuthState; on
             <button type="button" className="btn-link" onClick={() => go('create')}>
               I was invited: create an account
             </button>
+            {/* A shared computer's door says Sign in to everyone after the first (UI-5). */}
+            <a className="btn-link" href={INVITE_HREF}>
+              New here? Request an invite
+            </a>
           </>
         ) : (
-          <p className="muted small">New accounts are paused for now.</p>
+          <>
+            <p className="muted small">New accounts are paused for now.</p>
+            <a className="btn-link" href={INVITE_HREF}>
+              New here? Request an invite
+            </a>
+          </>
         )}
         <GoogleButton show={state.google} label="Continue with Google" />
       </form>

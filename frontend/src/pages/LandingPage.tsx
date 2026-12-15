@@ -3,10 +3,14 @@
 // invite-only (decision 35). Every claim here is something JAP does today; the tests in
 // test_landing.py tie the wording to the README sections that say so. Light only for now, by
 // Aditya's choice (decision 50): `.landing` sets the light tokens whatever the device says.
-// It is also at /welcome for anyone, signed in or not, where the top button opens JAP instead.
+// It is at /welcome for anyone, signed in or not. Every button on it asks for the same one
+// thing (UI-5), chosen in door.ts from what this browser knows: Open JAP, Sign in, Create your
+// account or Request an invite.
+
+import type { DoorAsk } from '../door'
 
 export const INVITE_ADDRESS = 'jap-admin@tutorial.monster'
-const INVITE_HREF = `mailto:${INVITE_ADDRESS}?subject=${encodeURIComponent('Invite request for JAP')}`
+export const INVITE_HREF = `mailto:${INVITE_ADDRESS}?subject=${encodeURIComponent('Invite request for JAP')}`
 
 const FEATURES: { title: string; text: string; icon: string }[] = [
   {
@@ -45,7 +49,30 @@ const EXAMPLE_JOBS: { role: string; where: string; skills: string; status: strin
   { role: 'Data Engineer', where: 'Acme · via Workable', skills: '2 of 3 required', status: 'New', tone: 'new' },
 ]
 
-export default function LandingPage({ onSignIn, signedIn = false }: { onSignIn: () => void; signedIn?: boolean }) {
+// The words on every button of the door, for each thing it can ask.
+const DOOR_LABEL: Record<DoorAsk, string> = {
+  open: 'Open JAP',
+  'sign-in': 'Sign in',
+  create: 'Create your account',
+  invite: 'Request an invite',
+}
+
+function DoorButton({ ask, onGo, className }: { ask: DoorAsk; onGo: (to: DoorAsk) => void; className: string }) {
+  if (ask === 'invite') {
+    return (
+      <a className={className} href={INVITE_HREF}>
+        {DOOR_LABEL.invite}
+      </a>
+    )
+  }
+  return (
+    <button type="button" className={className} onClick={() => onGo(ask)}>
+      {DOOR_LABEL[ask]}
+    </button>
+  )
+}
+
+export default function LandingPage({ ask, onGo }: { ask: DoorAsk; onGo: (to: DoorAsk) => void }) {
   return (
     <div className="landing">
       <div className="landing-band">
@@ -54,9 +81,7 @@ export default function LandingPage({ onSignIn, signedIn = false }: { onSignIn: 
             <img src="/favicon.svg" alt="" width="32" height="32" />
             JAP
           </span>
-          <button type="button" className="landing-signin" onClick={onSignIn}>
-            {signedIn ? 'Open JAP' : 'Sign in'}
-          </button>
+          <DoorButton ask={ask} onGo={onGo} className="btn landing-signin" />
         </header>
         <section className="landing-hero">
           <div>
@@ -65,10 +90,19 @@ export default function LandingPage({ onSignIn, signedIn = false }: { onSignIn: 
               JAP watches the job boards of the companies you follow, lists the jobs that fit you, and fills in the
               application forms. Nothing is sent until you say so.
             </p>
-            <a className="btn btn-primary landing-cta" href={INVITE_HREF}>
-              Request an invite
-            </a>
-            <p className="landing-small">Invite-only for now: {INVITE_ADDRESS}</p>
+            <DoorButton ask={ask} onGo={onGo} className="btn btn-primary landing-cta" />
+            {ask === 'invite' && (
+              <>
+                <p className="landing-small">Invite-only for now: {INVITE_ADDRESS}</p>
+                {/* An account or an invite on another device looks like a stranger here. */}
+                <p className="landing-small">
+                  Already have an account or an invite?{' '}
+                  <button type="button" className="btn-link landing-link" onClick={() => onGo('sign-in')}>
+                    Sign in
+                  </button>
+                </p>
+              </>
+            )}
           </div>
           <div className="landing-peek" aria-label="An example of the Jobs screen">
             <div className="landing-peek-head">
@@ -104,9 +138,7 @@ export default function LandingPage({ onSignIn, signedIn = false }: { onSignIn: 
           Your workspace is private to you. Your name, email and phone are never sent to an AI model, and you can
           download or delete your data at any time.
         </p>
-        <a className="btn" href={INVITE_HREF}>
-          Email for an invite
-        </a>
+        <DoorButton ask={ask} onGo={onGo} className="btn" />
       </footer>
     </div>
   )

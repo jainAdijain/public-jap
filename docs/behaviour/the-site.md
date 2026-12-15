@@ -36,36 +36,62 @@ phone the foot of the sidebar is hidden, as it was before, so the version is not
 ## The front door (UI-5)
 
 The front door has one address, `/welcome`, for everyone (decision 50). A stranger who opens
-the bare address (`/`, with no query and no `#screen`) is sent there before Sign in. Code: `frontend/src/pages/LandingPage.tsx`, the
-`toDoor` redirect and the `WELCOME_PATH` branch in `frontend/src/App.tsx`, `.landing` in `frontend/src/styles.css`.
+the bare address (`/`, with no query and no `#screen`) is sent there before Sign in. Code: `frontend/src/pages/LandingPage.tsx`,
+`frontend/src/door.ts`, the `toDoor` redirect and the `WELCOME_PATH` branch in
+`frontend/src/App.tsx`, `.landing` in `frontend/src/styles.css`.
 
-- **What it says.** A navy band with one line on what JAP does, a **Request an invite** button
+- **One action per visitor** (decision 51, Aditya, 15 Dec 2026). The button at the top, the
+  main button in the band and the button in the footer all ask for the same one thing,
+  chosen by `doorAsk` in `door.ts` in this order:
+
+  | The visitor | Every button says | It goes to |
+  | --- | --- | --- |
+  | Signed in now | **Open JAP** | `/` |
+  | This browser has signed in before, or created an account (even one whose email is not confirmed yet) | **Sign in** | `/sign-in` |
+  | Anyone may sign up (sign-up not paused) | **Create your account** | `/sign-up`, Sign in on its create form |
+  | This browser opened the admin's invite link, and invites are being taken | **Create your account** | `/sign-up` |
+  | Anyone else | **Request an invite** | the `mailto:` below |
+
+  The page is shown before sign-in, so JAP does not know who the visitor is. It goes only by
+  three bare flags in `localStorage` (`jap.signedInHere`, `jap.registeredHere`,
+  `jap.invitedHere`; none holds an address or an id) and the sign-up setting. It never asks
+  the server whether an address is invited or has an account, because that would let anyone
+  test an address. So someone with an account or an invite on a new device, or after clearing
+  the browser, sees **Request an invite**, with a small line under it: "Already have an
+  account or an invite? Sign in", a text link to `/sign-in`, where "I was invited: create an
+  account" still is. On a shared computer the door says Sign in to everyone after the first
+  person, so Sign in itself carries **New here? Request an invite** whenever sign-up is
+  paused. A flag left behind by a deleted account or a withdrawn invite only changes the
+  button; Sign in or Create account then says what is wrong.
+- **What it says.** A navy band with one line on what JAP does, the button above
   and a small preview of the Jobs screen (made-up roles and companies, labelled "An example,
   not real jobs", in the Jobs screen's own status colours). Under it five features: follow
   companies on the six job sites, see only the jobs that fit, forms filled in for you, answers
   saved and reused, and you stay in charge (nothing sent without approval; JAP never solves a
   CAPTCHA, the person finishes that application). A footer says the workspace is private, no
   name, email or phone reaches a model, and the data can be downloaded or deleted.
-- **The invite.** Both buttons are `mailto:jap-admin@tutorial.monster` with the subject
+- **The invite.** When the door asks for an invite, each button is `mailto:jap-admin@tutorial.monster` with the subject
   "Invite request for JAP", and the address is shown as text for a visitor with no mail app.
   The admin adds the address on the Invites tab by hand; nothing is stored by the page.
 - **Its own address.** `/welcome` shows the same page to anyone, signed in or not (Aditya,
-  14 Dec 2026), so it can be linked from anywhere. Signed in, the top button says **Open JAP**
-  and goes to `/`. The routes are: `/` the app (or the door for a stranger), `/welcome` the
-  door, `/sign-in` Sign in, `/admin` the admin console. A stranger at `/` has the address
+  14 Dec 2026), so it can be linked from anywhere. Signed in, every button says **Open JAP**
+  and goes to `/`, and the invite asks are gone. The routes are: `/` the app (or the door for
+  a stranger), `/welcome` the door, `/sign-in` Sign in, `/sign-up` Sign in opened on its
+  create form, `/admin` the admin console. A stranger at `/` has the address
   replaced by `/welcome` (no new history entry), so Back leaves the site as before.
-- **Sign in** in the band goes to `/sign-in`, the same sign-in screen as before; Back returns
-  to the door. Signed in there, the address becomes `/` again.
+- **Sign in** and **Create your account** go to `/sign-in` and `/sign-up`, the same sign-in
+  screen as before; Back returns to the door. Signed in there, the address becomes `/` again.
 - **Who skips it.** The door is for strangers; JAP cannot know who someone is before they
-  sign in, so it goes by the browser and the link. A browser that has had a session before
-  skips it for good (`jap.signedInHere` in `localStorage`, a bare flag that says nothing about
-  the account; Aditya, 14 Dec 2026). An invited person arrives by the admin's
+  sign in, so it goes by the browser and the link. A browser that has had a session before, or
+  where an account was created, skips it for good (`jap.signedInHere` or `jap.registeredHere`
+  in `localStorage`, bare flags that say nothing about the account; Aditya, 14 and 15 Dec
+  2026). An invited person arrives by the admin's
   `/?invite=<address>` link, and any address that carries something (that link, an emailed
   `?verify=` or `?reset=`, `?google=`, a `#screen` after a session ran out) goes straight to
   Sign in, decided once when the page loads because Sign in takes those tokens out of the
   address bar. Before the first account exists there is nobody to invite anyone, so the
-  operator sees Sign in as before. A browser with storage off sees the door each time, with
-  Sign in at its top.
+  operator sees Sign in as before. A browser with storage off sees the door each time, as a
+  stranger would.
 - **Light only, for now.** `.landing` sets the light tokens whatever the device or the saved
   Appearance says. Sign in and the app still follow Appearance (UI-4).
 - **Every claim is true today.** `test_landing.py` ties each feature line to the code or the
