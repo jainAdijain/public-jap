@@ -6,14 +6,16 @@
  *   on and whether it may use Automatic mode; search, filters, sorting, a CSV of what is shown,
  *   and the row's actions (limits and AI credit, Automatic, turn off or on, delete).
  * - Invites: the sign-up switch and the invite list (launch decision D4), with the date each
- *   address was added and a sign-up link to send the person. Nothing is emailed by JAP.
+ *   address was added and a sign-up link to send the person. Send reminder emails one invite
+ *   now, and a switch (off until the admin turns it on) has JAP remind unused invites by itself
+ *   and let them lapse a few days later (AUTH-15).
  *
  * Only the admin sees this screen (nav.ts, ADMIN_VIEWS), and every call behind it is Not Found
  * to anyone else (api/admin.py, AdminUser). Nothing a user wrote is on it.
  */
 import { useEffect, useMemo, useState } from 'react'
 
-import { admin, type Account, type AccountLimits, type Accounts } from '../api/client'
+import { admin, type Account, type AccountLimits, type Accounts, type InviteExpiry } from '../api/client'
 import { useApp } from '../appContext'
 import { useAuth } from '../authContext'
 import { errorText, money, plural, when } from '../format'
@@ -354,13 +356,62 @@ function UsersTab({ data, act, reload }: { data: Accounts; act: (fn: () => Promi
   )
 }
 
+/** AUTH-15: the remind-and-lapse switch, off until the admin turns it on. The numbers save
+ *  when the box loses focus; the switch saves at once. */
+function ExpirySwitch({ data, act }: { data: Accounts; act: (fn: () => Promise<Accounts>, done: string) => Promise<boolean> }) {
+  const rule = data.invite_expiry
+  const [warn, setWarn] = useState(String(rule.warn_days))
+  const [revoke, setRevoke] = useState(String(rule.revoke_days))
+  useEffect(() => {
+    setWarn(String(rule.warn_days))
+    setRevoke(String(rule.revoke_days))
+  }, [rule.warn_days, rule.revoke_days])
+  const days = (text: string, fallback: number) => {
+    const n = Math.round(Number(text))
+    return Number.isFinite(n) && n >= 1 && n <= 90 ? n : fallback
+  }
+  const save = (next: InviteExpiry, done: string) => void act(() => admin.setInviteExpiry(next), done)
+  const numbers = () => {
+    const next = { ...rule, warn_days: days(warn, rule.warn_days), revoke_days: days(revoke, rule.revoke_days) }
+    if (next.warn_days !== rule.warn_days || next.revoke_days !== rule.revoke_days) save(next, 'Saved.')
+    else {
+      setWarn(String(rule.warn_days))
+      setRevoke(String(rule.revoke_days))
+    }
+  }
+  return (
+    <div>
+      <label className="inline">
+        <input
+          type="checkbox"
+          checked={rule.on}
+          onChange={(e) =>
+            save(
+              { ...rule, on: e.target.checked },
+              e.target.checked ? 'Unused invites will be reminded and then lapse by themselves.' : 'Invites wait until used or revoked. Nothing is sent by itself.',
+            )
+          }
+        />
+        Remind and lapse unused invites by themselves
+      </label>
+      <p className="help">
+        Email one reminder to an invite unused after{' '}
+        <input type="number" min={1} max={90} value={warn} onChange={(e) => setWarn(e.target.value)} onBlur={numbers} style={{ width: 56 }} aria-label="Days before the reminder" /> days,
+        and take it off the list{' '}
+        <input type="number" min={1} max={90} value={revoke} onChange={(e) => setRevoke(e.target.value)} onBlur={numbers} style={{ width: 56 }} aria-label="Days from reminder to lapse" /> days
+        after a reminder. {rule.on ? (data.sign_up_paused ? 'On.' : 'On, but it waits while sign-up is open.') : 'Off: nothing is sent or removed unless you do it.'}
+      </p>
+    </div>
+  )
+}
+
 function InvitesTab({ data, act }: { data: Accounts; act: (fn: () => Promise<Accounts>, done: string) => Promise<boolean> }) {
   const { toast } = useApp()
   const [email, setEmail] = useState('')
   const link = (address: string) => `${window.location.origin}/?invite=${encodeURIComponent(address)}`
   const copy = (address: string) =>
     navigator.clipboard?.writeText(link(address)).then(
-      () => toast(`Sign-up link for ${address} copied. Send it to them yourself: JAP emails nothing.`),
+      () => toast(`Sign-up link for ${address} copied. Send it to them yourself: JAP emails them nothing unless you send a reminder.`),
       () =>
         toast({
           text: 'Could not copy. Select the link and copy it by hand.',
@@ -382,6 +433,7 @@ function InvitesTab({ data, act }: { data: Accounts; act: (fn: () => Promise<Acc
           ? 'Sign-up is paused, so only the addresses below can create an account, by password or with Google on that address. Each leaves this list once its account is made, and shows on Users.'
           : 'Sign-up is open, so anyone can create an account; this list matters once you pause it.'}
       </p>
+      <ExpirySwitch data={data} act={act} />
       <form
         className="inline"
         onSubmit={(e) => {
@@ -427,13 +479,24 @@ function InvitesTab({ data, act }: { data: Accounts; act: (fn: () => Promise<Acc
                 <tr key={i.email}>
                   <td className="mono">{i.email}</td>
                   <td>
-                    <span className="pill s-you">Not signed up yet</span>
+                    {i.warned_at && i.lapses_at ? (
+                      <span className="pill s-fail" title={`Reminder emailed ${date(i.warned_at)}`}>
+                        Reminded, lapses {date(i.lapses_at)}
+                      </span>
+                    ) : i.warned_at ? (
+                      <span className="pill s-you">Reminded {date(i.warned_at)}</span>
+                    ) : (
+                      <span className="pill s-you">Not signed up yet</span>
+                    )}
                   </td>
                   <td>{i.added_at ? `${date(i.added_at)}${waited ? `, ${plural(waited, 'day')} ago` : ', today'}` : <span className="muted">Before dates were kept</span>}</td>
                   <td className="actions">
                     <div className="row-actions">
                       <button type="button" className="btn-link" onClick={() => void copy(i.email)}>
                         Copy sign-up link
+                      </button>
+                      <button type="button" className="btn-link" onClick={() => void act(() => admin.remind(i.email), `Reminder emailed to ${i.email}.`)}>
+                        Send reminder
                       </button>
                       <button type="button" className="btn-link btn-danger" onClick={() => void act(() => admin.uninvite(i.email), `${i.email} is off the invite list.`)}>
                         Revoke

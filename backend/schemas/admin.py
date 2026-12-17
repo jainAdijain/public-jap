@@ -37,6 +37,17 @@ class InviteOut(BaseModel):
 
     email: str
     added_at: datetime | None  # None: added before the date was kept
+    warned_at: datetime | None = None  # when the last reminder was emailed (AUTH-15)
+    lapses_at: datetime | None = None  # when it leaves the list unless used; None: no reminder
+
+
+class InviteExpiry(BaseModel):
+    """AUTH-15: while on (and sign-up is paused), an unused invite is reminded warn_days after
+    it was added and leaves the list revoke_days after a reminder. Off until the admin says."""
+
+    on: bool = False
+    warn_days: int = Field(default=7, ge=1, le=90)
+    revoke_days: int = Field(default=3, ge=1, le=90)
 
 
 class Accounts(BaseModel):
@@ -45,6 +56,7 @@ class Accounts(BaseModel):
     # Addresses that may sign up while sign-up is paused (D4); each leaves once it is used.
     invites: list[str] = []
     invite_list: list[InviteOut] = []  # the same addresses, with the date each was added
+    invite_expiry: InviteExpiry  # the admin's remind-and-lapse switch (AUTH-15)
     spend_total: Spend  # every account and the shared job postings together
     spend_shared: Spend  # reading shared job postings, against the service's budget
 

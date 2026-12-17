@@ -122,8 +122,20 @@ not confirmed, turned off, not signed in for 7 days, never signed in, no AI yet,
 Automatic), sorting by any column, count tiles and a CSV of the rows shown. Its **Invites** tab
 holds the sign-up switch and the invite list, with the date each address was added and a
 **Copy sign-up link** (`/?invite=<address>`, which opens the create form with that address
-filled in; it admits nobody by itself). The page and every call behind it are Not Found to
-anyone but the admin. The admin can turn
+filled in; it admits nobody by itself). **Reminders and lapsing are the admin's** (AUTH-15):
+**Send reminder** on a row emails that address one reminder now (its sign-up link) and records
+the day; a failed send records nothing. The switch **Remind and lapse unused invites by
+themselves** (`app_setting` `invite_expiry`) is off until the admin turns it on, with two
+numbers, 7 and 3 to start (1 to 90). While it is on and sign-up is paused, the hourly
+`invite-sweep` sends the same reminder to an invite unused that many days after it was added,
+and takes an invite off the list the second number of days after a reminder (the admin's or
+its own), as Revoke would; the reminder then names that day. The countdown starts only once a
+reminder was sent, so nobody loses an invite untold; an invite from before dates were kept gets
+the day of the first sweep; adding an address again starts over. With the switch off nothing is
+sent or removed by itself. A row shows **Reminded** and the day, or **Reminded, lapses** and
+the day while the switch is on. Outside the database (Inngest's steps, logs) an invite is a
+hash of its address.
+The page and every call behind it are Not Found to anyone but the admin. The admin can turn
 an account off (signed out everywhere, work stops, data kept) or on, set one account's own
 limits (including AI credit on JAP's key, launch decision D1), allow or stop Automatic mode
 for it (D2), pause sign-up and keep the invite list (D4), and delete an account on request.

@@ -15,6 +15,7 @@ dates, a state and this month's AI spend. Turning an account off signs it out ev
 and stops its searches and applications; its data is kept, and turning it on restores it.
 """
 
+import logging
 import uuid
 from decimal import Decimal
 
@@ -31,6 +32,8 @@ from database.models import AiRule, AppUser, Profile
 from database.session import Session
 from llm import providers
 from llm.spend import month_spend, system_spend, total_spend
+from observability.logs import event
+from pipeline import invite_expiry, notify
 from pipeline.limits import limits_for
 from schemas.admin import (
     AccountOut,
@@ -40,12 +43,14 @@ from schemas.admin import (
     AiRuleOut,
     AiRules,
     AutomaticSwitch,
+    InviteExpiry,
     InviteIn,
     InviteOut,
     LimitsIn,
     SignUpSwitch,
 )
 
+log = logging.getLogger(__name__)
 router = APIRouter(prefix="/admin", tags=["admin"])
 
 
@@ -78,14 +83,23 @@ async def _overview(session: AsyncSession) -> Accounts:
                 may_automatic=u.is_admin or u.may_automatic,
             )
         )
+    rule = await invite_expiry.rule(session)
     return Accounts(
         accounts=rows,
         sign_up_paused=await accounts.sign_up_paused(session),
         invites=await accounts.invites(session),
         invite_list=[
-            InviteOut(email=i.email, added_at=i.added_at)
+            InviteOut(
+                email=i.email,
+                added_at=i.added_at,
+                warned_at=i.warned_at,
+                lapses_at=invite_expiry.lapses_at(i, rule),
+            )
             for i in await accounts.invite_list(session)
         ],
+        invite_expiry=InviteExpiry(
+            on=rule.on, warn_days=rule.warn_days, revoke_days=rule.revoke_days
+        ),
         spend_total=await total_spend(session),
         spend_shared=await system_spend(session),
     )
@@ -170,7 +184,9 @@ async def automatic_switch(
 @router.post("/invites", response_model=Accounts)
 async def add_invite(body: InviteIn, admin: AdminUser, session: Session) -> Accounts:
     """Let this address sign up while sign-up is paused (launch decision D4). Nothing is
-    emailed: the admin tells the person, who signs up with that address or its Google."""
+    emailed now: the admin tells the person, who signs up with that address or its Google.
+    A reminder goes out only when the admin presses Send reminder, or by the switch below
+    once the admin turns it on (AUTH-15)."""
     if await _taken(session, body.email):
         raise ApiError(409, "conflict", "That address already has an account")
     await accounts.invite(session, body.email)
@@ -181,6 +197,42 @@ async def add_invite(body: InviteIn, admin: AdminUser, session: Session) -> Acco
 @router.post("/invites/remove", response_model=Accounts)
 async def remove_invite(body: InviteIn, admin: AdminUser, session: Session) -> Accounts:
     await accounts.uninvite(session, body.email)
+    await session.commit()
+    return await _overview(session)
+
+
+@router.post("/invites/remind", response_model=Accounts)
+async def remind_invite(body: InviteIn, admin: AdminUser, session: Session) -> Accounts:
+    """Send reminder (AUTH-15): one email now to an address on the list, with its sign-up
+    link. If the switch is on, the invite lapses its revoke_days after this."""
+    address = str(body.email).strip().lower()
+    invite = next((i for i in await accounts.invite_list(session) if i.email == address), None)
+    if invite is None:
+        raise ApiError(404, "not_found", "That address is not on the invite list")
+    now = sessions.now()
+    mail = invite_expiry.reminder_mail(invite, now, await invite_expiry.rule(session))
+    try:
+        await notify.send(mail)
+    except notify.EmailNotSent as exc:
+        raise ApiError(502, "email_not_sent", "The reminder could not be sent. Try again.") from exc
+    await invite_expiry.mark_reminded(session, invite_expiry.key_of(address), now)
+    event(
+        log,
+        "invite.reminded",
+        "The admin sent an invite reminder",
+        invite=invite_expiry.key_of(address),
+    )
+    return await _overview(session)
+
+
+@router.put("/invites/expiry", response_model=Accounts)
+async def set_invite_expiry(body: InviteExpiry, admin: AdminUser, session: Session) -> Accounts:
+    """The switch (AUTH-15): while on, unused invites are reminded after warn_days and lapse
+    revoke_days after a reminder. Off, nothing is sent or removed by itself."""
+    await invite_expiry.set_rule(
+        session,
+        invite_expiry.Rule(on=body.on, warn_days=body.warn_days, revoke_days=body.revoke_days),
+    )
     await session.commit()
     return await _overview(session)
 

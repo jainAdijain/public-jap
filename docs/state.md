@@ -30,6 +30,20 @@ v0.25.1 (PR 21) fixed JAP-2: a spent OpenRouter key stops the work instead of be
 
 Every session updates this before it stops: branch, done, half done, next step, blockers.
 
+**Phase 8, AUTH-15: reminding and lapsing unused invites** (branch
+`claude/project-thread-c7lw33`, asked for by Aditya on 17 Dec 2026, decision 51). Each row on
+the admin's Invites tab has **Send reminder** (one email now, with the sign-up link), and a
+switch, **off until Aditya turns it on**, has the hourly `invite-sweep` remind an invite unused
+after 7 days and take it off the list 3 days after a reminder, only while sign-up is paused;
+both numbers are editable on the tab. The date of the last reminder is kept on the invite entry
+and the switch in `app_setting` `invite_expiry`, so there is no migration. Proved by
+`test_invite_expiry.py`; the tab's switch, numbers, button and pills were built and linted, not
+looked at in a browser, and no real email was sent. The privacy notice gained a sentence about
+the reminder (for invitees, who have no account) without raising `TERMS_VERSION`: Aditya's
+call. Requirement id AUTH-15 and decision 51 were taken on the branch; check no other branch
+took them at merge. No version bump on the branch: Aditya assigns it at merge (a minor). Next:
+merge, then on dev press Send reminder on a test invite to see the mail arrive.
+
 **Phase 8, UI-5: a front door for signed-out visitors** (PR 70, merged as **v0.37.0**, asked for
 by Aditya on 14 Dec 2026, decision 50). The front door is a light page at `/welcome`, where a
 stranger at the bare address is sent before Sign in: what JAP does in five lines, a Jobs

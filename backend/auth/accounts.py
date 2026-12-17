@@ -6,7 +6,10 @@ paused, and only an address the admin added may create an account, by password o
 An address leaves the list the moment its account is made, so the list only ever holds
 people who have not signed up yet. It is one app_setting row of lower-cased addresses, each
 with the date the admin added it (the admin's Users page, Invites tab, shows how long it has
-waited).
+waited) and, once one went out, the date JAP emailed its one reminder (AUTH-15,
+pipeline/invite_expiry.py, which also takes the address off the list when the reminder goes
+unanswered). Every change to the list reads it with the row locked, so the hourly sweep and a
+sign-up that uses an invite can't write over each other.
 
 The first account is the admin and needs no email check. A database that had data before it
 had any account carries a placeholder owner (migration 0011_tenancy), which the first
@@ -96,10 +99,12 @@ async def set_sign_up_paused(session: AsyncSession, paused: bool) -> None:
 @dataclass(frozen=True)
 class Invite:
     """One address the admin let in, and when (the admin's Users page shows how long it has
-    waited). added_at is None for an invite made before the date was kept."""
+    waited). added_at is None for an invite made before the date was kept; warned_at is when
+    JAP emailed the one reminder that it is about to lapse (AUTH-15), None before that."""
 
     email: str
     added_at: datetime | None
+    warned_at: datetime | None = None
 
 
 def _invite(entry: object) -> Invite | None:
@@ -107,14 +112,21 @@ def _invite(entry: object) -> Invite | None:
     if isinstance(entry, str):
         return Invite(entry, None)
     if isinstance(entry, dict) and isinstance(entry.get("email"), str):
-        added = entry.get("added_at")
-        return Invite(entry["email"], datetime.fromisoformat(added) if added else None)
+        added, warned = entry.get("added_at"), entry.get("warned_at")
+        return Invite(
+            entry["email"],
+            datetime.fromisoformat(added) if added else None,
+            datetime.fromisoformat(warned) if warned else None,
+        )
     return None
 
 
-async def invite_list(session: AsyncSession) -> list[Invite]:
+async def invite_list(session: AsyncSession, *, lock: bool = False) -> list[Invite]:
+    """The list, by address. lock=True holds the row until the transaction ends: every read
+    that is followed by a save takes it."""
     # A column read, not session.get(): the row may have been changed in this transaction.
-    value = await session.scalar(select(AppSetting.value).where(AppSetting.key == SIGN_UP_INVITES))
+    stmt = select(AppSetting.value).where(AppSetting.key == SIGN_UP_INVITES)
+    value = await session.scalar(stmt.with_for_update() if lock else stmt)
     found = [i for e in value if (i := _invite(e))] if isinstance(value, list) else []
     return sorted(found, key=lambda i: i.email)
 
@@ -123,9 +135,14 @@ async def invites(session: AsyncSession) -> list[str]:
     return [i.email for i in await invite_list(session)]
 
 
-async def _save_invites(session: AsyncSession, found: list[Invite]) -> None:
+async def save_invites(session: AsyncSession, found: list[Invite]) -> None:
+    """Write the whole list. Read it with invite_list(lock=True) first. The caller commits."""
     value = [
-        {"email": i.email, "added_at": i.added_at.isoformat() if i.added_at else None}
+        {
+            "email": i.email,
+            "added_at": i.added_at.isoformat() if i.added_at else None,
+            "warned_at": i.warned_at.isoformat() if i.warned_at else None,
+        }
         for i in sorted(found, key=lambda i: i.email)
     ]
     stmt = insert(AppSetting).values(key=SIGN_UP_INVITES, value=value)
@@ -139,15 +156,16 @@ async def _save_invites(session: AsyncSession, found: list[Invite]) -> None:
 async def invite(session: AsyncSession, email: str) -> None:
     """Add an address. Adding one already listed keeps the date it was first added."""
     address = email.strip().lower()
-    found = await invite_list(session)
+    found = await invite_list(session, lock=True)
     if all(i.email != address for i in found):
         found.append(Invite(address, sessions.now()))
-    await _save_invites(session, found)
+    await save_invites(session, found)
 
 
 async def uninvite(session: AsyncSession, email: str) -> None:
     address = email.strip().lower()
-    await _save_invites(session, [i for i in await invite_list(session) if i.email != address])
+    found = await invite_list(session, lock=True)
+    await save_invites(session, [i for i in found if i.email != address])
 
 
 async def may_sign_up(session: AsyncSession, email: str) -> bool:

@@ -544,9 +544,21 @@ export type Account = {
 }
 /** The admin's numbers for one account; null puts that one back on the plan's. */
 export type AccountLimits = { ai_usd: number | null; boards: number | null; applications_per_day: number | null }
-/** One address on the invite list (D4); added_at null: added before the date was kept. */
-export type Invite = { email: string; added_at: string | null }
-export type Accounts = { accounts: Account[]; sign_up_paused: boolean; invites: string[]; invite_list: Invite[]; spend_total: Spend; spend_shared: Spend }
+/** One address on the invite list (D4); added_at null: added before the date was kept.
+ *  warned_at: when the last reminder was emailed; lapses_at: when it then leaves the list, only
+ *  while the admin's remind-and-lapse switch is on (AUTH-15). */
+export type Invite = { email: string; added_at: string | null; warned_at: string | null; lapses_at: string | null }
+/** AUTH-15: the admin's switch. On (and sign-up paused): remind after warn_days, lapse revoke_days after a reminder. */
+export type InviteExpiry = { on: boolean; warn_days: number; revoke_days: number }
+export type Accounts = {
+  accounts: Account[]
+  sign_up_paused: boolean
+  invites: string[]
+  invite_list: Invite[]
+  invite_expiry: InviteExpiry
+  spend_total: Spend
+  spend_shared: Spend
+}
 
 export const admin = {
   accounts: (signal?: AbortSignal) => request<Accounts>('/api/admin/accounts', { signal }),
@@ -557,6 +569,9 @@ export const admin = {
   setAutomatic: (id: string, allowed: boolean) => request<Accounts>(`/api/admin/accounts/${id}/automatic`, json('PUT', { allowed })),
   invite: (email: string) => request<Accounts>('/api/admin/invites', json('POST', { email })),
   uninvite: (email: string) => request<Accounts>('/api/admin/invites/remove', json('POST', { email })),
+  /** Email this invite one reminder now (AUTH-15). */
+  remind: (email: string) => request<Accounts>('/api/admin/invites/remind', json('POST', { email })),
+  setInviteExpiry: (rule: InviteExpiry) => request<Accounts>('/api/admin/invites/expiry', json('PUT', rule)),
   /** Delete an account and everything private about it, for good (S15). The admin's own can't be. */
   deleteAccount: (id: string) => request<{ deleted: boolean }>(`/api/admin/accounts/${id}`, { method: 'DELETE' }),
   aiRules: (signal?: AbortSignal) => request<AiRules>('/api/admin/ai-rules', { signal }),

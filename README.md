@@ -165,7 +165,11 @@ screens) runs as the service (`backend/database/tenant.py`, migration `0013_rls`
   CSV**; each row has **Limits** (companies, applications a day, AI credit), **Allow
   auto** or **Stop auto** (Automatic mode), **Turn off** or **Turn on**, and **Delete**. The
   **Invites** tab has the sign-up switch, the invite list with the date each address was added,
-  **Copy sign-up link** and **Revoke**. The admin can
+  **Copy sign-up link**, **Send reminder** (one email now with the sign-up link) and **Revoke**.
+  The switch **Remind and lapse unused invites by themselves**, off until you turn it on, has
+  JAP email an invite unused after 7 days one reminder and take it off the list 3 days after a
+  reminder (both numbers editable there), only while sign-up is paused; its row then shows
+  **Reminded, lapses** and the day (AUTH-15, the hourly `invite-sweep`). The admin can
   turn an account off (it is signed out everywhere and its searches and applications stop;
   its data is kept) or on again, pause sign-up, invite named addresses while it is paused
   (**Invite**: only those can create an account, and each invite is used up once it is),
@@ -578,6 +582,10 @@ nothing; the only data that leaves is redacted errors sent to Sentry, and only w
 - **System > Health** (admin): whether today's Daily search ran, searches stuck for over 30
   minutes, errors in the last 24 hours grouped by what failed, the slowest pages, disk use,
   and the alerts emailed in the last 7 days.
+- **Unused invites**: `invite-sweep` runs every hour (at :50) and does nothing unless the admin
+  turned on **Remind and lapse unused invites** (Invites tab) and sign-up is paused. Then it
+  emails one reminder to an invite unused after the switch's days (7) and takes an invite off
+  the list its days (3) after a reminder, never before a reminder went out (AUTH-15).
 - **Health alerts**: `health-watch` runs every hour (at :40). It deletes log rows past 30 days
   and emails the address on My profile when the Daily search didn't start, a search is stuck,
   more than `JAP_ALERT_ERRORS_PER_HOUR` (10) errors happened in an hour, AI spend reached 80% or
