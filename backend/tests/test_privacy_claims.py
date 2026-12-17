@@ -90,6 +90,10 @@ CLAIMS = {
     "invite_only_address": (
         "your email address alone, on the invite list, until your account is made"
     ),
+    "invite_reminder": (
+        "the administrator may have JAP email you a reminder, and may let the invite lapse a few "
+        "days after it"
+    ),
 }
 
 # Claims that are about a person's conduct or a contract, not about what the code does.
@@ -260,6 +264,28 @@ async def test_an_invite_holds_only_the_address_and_is_gone_once_used(
         }
         assert (await visitor.post("/api/auth/sign-up", json=body)).status_code == 201
     assert (await admin_api.get("/api/admin/accounts")).json()["invites"] == []
+
+
+async def test_an_invite_reminder_goes_only_to_the_invited_address_and_only_by_the_admin(
+    admin_api: httpx.AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """CLAIMS[invite_reminder] (AUTH-15). Nothing is sent until the admin presses Send
+    reminder or turns the switch on; tests/test_invite_expiry.py has the lapse."""
+    from pipeline import notify
+
+    sent: list[notify.Mail] = []
+
+    async def fake_send(mail: notify.Mail) -> None:
+        sent.append(mail)
+
+    monkeypatch.setattr(notify, "send", fake_send)
+    await admin_api.put("/api/admin/sign-up", json={"paused": True})
+    listed = (
+        await admin_api.post("/api/admin/invites", json={"email": "friend@example.com"})
+    ).json()
+    assert listed["invite_expiry"]["on"] is False and sent == []
+    await admin_api.post("/api/admin/invites/remind", json={"email": "friend@example.com"})
+    assert [m.to for m in sent] == ["friend@example.com"]
 
 
 # --- Consent --------------------------------------------------------------------------

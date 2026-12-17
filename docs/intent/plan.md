@@ -131,7 +131,8 @@ from JAP's own company list and a live look on all six job sites (JOBS-10). Adde
 11 Dec 2026 (decision 49): the admin console at `/admin`, apart from the job-seeking app, with
 one account switching between member mode and admin mode (AUTH-14). Added by Aditya on 14 Dec
 2026 (decision 50): a front door for signed-out visitors, what JAP does and an invite by email
-(UI-5).
-Delivers: FB-1, FB-2, FB-3, FB-4, UI-2, JOBS-9, TEN-9, AUTH-12, AUTH-13, UI-3, UI-4, JOBS-10, AUTH-14, UI-5
+(UI-5). Added by Aditya on 17 Dec 2026 (decision 51): Send reminder on each invite, and a switch, off until
+Aditya turns it on, that reminds unused invites and lets them lapse three days later (AUTH-15).
+Delivers: FB-1, FB-2, FB-3, FB-4, UI-2, JOBS-9, TEN-9, AUTH-12, AUTH-13, UI-3, UI-4, JOBS-10, AUTH-14, UI-5, AUTH-15
 Exit test: every requirement it delivers Proved, v0.31.0 deployed on live, a tester's entry from
 the button and from a pop-up read on the live Feedback page with its trace, and Aditya agrees.

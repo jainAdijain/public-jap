@@ -198,6 +198,7 @@ tenant comes from the event (`observability/inngest_mw.py`) or is declared with 
 | `daily-backup` | hourly cron, `backup/requested` | `pg_dump`, first time each day, 14 days kept |
 | `form-check` | Monday 07:00, `form-check/requested` | read one live form per ATS, submit nothing |
 | `health-watch` | hourly at :40, `health/check-requested` | delete old log rows, sweep old traces and screenshots, send health alerts |
+| `invite-sweep` | hourly at :50, `invites/sweep-requested` | while the admin's switch is on: remind unused invites once, then take them off the list (AUTH-15, `pipeline/invite_expiry.py`) |
 | `ping` | `system/ping` | smoke test |
 
 Crons run in `JAP_TZ` (default `Asia/Kolkata`).

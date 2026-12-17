@@ -19,7 +19,10 @@ OpenRouter key (sealed), a subscription if they pay, and any feedback they chose
 
 Before someone has an account, the admin's invite list (launch decision D4) holds only their
 email address, with the date the admin added it, in one `app_setting` row. It leaves the list
-when their account is made, or when the admin removes it.
+when their account is made, when the admin removes it, or, if the admin turned that on, a few
+days after a reminder email (AUTH-15). The list then also holds the date of the last reminder.
+JAP emails an invited address only when the admin presses Send reminder or has turned on the
+switch that reminds unused invites.
 
 ## What reaches a model
 

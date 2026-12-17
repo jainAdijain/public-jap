@@ -48,6 +48,8 @@ async def test_every_users_page_call_is_not_found_to_anyone_but_the_admin(
         ("PUT", "/api/admin/sign-up", {"paused": False}),
         ("POST", "/api/admin/invites", {"email": "x@example.com"}),
         ("POST", "/api/admin/invites/remove", {"email": "x@example.com"}),
+        ("POST", "/api/admin/invites/remind", {"email": "x@example.com"}),
+        ("PUT", "/api/admin/invites/expiry", {"on": True, "warn_days": 7, "revoke_days": 3}),
         ("DELETE", f"/api/admin/accounts/{owner}", None),
     ]
     for method, path, body in calls:
@@ -56,6 +58,7 @@ async def test_every_users_page_call_is_not_found_to_anyone_but_the_admin(
     # and nothing changed for the admin either
     listed = (await admin_api.get("/api/admin/accounts")).json()
     assert listed["invite_list"] == []
+    assert listed["invite_expiry"]["on"] is False
     assert all(a["state"] == "active" for a in listed["accounts"])
 
 
@@ -92,7 +95,9 @@ async def test_an_invite_made_before_dates_were_kept_still_admits_and_shows_with
     await admin_api.put("/api/admin/sign-up", json={"paused": True})
     listed = (await admin_api.get("/api/admin/accounts")).json()
     assert listed["invites"] == ["old@example.com"]
-    assert listed["invite_list"] == [{"email": "old@example.com", "added_at": None}]
+    assert listed["invite_list"] == [
+        {"email": "old@example.com", "added_at": None, "warned_at": None, "lapses_at": None}
+    ]
     state = (await api.get("/api/auth/state")).json()
     assert state["sign_up_by_invite"] is True
     # Adding another keeps the old one and gives only the new one a date.
